@@ -220,6 +220,15 @@ export async function setHidden(postId: string, userId: string, hidden: boolean)
   else await run("delete from hidden_posts where user_id = ? and post_id = ?", [userId, postId]);
 }
 
+export async function savedPosts(userId: string) {
+  const { rows } = await run(
+    `select ${COLUMNS}, s.saved_at from saved s join posts p on p.id = s.post_id where s.user_id = ?1 and ${VISIBLE} order by s.saved_at desc limit 100`,
+    [userId],
+  );
+  const list = await hydrate(rows, userId);
+  return list.map((post, i) => ({ post, savedAt: Number(rows[i].saved_at) }));
+}
+
 export async function setDefaultAudience(userId: string, audience: Audience) {
   await run("update users set default_audience = ? where id = ?", [audience, userId]);
 }
