@@ -148,13 +148,12 @@ export async function dismissSuggestion(userId: string, otherId: string) {
   await run("insert or ignore into dismissed_suggestions (user_id, other_id, created_at) values (?, ?, ?)", [userId, otherId, Date.now()]);
 }
 
-export async function birthdaysToday(userId: string, today = new Date()) {
-  const md = `${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+export async function birthdaysToday(userId: string) {
   const ids = await friendIds(userId);
   if (!ids.length) return [];
   const { rows } = await run(
-    `select ${CARD_COLUMNS} from users where id in (${placeholders(ids.length)}) and substr(birthday, 6) = ? order by first_name`,
-    [...ids, md],
+    `select ${CARD_COLUMNS} from users where id in (${placeholders(ids.length)}) and substr(birthday, 6) = strftime('%m-%d', 'now', 'localtime') order by first_name`,
+    ids,
   );
   return rows.map(toCard);
 }

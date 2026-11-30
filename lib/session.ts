@@ -24,8 +24,8 @@ export const viewer = cache(async (): Promise<User | null> => {
   if (!token) return null;
   const { rows } = await run(
     `select u.id, u.username, u.first_name, u.last_name, u.avatar_id, u.cover_id, u.gender, u.theme, u.default_audience
-     from sessions s join users u on u.id = s.user_id where s.id = ? and s.expires_at > ?`,
-    [tokenHash(token), Date.now()],
+     from sessions s join users u on u.id = s.user_id where s.id = ? and s.expires_at > strftime('%s', 'now') * 1000`,
+    [tokenHash(token)],
   );
   const r = rows[0];
   if (!r) return null;
