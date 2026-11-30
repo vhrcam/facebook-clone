@@ -63,7 +63,13 @@ export function PostModalLoading() {
 
 export function PostDetail({ post: initial, comments, more, modal }: { post: Post; comments: Comment[]; more: boolean; modal?: boolean }) {
   const post = useLivePost(initial);
+  const router = useRouter();
   const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!post.deleted) return;
+    if (modal) router.back();
+    else router.replace("/");
+  }, [post.deleted, modal, router]);
   const focusBox = () => root.current?.querySelector<HTMLTextAreaElement>('textarea[aria-label="Write a comment..."]')?.focus();
   const body = (
     <Discussion postId={post.id} postAuthorId={post.author.id} initial={comments} more={more} pinned={modal}>

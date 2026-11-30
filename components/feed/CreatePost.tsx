@@ -14,8 +14,9 @@ import { PhotoAddIcon, SearchSmall, SmileIcon } from "./icons";
 import { useMe } from "./me";
 import { PhotoGrid } from "./PhotoGrid";
 import { AudienceIcon } from "./PostCard";
+import { patchPost } from "./store";
 
-export type Start = "text" | "photo" | "feeling" | "tags";
+export type Start = "text" | "photo" | "feeling" | "tags" | "audience";
 type View = "main" | "audience" | "feeling" | "tags";
 type Draft = { key: string; file?: File; id?: string; url: string; width: number; height: number };
 
@@ -42,7 +43,7 @@ function Radio({ on }: { on: boolean }) {
 
 export function CreatePost({ start = "text", target, post, onClose }: { start?: Start; target?: UserCard | null; post?: Post; onClose: () => void }) {
   const me = useMe();
-  const [view, setView] = useState<View>(start === "feeling" ? "feeling" : start === "tags" ? "tags" : "main");
+  const [view, setView] = useState<View>(start === "text" || start === "photo" ? "main" : start);
   const [text, setText] = useState(post?.text ?? "");
   const [audience, setAudience] = useState<Audience>(post?.audience ?? (target ? "friends" : ((me.defaultAudience as Audience) ?? "friends")));
   const [pending, setPending] = useState<Audience>(audience);
@@ -83,13 +84,13 @@ export function CreatePost({ start = "text", target, post, onClose }: { start?: 
     setPhotoBox(true);
   };
 
-  const submit = async () => {
+  const submit = async (chosen = audience) => {
     if (!ready) return;
     setBusy(true);
     setError("");
     const form = new FormData();
     form.set("text", text);
-    form.set("audience", audience);
+    form.set("audience", chosen);
     if (bg) form.set("background", bg.key);
     if (feeling) form.set("feeling", feeling);
     if (target) form.set("targetId", target.id);
@@ -99,7 +100,8 @@ export function CreatePost({ start = "text", target, post, onClose }: { start?: 
     const saved = await (post ? editPost(post.id, form) : createPost(form)).catch(() => null);
     setBusy(false);
     if (!saved) return setError("Something went wrong. Please try again.");
-    window.dispatchEvent(new CustomEvent(post ? "fb:post-edited" : "fb:post", { detail: saved }));
+    if (post) patchPost(saved.id, saved);
+    else window.dispatchEvent(new CustomEvent("fb:post", { detail: saved }));
     onClose();
   };
 
@@ -146,11 +148,12 @@ export function CreatePost({ start = "text", target, post, onClose }: { start?: 
             type="button"
             onClick={() => {
               setAudience(pending);
-              setView("main");
+              if (post && start === "audience") submit(pending);
+              else setView("main");
             }}
             className="h-9 rounded-md bg-blue px-6 text-[15px] font-semibold text-white hover:bg-blue-hover"
           >
-            Done
+            {busy ? "Saving..." : "Done"}
           </button>
         </div>
       </Dialog>
@@ -416,7 +419,7 @@ export function CreatePost({ start = "text", target, post, onClose }: { start?: 
       </div>
       {error && <p className="mx-4 mt-2 text-[13px] text-red">{error}</p>}
       <div className="p-4">
-        <button type="button" disabled={!ready} onClick={submit} className={`h-9 w-full rounded-md text-[15px] font-semibold ${ready ? "bg-blue text-white hover:bg-blue-hover" : "bg-btn text-disabled"}`}>
+        <button type="button" disabled={!ready} onClick={() => submit()} className={`h-9 w-full rounded-md text-[15px] font-semibold ${ready ? "bg-blue text-white hover:bg-blue-hover" : "bg-btn text-disabled"}`}>
           {busy ? (post ? "Saving..." : "Posting...") : post ? "Save" : "Post"}
         </button>
       </div>

@@ -127,3 +127,21 @@ export async function editPost(postId: string, form: FormData) {
   for (const userId of before) if (!draft.tagIds.includes(userId)) await unnotify({ userId, actorId: me.id, type: "tag", postId });
   return posts.getPost(postId, me.id);
 }
+
+export async function savePost(postId: string, saved: boolean) {
+  const me = await currentUser();
+  if (!(await canSee(postId, me.id))) return false;
+  await posts.setSaved(postId, me.id, saved);
+  return true;
+}
+
+export async function hidePost(postId: string, hidden: boolean) {
+  const me = await currentUser();
+  await posts.setHidden(postId, me.id, hidden);
+  return true;
+}
+
+export async function deletePost(postId: string) {
+  const me = await currentUser();
+  return posts.deletePost(postId, me.id);
+}

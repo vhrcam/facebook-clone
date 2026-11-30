@@ -5,16 +5,17 @@ import Link from "next/link";
 import { useRef, useState, type ReactNode } from "react";
 import { Avatar } from "@/components/Avatar";
 import { NameLink } from "@/components/NameLink";
-import { AudienceFriendsIcon, CloseIcon, DotsIcon, GlobeIcon, LockIcon } from "@/components/icons";
+import { AudienceFriendsIcon, CloseIcon, GlobeIcon, LockIcon } from "@/components/icons";
 import type { Audience, Post, PostBody } from "@/lib/posts";
-import { reactToPost } from "./actions";
+import { hidePost, reactToPost } from "./actions";
 import { CommentThread } from "./Comments";
 import { fbFull, fbTime } from "@/lib/time";
 import type { UserCard } from "@/lib/users";
 import { backgroundOf } from "./backgrounds";
 import { feelingEmoji } from "./feelings";
-import { CommentIcon, LikeIcon, LikeSolid, ShareIcon } from "./icons";
+import { CommentIcon, HideIcon, LikeIcon, LikeSolid, ShareIcon } from "./icons";
 import { PhotoGrid } from "./PhotoGrid";
+import { PostMenu } from "./PostMenu";
 import { reactionIcon, reactionOf, type ReactionSummary, type ReactionType } from "./reactions";
 import { ReactionButton } from "./ReactionPicker";
 import { bumpPost, patchPost, useLivePost } from "./store";
@@ -305,9 +306,7 @@ export function PostHeader({ post, onHide }: { post: Post; onHide?: () => void }
         </div>
       </div>
       <div className="-mr-2 -mt-1 flex">
-        <RoundButton label="Actions for this post">
-          <DotsIcon />
-        </RoundButton>
+        <PostMenu post={post} onHide={onHide} />
         {onHide && (
           <RoundButton label="Hide post" onClick={onHide}>
             <CloseIcon />
@@ -328,11 +327,39 @@ export function PostContent({ post }: { post: Post }) {
   );
 }
 
-export function PostCard({ post: initial, onHide }: { post: Post; onHide?: () => void }) {
+function Hidden({ post }: { post: Post }) {
+  return (
+    <div className="mb-4 flex items-center gap-3 rounded-lg bg-card px-4 py-3 shadow-card">
+      <HideIcon width={24} height={24} className="shrink-0 text-icon" />
+      <div className="min-w-0 flex-1">
+        <div className="text-[15px] font-semibold">Hidden</div>
+        <div className="text-[13px] text-muted">Hiding posts helps Facebook personalize your Feed.</div>
+      </div>
+      <button
+        type="button"
+        onClick={() => {
+          patchPost(post.id, { hidden: false });
+          hidePost(post.id, false);
+        }}
+        className="h-9 rounded-md bg-btn px-3 text-[15px] font-semibold hover:bg-press"
+      >
+        Undo
+      </button>
+    </div>
+  );
+}
+
+export function PostCard({ post: initial, hideable }: { post: Post; hideable?: boolean }) {
   const post = useLivePost(initial);
+  if (post.deleted) return null;
+  if (post.hidden && hideable) return <Hidden post={post} />;
+  const hide = () => {
+    patchPost(post.id, { hidden: true });
+    hidePost(post.id, true);
+  };
   return (
     <article className="mb-4 rounded-lg bg-card shadow-card">
-      <PostHeader post={post} onHide={onHide} />
+      <PostHeader post={post} onHide={hideable ? hide : undefined} />
       <PostContent post={post} />
       <Counts post={post} />
       <Preview post={post} />
