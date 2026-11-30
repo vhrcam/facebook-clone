@@ -1,14 +1,14 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { BellIcon, MenuIcon, MessengerIcon } from "@/components/icons";
+import { MenuIcon, MessengerIcon } from "@/components/icons";
 import { FLogo } from "@/components/Logo";
 import { BRAND } from "@/lib/brand";
 import { requestCount } from "@/lib/friends";
 import { unseenCount } from "@/lib/notifications";
 import { currentUser } from "@/lib/session";
 import { AccountMenu } from "./AccountMenu";
-import { Badge } from "./Badge";
 import { NavTabs, NavTabsPlaceholder } from "./NavTabs";
+import { NotificationsButton } from "./NotificationsButton";
 import { SearchBox } from "./SearchBox";
 
 export const roundButton =
@@ -30,10 +30,7 @@ async function Actions() {
       <Link href="/messages" className={roundButton} aria-label="Messenger" title="Messenger">
         <MessengerIcon />
       </Link>
-      <button className={roundButton} aria-label="Notifications" title="Notifications">
-        <BellIcon />
-        <Badge count={unseen} className="-right-1.5 -top-1.5" />
-      </button>
+      <NotificationsButton initial={unseen} className={roundButton} />
       <AccountMenu user={user} theme={user.theme} />
     </div>
   );
