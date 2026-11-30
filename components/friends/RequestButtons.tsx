@@ -23,14 +23,14 @@ export function RequestButtons({ fromId, stacked }: { fromId: string; stacked?: 
       <button
         disabled={pending}
         onClick={() => act(confirmFriend, "accepted")}
-        className="h-9 flex-1 rounded-md bg-blue text-[15px] font-semibold text-white hover:bg-blue-hover disabled:opacity-60"
+        className={`h-9 ${stacked ? "w-full" : "flex-1"} rounded-md bg-blue text-[15px] font-semibold text-white hover:bg-blue-hover disabled:opacity-60`}
       >
         Confirm
       </button>
       <button
         disabled={pending}
         onClick={() => act(deleteFriendRequest, "deleted")}
-        className="h-9 flex-1 rounded-md bg-btn text-[15px] font-semibold text-text hover:bg-press disabled:opacity-60"
+        className={`h-9 ${stacked ? "w-full" : "flex-1"} rounded-md bg-btn text-[15px] font-semibold text-text hover:bg-press disabled:opacity-60`}
       >
         Delete
       </button>
