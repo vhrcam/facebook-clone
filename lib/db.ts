@@ -1,0 +1,140 @@
+import "server-only";
+import { createClient, type InStatement, type InValue } from "@libsql/client";
+
+const db = createClient({ url: process.env.DATABASE_URL || "file:local.db" });
+
+const TABLES = [
+  `create table if not exists users (
+    id text primary key, email text not null unique, password_hash text not null,
+    first_name text not null, last_name text not null, username text not null unique,
+    birthday text not null, gender text not null,
+    avatar_id text, cover_id text, bio text, work text, school text, city text, hometown text,
+    relationship text, partner_id text, relationship_since text,
+    theme text not null default 'light', default_audience text not null default 'friends',
+    last_active_at integer, created_at integer not null)`,
+  `create table if not exists sessions (
+    id text primary key, user_id text not null references users(id) on delete cascade,
+    expires_at integer not null, created_at integer not null)`,
+  `create index if not exists sessions_user on sessions (user_id)`,
+
+  `create table if not exists friendships (
+    user_a text not null references users(id) on delete cascade,
+    user_b text not null references users(id) on delete cascade,
+    created_at integer not null, primary key (user_a, user_b))`,
+  `create index if not exists friendships_b on friendships (user_b)`,
+  `create table if not exists friend_requests (
+    from_id text not null references users(id) on delete cascade,
+    to_id text not null references users(id) on delete cascade,
+    created_at integer not null, primary key (from_id, to_id))`,
+  `create index if not exists friend_requests_to on friend_requests (to_id, created_at)`,
+  `create table if not exists dismissed_suggestions (
+    user_id text not null references users(id) on delete cascade,
+    other_id text not null references users(id) on delete cascade,
+    created_at integer not null, primary key (user_id, other_id))`,
+
+  `create table if not exists media (
+    id text primary key, owner_id text not null references users(id) on delete cascade,
+    path text not null, mime text not null, width integer not null, height integer not null,
+    created_at integer not null)`,
+  `create index if not exists media_owner on media (owner_id, created_at)`,
+
+  `create table if not exists posts (
+    id text primary key, author_id text not null references users(id) on delete cascade,
+    target_id text references users(id) on delete cascade, kind text not null default 'status',
+    text text, background text, feeling text, audience text not null default 'friends',
+    shared_post_id text references posts(id) on delete set null,
+    created_at integer not null, edited_at integer)`,
+  `create index if not exists posts_author on posts (author_id, created_at)`,
+  `create index if not exists posts_target on posts (target_id, created_at)`,
+  `create index if not exists posts_created on posts (created_at)`,
+  `create index if not exists posts_shared on posts (shared_post_id)`,
+  `create table if not exists post_media (
+    post_id text not null references posts(id) on delete cascade,
+    media_id text not null references media(id) on delete cascade,
+    position integer not null, primary key (post_id, position))`,
+  `create index if not exists post_media_media on post_media (media_id)`,
+  `create table if not exists post_tags (
+    post_id text not null references posts(id) on delete cascade,
+    user_id text not null references users(id) on delete cascade, primary key (post_id, user_id))`,
+  `create index if not exists post_tags_user on post_tags (user_id)`,
+  `create table if not exists reactions (
+    post_id text not null references posts(id) on delete cascade,
+    user_id text not null references users(id) on delete cascade,
+    type text not null, created_at integer not null, primary key (post_id, user_id))`,
+  `create table if not exists comments (
+    id text primary key, post_id text not null references posts(id) on delete cascade,
+    parent_id text references comments(id) on delete cascade,
+    author_id text not null references users(id) on delete cascade,
+    text text, media_id text references media(id) on delete set null,
+    created_at integer not null, edited_at integer)`,
+  `create index if not exists comments_post on comments (post_id, created_at)`,
+  `create index if not exists comments_parent on comments (parent_id)`,
+  `create table if not exists comment_reactions (
+    comment_id text not null references comments(id) on delete cascade,
+    user_id text not null references users(id) on delete cascade,
+    type text not null, created_at integer not null, primary key (comment_id, user_id))`,
+  `create table if not exists saved (
+    user_id text not null references users(id) on delete cascade,
+    post_id text not null references posts(id) on delete cascade,
+    saved_at integer not null, primary key (user_id, post_id))`,
+  `create table if not exists hidden_posts (
+    user_id text not null references users(id) on delete cascade,
+    post_id text not null references posts(id) on delete cascade,
+    hidden_at integer not null, primary key (user_id, post_id))`,
+
+  `create table if not exists stories (
+    id text primary key, author_id text not null references users(id) on delete cascade,
+    media_id text references media(id) on delete cascade, text text, background text,
+    created_at integer not null, expires_at integer not null)`,
+  `create index if not exists stories_author on stories (author_id, created_at)`,
+  `create table if not exists story_views (
+    story_id text not null references stories(id) on delete cascade,
+    viewer_id text not null references users(id) on delete cascade,
+    viewed_at integer not null, primary key (story_id, viewer_id))`,
+
+  `create table if not exists threads (
+    id text primary key, created_at integer not null, last_message_at integer not null)`,
+  `create table if not exists thread_members (
+    thread_id text not null references threads(id) on delete cascade,
+    user_id text not null references users(id) on delete cascade,
+    last_read_at integer not null default 0, primary key (thread_id, user_id))`,
+  `create index if not exists thread_members_user on thread_members (user_id)`,
+  `create table if not exists messages (
+    id text primary key, thread_id text not null references threads(id) on delete cascade,
+    sender_id text not null references users(id) on delete cascade,
+    kind text not null default 'text', text text, media_id text references media(id) on delete set null,
+    created_at integer not null)`,
+  `create index if not exists messages_thread on messages (thread_id, created_at)`,
+
+  `create table if not exists notifications (
+    id text primary key, user_id text not null references users(id) on delete cascade,
+    actor_id text not null references users(id) on delete cascade, type text not null,
+    post_id text references posts(id) on delete cascade,
+    comment_id text references comments(id) on delete cascade,
+    created_at integer not null, seen_at integer, read_at integer)`,
+  `create index if not exists notifications_user on notifications (user_id, created_at)`,
+];
+
+let ready: Promise<unknown> | undefined;
+
+function setup() {
+  ready ??= (async () => {
+    await db.execute("pragma journal_mode = wal");
+    await db.execute("pragma busy_timeout = 5000");
+    await db.execute("pragma foreign_keys = on");
+    await db.batch(TABLES, "write");
+  })();
+  return ready;
+}
+
+export async function run(sql: string, args: InValue[] = []) {
+  await setup();
+  return db.execute({ sql, args });
+}
+
+export async function batch(statements: InStatement[]) {
+  await setup();
+  return db.batch(statements, "write");
+}
+
+export const placeholders = (n: number) => Array.from({ length: n }, () => "?").join(", ");
