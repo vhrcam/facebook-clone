@@ -1,5 +1,6 @@
 import "server-only";
 import { placeholders, run } from "./db";
+import { CARD_COLUMNS, toCard } from "./users";
 import { REACTION_TYPES, type CommentReaction, type ReactionSummary, type ReactionType } from "@/components/feed/reactions";
 
 async function summaries<T>(table: "reactions" | "comment_reactions", key: "post_id" | "comment_id", ids: string[], viewerId: string) {
@@ -45,4 +46,13 @@ export async function setCommentReaction(commentId: string, userId: string, type
     "insert into comment_reactions (comment_id, user_id, type, created_at) values (?, ?, ?, ?) on conflict (comment_id, user_id) do update set type = excluded.type",
     [commentId, userId, type, Date.now()],
   );
+}
+
+export async function reactors(postId: string) {
+  const { rows } = await run(
+    `select ${CARD_COLUMNS.split(", ").map((c) => `u.${c}`).join(", ")}, r.type from reactions r join users u on u.id = r.user_id
+     where r.post_id = ? order by r.created_at desc limit 500`,
+    [postId],
+  );
+  return rows.map((r) => ({ user: toCard(r), type: r.type as ReactionType }));
 }

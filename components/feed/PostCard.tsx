@@ -16,6 +16,7 @@ import { feelingEmoji } from "./feelings";
 import { CommentIcon, HideIcon, LikeIcon, LikeSolid, ShareIcon } from "./icons";
 import { PhotoGrid } from "./PhotoGrid";
 import { PostMenu } from "./PostMenu";
+import { ReactorsButton } from "./Reactors";
 import { ShareButton } from "./Share";
 import { reactionIcon, reactionOf, type ReactionSummary, type ReactionType } from "./reactions";
 import { ReactionButton } from "./ReactionPicker";
@@ -250,7 +251,7 @@ export function Counts({ post, onComment }: { post: Post; onComment?: () => void
         {post.shares > 0 && <span>{compact(post.shares)}</span>}
       </ShareButton>
       {top.length > 0 && (
-        <span className="ml-auto flex pr-2">
+        <ReactorsButton postId={post.id} className="ml-auto flex rounded-full p-1 hover:bg-hover">
           {top.map((t, i) => (
             <Image
               key={t}
@@ -262,7 +263,7 @@ export function Counts({ post, onComment }: { post: Post; onComment?: () => void
               style={{ zIndex: 3 - i }}
             />
           ))}
-        </span>
+        </ReactorsButton>
       )}
     </div>
   );

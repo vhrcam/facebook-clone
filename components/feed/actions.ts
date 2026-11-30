@@ -6,7 +6,7 @@ import { saveUpload } from "@/lib/media";
 import { notify, unnotify } from "@/lib/notifications";
 import * as posts from "@/lib/posts";
 import { canSee, postOwner } from "@/lib/posts";
-import { commentReactions, postReactions, setCommentReaction, setPostReaction } from "@/lib/reactions";
+import { commentReactions, postReactions, reactors, setCommentReaction, setPostReaction } from "@/lib/reactions";
 import { currentUser } from "@/lib/session";
 import { BACKGROUND_MAX, backgroundOf } from "./backgrounds";
 import { FEELINGS } from "./feelings";
@@ -155,4 +155,10 @@ export async function sharePost(postId: string, text: string, audience: string) 
   const id = await posts.createPost({ authorId: me.id, text: text.trim().slice(0, 63206) || null, audience, sharedPostId: originalId });
   await notify({ userId: original.authorId, actorId: me.id, type: "share", postId: id });
   return posts.getPost(id, me.id);
+}
+
+export async function loadReactors(postId: string) {
+  const me = await currentUser();
+  if (!(await canSee(postId, me.id))) return [];
+  return reactors(postId);
 }
