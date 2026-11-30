@@ -16,6 +16,7 @@ import { feelingEmoji } from "./feelings";
 import { CommentIcon, HideIcon, LikeIcon, LikeSolid, ShareIcon } from "./icons";
 import { PhotoGrid } from "./PhotoGrid";
 import { PostMenu } from "./PostMenu";
+import { ShareButton } from "./Share";
 import { reactionIcon, reactionOf, type ReactionSummary, type ReactionType } from "./reactions";
 import { ReactionButton } from "./ReactionPicker";
 import { bumpPost, patchPost, useLivePost } from "./store";
@@ -244,10 +245,10 @@ export function Counts({ post, onComment }: { post: Post; onComment?: () => void
           {post.comments > 0 && <span>{compact(post.comments)}</span>}
         </Link>
       )}
-      <button type="button" className={action} aria-label="Share">
+      <ShareButton post={post} className={action}>
         <ShareIcon />
         {post.shares > 0 && <span>{compact(post.shares)}</span>}
-      </button>
+      </ShareButton>
       {top.length > 0 && (
         <span className="ml-auto flex pr-2">
           {top.map((t, i) => (

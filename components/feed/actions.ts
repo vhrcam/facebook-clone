@@ -145,3 +145,14 @@ export async function deletePost(postId: string) {
   const me = await currentUser();
   return posts.deletePost(postId, me.id);
 }
+
+export async function sharePost(postId: string, text: string, audience: string) {
+  const me = await currentUser();
+  if (!posts.isAudience(audience) || !(await canSee(postId, me.id))) return null;
+  const originalId = (await postOwner(postId))?.sharedPostId ?? postId;
+  const original = await postOwner(originalId);
+  if (!original || !(await canSee(originalId, me.id))) return null;
+  const id = await posts.createPost({ authorId: me.id, text: text.trim().slice(0, 63206) || null, audience, sharedPostId: originalId });
+  await notify({ userId: original.authorId, actorId: me.id, type: "share", postId: id });
+  return posts.getPost(id, me.id);
+}
