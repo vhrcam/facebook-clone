@@ -5,18 +5,33 @@ import type { Photo } from "@/lib/posts";
 
 const SIZES = "(max-width: 700px) 100vw, 680px";
 
-type TileProps = { photo: Photo; href: string; className?: string; more?: number; style?: CSSProperties };
+type TileProps = { photo: Photo; href?: string; className?: string; more?: number; style?: CSSProperties };
 
 function Tile({ photo, href, className, more, style }: TileProps) {
-  return (
-    <Link href={href} scroll={false} style={style} className={`relative block overflow-hidden bg-wash ${className ?? ""}`}>
-      <Image src={photo.url} alt="" fill sizes={SIZES} className="object-cover" />
+  const cls = `relative block overflow-hidden bg-wash ${className ?? ""}`;
+  const inner = (
+    <>
+      {href ? (
+        <Image src={photo.url} alt="" fill sizes={SIZES} className="object-cover" />
+      ) : (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={photo.url} alt="" className="absolute inset-0 h-full w-full object-cover" />
+      )}
       {!!more && <span className="absolute inset-0 grid place-items-center bg-black/40 text-[32px] font-semibold text-white">+{more}</span>}
+    </>
+  );
+  return href ? (
+    <Link href={href} scroll={false} style={style} className={cls}>
+      {inner}
     </Link>
+  ) : (
+    <div style={style} className={cls}>
+      {inner}
+    </div>
   );
 }
 
-export function PhotoGrid({ photos, href }: { photos: Photo[]; href: string }) {
+export function PhotoGrid({ photos, href }: { photos: Photo[]; href?: string }) {
   const [a, b, c, d, e] = photos;
   const wide = (p: Photo) => p.width > p.height * 1.1;
 

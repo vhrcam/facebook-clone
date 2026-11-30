@@ -55,6 +55,24 @@ export function FeedList({ source, initial, next: first }: { source: FeedSource;
   }, [next, source]);
 
   useEffect(() => {
+    const onPost = (e: Event) => {
+      const post = (e as CustomEvent<Post>).detail;
+      const mine = source.kind === "home" || (source.kind === "profile" && (post.author.id === source.userId || post.target?.id === source.userId));
+      if (mine) setPosts((list) => [post, ...list.filter((p) => p.id !== post.id)]);
+    };
+    const onEdit = (e: Event) => {
+      const post = (e as CustomEvent<Post>).detail;
+      setPosts((list) => list.map((p) => (p.id === post.id ? post : p)));
+    };
+    window.addEventListener("fb:post", onPost);
+    window.addEventListener("fb:post-edited", onEdit);
+    return () => {
+      window.removeEventListener("fb:post", onPost);
+      window.removeEventListener("fb:post-edited", onEdit);
+    };
+  }, [source]);
+
+  useEffect(() => {
     const el = sentinel.current;
     if (!el) return;
     const io = new IntersectionObserver((entries) => entries[0].isIntersecting && load(), { rootMargin: "1500px 0px" });

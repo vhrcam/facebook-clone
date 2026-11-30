@@ -1,0 +1,425 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { Avatar } from "@/components/Avatar";
+import { CaretDown, CheckInColor, CloseIcon, DotsIcon, FeelingColor, LifeUpdateColor, PhotoColor, TagPeopleColor } from "@/components/icons";
+import type { Audience, Post } from "@/lib/posts";
+import type { UserCard } from "@/lib/users";
+import { createPost, editPost, tagSuggestions } from "./actions";
+import { BACKGROUND_MAX, BACKGROUNDS, backgroundOf } from "./backgrounds";
+import { EmojiPicker } from "./Comments";
+import { Dialog } from "./Dialog";
+import { FEELINGS, feelingEmoji } from "./feelings";
+import { PhotoAddIcon, SearchSmall, SmileIcon } from "./icons";
+import { useMe } from "./me";
+import { PhotoGrid } from "./PhotoGrid";
+import { AudienceIcon } from "./PostCard";
+
+export type Start = "text" | "photo" | "feeling" | "tags";
+type View = "main" | "audience" | "feeling" | "tags";
+type Draft = { key: string; file?: File; id?: string; url: string; width: number; height: number };
+
+const AUDIENCES: { value: Audience; label: string; hint: string }[] = [
+  { value: "public", label: "Public", hint: "Anyone on or off Facebook" },
+  { value: "friends", label: "Friends", hint: "Your friends on Facebook" },
+  { value: "only_me", label: "Only me", hint: "" },
+];
+
+const label = (a: string) => AUDIENCES.find((x) => x.value === a)?.label ?? "Friends";
+
+const measure = (file: File) =>
+  new Promise<Draft>((resolve) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => resolve({ key: url, file, url, width: img.naturalWidth || 1, height: img.naturalHeight || 1 });
+    img.onerror = () => resolve({ key: url, file, url, width: 1, height: 1 });
+    img.src = url;
+  });
+
+function Radio({ on }: { on: boolean }) {
+  return <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 ${on ? "border-blue" : "border-muted"}`}>{on && <span className="h-3 w-3 rounded-full bg-blue" />}</span>;
+}
+
+export function CreatePost({ start = "text", target, post, onClose }: { start?: Start; target?: UserCard | null; post?: Post; onClose: () => void }) {
+  const me = useMe();
+  const [view, setView] = useState<View>(start === "feeling" ? "feeling" : start === "tags" ? "tags" : "main");
+  const [text, setText] = useState(post?.text ?? "");
+  const [audience, setAudience] = useState<Audience>(post?.audience ?? (target ? "friends" : ((me.defaultAudience as Audience) ?? "friends")));
+  const [pending, setPending] = useState<Audience>(audience);
+  const [setDefault, setSetDefault] = useState(false);
+  const [background, setBackground] = useState<string | null>(post?.background ?? null);
+  const [palette, setPalette] = useState(!!post?.background);
+  const [feeling, setFeeling] = useState<string | null>(post?.feeling ?? null);
+  const [tags, setTags] = useState<UserCard[]>(post?.tags ?? []);
+  const [photos, setPhotos] = useState<Draft[]>(post?.photos.map((p) => ({ key: p.id, id: p.id, url: p.url, width: p.width, height: p.height })) ?? []);
+  const [photoBox, setPhotoBox] = useState(start === "photo" || !!post?.photos.length);
+  const [emoji, setEmoji] = useState(false);
+  const [friends, setFriends] = useState<UserCard[] | null>(null);
+  const [search, setSearch] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const area = useRef<HTMLTextAreaElement>(null);
+  const file = useRef<HTMLInputElement>(null);
+
+  const bg = !photos.length && text.length <= BACKGROUND_MAX ? backgroundOf(background) : null;
+  const big = !photos.length && !photoBox && text.length < 85;
+  const ready = (!!text.trim() || photos.length > 0 || !!feeling || tags.length > 0) && !busy;
+
+  useEffect(() => {
+    if (view === "tags" && !friends) tagSuggestions().then(setFriends, () => setFriends([]));
+  }, [view, friends]);
+
+  useEffect(() => {
+    const el = area.current;
+    if (!el || bg) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight}px`;
+  }, [text, bg, big, view]);
+
+  const addFiles = async (list: FileList | null) => {
+    const picked = [...(list ?? [])].filter((f) => f.type.startsWith("image/")).slice(0, 10 - photos.length);
+    const drafts = await Promise.all(picked.map(measure));
+    setPhotos((p) => [...p, ...drafts]);
+    setPhotoBox(true);
+  };
+
+  const submit = async () => {
+    if (!ready) return;
+    setBusy(true);
+    setError("");
+    const form = new FormData();
+    form.set("text", text);
+    form.set("audience", audience);
+    if (bg) form.set("background", bg.key);
+    if (feeling) form.set("feeling", feeling);
+    if (target) form.set("targetId", target.id);
+    if (setDefault) form.set("setDefault", "1");
+    tags.forEach((t) => form.append("tags", t.id));
+    photos.forEach((p) => (p.file ? form.append("photos", p.file) : form.append("keep", p.id!)));
+    const saved = await (post ? editPost(post.id, form) : createPost(form)).catch(() => null);
+    setBusy(false);
+    if (!saved) return setError("Something went wrong. Please try again.");
+    window.dispatchEvent(new CustomEvent(post ? "fb:post-edited" : "fb:post", { detail: saved }));
+    onClose();
+  };
+
+  const insert = (e: string) => {
+    const at = area.current?.selectionStart ?? text.length;
+    setText(text.slice(0, at) + e + text.slice(at));
+    setEmoji(false);
+    requestAnimationFrame(() => area.current?.focus());
+  };
+
+  if (view === "audience")
+    return (
+      <Dialog title="Post audience" onClose={onClose} onBack={() => setView("main")}>
+        <div className="thin-scrollbar overflow-y-auto px-4 py-3">
+          <div className="text-[17px] font-semibold">Who can see your post?</div>
+          <p className="mt-1 text-[15px] text-muted">Your post will show up in Feed, on your profile and in search results.</p>
+          <p className="mt-3 text-[15px] text-muted">
+            Your default audience is set to {label(me.defaultAudience)}, but you can change the audience of this specific post.
+          </p>
+          <div className="mt-3">
+            {AUDIENCES.map((a) => (
+              <button key={a.value} type="button" onClick={() => setPending(a.value)} className={`flex w-full items-center gap-3 rounded-lg p-2 text-left hover:bg-hover ${pending === a.value ? "bg-hover" : ""}`}>
+                <span className="grid h-[60px] w-[60px] shrink-0 place-items-center rounded-full bg-btn text-text">
+                  <AudienceIcon audience={a.value} size={24} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[17px] font-semibold">{a.label}</span>
+                  {a.hint && <span className="block text-[15px] text-muted">{a.hint}</span>}
+                </span>
+                <Radio on={pending === a.value} />
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="flex items-center gap-2 border-t border-line p-4">
+          <label className="flex flex-1 cursor-pointer items-center gap-2 text-[15px]">
+            <input type="checkbox" checked={setDefault} onChange={(e) => setSetDefault(e.target.checked)} className="h-5 w-5 accent-[var(--blue)]" />
+            Set as default audience.
+          </label>
+          <button type="button" onClick={() => setView("main")} className="h-9 rounded-md px-3 text-[15px] font-semibold text-link hover:bg-hover">
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setAudience(pending);
+              setView("main");
+            }}
+            className="h-9 rounded-md bg-blue px-6 text-[15px] font-semibold text-white hover:bg-blue-hover"
+          >
+            Done
+          </button>
+        </div>
+      </Dialog>
+    );
+
+  if (view === "feeling") {
+    const list = FEELINGS.filter(([f]) => f.includes(search.trim().toLowerCase()));
+    return (
+      <Dialog title="How are you feeling?" onClose={onClose} onBack={() => setView("main")}>
+        <div className="flex border-b border-line px-4">
+          <span className="border-b-[3px] border-blue px-4 py-3 text-[15px] font-semibold text-blue">Feelings</span>
+        </div>
+        <div className="px-4 pt-3">
+          {feeling && (
+            <div className="mb-2 flex items-center gap-2 rounded-lg bg-blue-soft px-3 py-2 text-[15px]">
+              <span className="flex-1">
+                {feelingEmoji(feeling)} feeling <b>{feeling}</b>
+              </span>
+              <button type="button" aria-label="Remove feeling" onClick={() => setFeeling(null)} className="grid h-7 w-7 place-items-center rounded-full hover:bg-hover">
+                <CloseIcon width={14} height={14} />
+              </button>
+            </div>
+          )}
+          <label className="flex h-9 items-center gap-2 rounded-full bg-input px-3 text-muted">
+            <SearchSmall width={16} height={16} />
+            <input autoFocus value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search" className="flex-1 bg-transparent text-[15px] text-text outline-none placeholder:text-muted" />
+          </label>
+        </div>
+        <div className="thin-scrollbar grid max-h-[360px] grid-cols-2 gap-1 overflow-y-auto p-3">
+          {list.map(([f, e]) => (
+            <button
+              key={f}
+              type="button"
+              onClick={() => {
+                setFeeling(f);
+                setSearch("");
+                setView("main");
+              }}
+              className={`flex items-center gap-3 rounded-lg p-2 text-left text-[15px] hover:bg-hover ${feeling === f ? "bg-hover" : ""}`}
+            >
+              <span className="grid h-9 w-9 place-items-center rounded-full bg-btn text-xl">{e}</span>
+              {f}
+            </button>
+          ))}
+        </div>
+      </Dialog>
+    );
+  }
+
+  if (view === "tags") {
+    const q = search.trim().toLowerCase();
+    const list = (friends ?? []).filter((f) => !tags.some((t) => t.id === f.id) && f.name.toLowerCase().includes(q));
+    return (
+      <Dialog title="Tag people" onClose={onClose} onBack={() => setView("main")}>
+        <div className="flex items-center gap-2 px-4 pt-3">
+          <label className="flex h-9 flex-1 items-center gap-2 rounded-full bg-input px-3 text-muted">
+            <SearchSmall width={16} height={16} />
+            <input autoFocus value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search for friends" className="flex-1 bg-transparent text-[15px] text-text outline-none placeholder:text-muted" />
+          </label>
+          <button type="button" onClick={() => setView("main")} className="h-9 rounded-md px-3 text-[15px] font-semibold text-link hover:bg-hover">
+            Done
+          </button>
+        </div>
+        {tags.length > 0 && (
+          <div className="px-4 pt-3">
+            <div className="text-[13px] font-semibold tracking-wide text-muted uppercase">Tagged</div>
+            <div className="mt-2 flex flex-wrap gap-2 rounded-lg border border-line p-2">
+              {tags.map((t) => (
+                <span key={t.id} className="flex items-center gap-1 rounded-md bg-blue-soft py-1 pr-1 pl-2 text-[15px] font-semibold text-link">
+                  {t.name}
+                  <button type="button" aria-label={`Remove ${t.name}`} onClick={() => setTags(tags.filter((x) => x.id !== t.id))} className="grid h-6 w-6 place-items-center rounded-full hover:bg-hover">
+                    <CloseIcon width={12} height={12} />
+                  </button>
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+        <div className="px-4 pt-3 text-[13px] font-semibold tracking-wide text-muted uppercase">Suggestions</div>
+        <div className="thin-scrollbar max-h-[360px] overflow-y-auto px-2 py-2">
+          {!friends && <div className="p-4 text-center text-[15px] text-muted">Loading...</div>}
+          {friends && !list.length && <div className="p-4 text-center text-[15px] text-muted">No people found</div>}
+          {list.map((f) => (
+            <button key={f.id} type="button" onClick={() => setTags([...tags, f])} className="flex w-full items-center gap-3 rounded-lg p-2 text-left text-[15px] font-semibold hover:bg-hover">
+              <Avatar user={f} size={36} />
+              {f.name}
+            </button>
+          ))}
+        </div>
+      </Dialog>
+    );
+  }
+
+  const placeholder = target ? `Write something to ${target.firstName}...` : `What's on your mind, ${me.firstName}?`;
+  const tool = "grid h-9 w-9 place-items-center rounded-full hover:bg-hover";
+
+  return (
+    <Dialog title={post ? "Edit post" : "Create post"} onClose={onClose}>
+      <div className="flex items-center gap-2 px-4 pt-4">
+        <Avatar user={me} size={40} />
+        <div className="min-w-0">
+          <div className="text-[15px] leading-5">
+            <span className="font-semibold">{me.name}</span>
+            {target && (
+              <>
+                <span className="mx-1 text-[11px] text-muted">▶</span>
+                <span className="font-semibold">{target.name}</span>
+              </>
+            )}
+            {(feeling || tags.length > 0) && (
+              <>
+                {" is "}
+                {feeling && (
+                  <button type="button" onClick={() => setView("feeling")} className="hover:underline">
+                    {feelingEmoji(feeling)} feeling {feeling}
+                  </button>
+                )}
+                {tags.length > 0 && (
+                  <>
+                    {feeling ? " with " : "with "}
+                    <button type="button" onClick={() => setView("tags")} className="font-semibold hover:underline">
+                      {tags.length === 1 ? tags[0].name : tags.length === 2 ? `${tags[0].name} and ${tags[1].name}` : `${tags[0].name} and ${tags.length - 1} others`}
+                    </button>
+                  </>
+                )}
+                .
+              </>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setPending(audience);
+              setView("audience");
+            }}
+            className="mt-1 flex h-6 items-center gap-1 rounded-md bg-btn px-2 text-[13px] font-semibold hover:bg-press"
+          >
+            <AudienceIcon audience={audience} />
+            {label(audience)}
+            <CaretDown width={14} height={14} />
+          </button>
+        </div>
+      </div>
+
+      <div className="thin-scrollbar min-h-0 flex-1 overflow-y-auto px-4 pt-3">
+        {bg ? (
+          <div className="relative flex aspect-[3/2] items-center justify-center rounded-lg px-8" style={{ background: bg.bg }}>
+            <textarea
+              ref={area}
+              autoFocus
+              value={text}
+              maxLength={BACKGROUND_MAX}
+              placeholder={placeholder}
+              aria-label={placeholder}
+              onChange={(e) => setText(e.target.value)}
+              rows={3}
+              className="w-full resize-none bg-transparent text-center text-[28px] leading-9 font-bold outline-none placeholder:text-current placeholder:opacity-70"
+              style={{ color: bg.color }}
+            />
+          </div>
+        ) : (
+          <textarea
+            ref={area}
+            autoFocus
+            value={text}
+            placeholder={placeholder}
+            aria-label={placeholder}
+            onChange={(e) => setText(e.target.value)}
+            rows={big ? 3 : 2}
+            className={`block w-full resize-none bg-transparent outline-none placeholder:text-muted ${big ? "min-h-[110px] text-2xl leading-7" : "text-[15px] leading-5"}`}
+          />
+        )}
+
+        <div className="relative mt-2 flex items-center justify-between">
+          {!photos.length && !photoBox ? (
+            <button type="button" aria-label="Choose a background" onClick={() => setPalette(!palette)} className="grid h-[38px] w-[38px] place-items-center rounded-lg text-[17px] font-bold text-white" style={{ background: "linear-gradient(45deg, #f5533d, #f7b928, #45bd62, #1877f2, #a100ff)" }}>
+              Aa
+            </button>
+          ) : (
+            <span />
+          )}
+          <button type="button" aria-label="Emoji" onClick={() => setEmoji(!emoji)} className={`${tool} text-muted`}>
+            <SmileIcon width={24} height={24} />
+          </button>
+          {emoji && <EmojiPicker onPick={insert} className="right-0 bottom-full mb-1" />}
+        </div>
+        {palette && !photos.length && !photoBox && (
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button type="button" aria-label="No background" onClick={() => setBackground(null)} className={`h-8 w-8 rounded-lg border border-line bg-card ${!background ? "ring-2 ring-blue ring-offset-2 ring-offset-card" : ""}`} />
+            {BACKGROUNDS.map((b) => (
+              <button key={b.key} type="button" aria-label={`${b.key} background`} onClick={() => setBackground(b.key)} className={`h-8 w-8 rounded-lg ${background === b.key ? "ring-2 ring-blue ring-offset-2 ring-offset-card" : ""}`} style={{ background: b.bg }} />
+            ))}
+          </div>
+        )}
+        {background && text.length > BACKGROUND_MAX && !photos.length && <p className="mt-1 text-[13px] text-muted">Backgrounds work with {BACKGROUND_MAX} characters or less.</p>}
+
+        {photoBox && (
+          <div className="relative mt-3 rounded-lg border border-line p-2">
+            <button
+              type="button"
+              aria-label="Remove photos"
+              onClick={() => {
+                setPhotos([]);
+                setPhotoBox(false);
+              }}
+              className="absolute top-4 right-4 z-10 grid h-8 w-8 place-items-center rounded-full border border-line bg-card text-icon hover:bg-hover"
+            >
+              <CloseIcon width={16} height={16} />
+            </button>
+            {photos.length ? (
+              <div className="relative overflow-hidden rounded-lg">
+                <PhotoGrid photos={photos.map((p) => ({ id: p.key, url: p.url, width: p.width, height: p.height }))} />
+                <button type="button" onClick={() => file.current?.click()} className="absolute top-2 left-2 flex h-9 items-center gap-2 rounded-md bg-card px-3 text-[15px] font-semibold shadow-card hover:bg-wash">
+                  <PhotoAddIcon width={16} height={16} />
+                  Add photos/videos
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => file.current?.click()}
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  addFiles(e.dataTransfer.files);
+                }}
+                className="flex h-[220px] w-full flex-col items-center justify-center rounded-lg bg-input hover:bg-press"
+              >
+                <span className="grid h-10 w-10 place-items-center rounded-full bg-btn text-text">
+                  <PhotoAddIcon />
+                </span>
+                <span className="mt-2 text-[17px] font-semibold">Add photos/videos</span>
+                <span className="text-[13px] text-muted">or drag and drop</span>
+              </button>
+            )}
+          </div>
+        )}
+        <input ref={file} type="file" accept="image/*" multiple hidden onChange={(e) => addFiles(e.target.files).then(() => (e.target.value = ""))} />
+      </div>
+
+      <div className="mx-4 mt-3 flex h-[58px] shrink-0 items-center justify-between rounded-lg border border-line px-4">
+        <span className="text-[15px] font-semibold">Add to your post</span>
+        <div className="flex items-center">
+          <button type="button" title="Photo/video" onClick={() => (photoBox ? file.current?.click() : setPhotoBox(true))} className={tool}>
+            <PhotoColor width={24} height={24} />
+          </button>
+          <button type="button" title="Tag people" onClick={() => setView("tags")} className={tool}>
+            <TagPeopleColor width={24} height={24} />
+          </button>
+          <button type="button" title="Feeling/activity" onClick={() => setView("feeling")} className={tool}>
+            <FeelingColor width={24} height={24} />
+          </button>
+          <button type="button" title="Check in" className={tool}>
+            <CheckInColor width={24} height={24} />
+          </button>
+          <button type="button" title="Life update" className={tool}>
+            <LifeUpdateColor width={24} height={24} />
+          </button>
+          <button type="button" title="More" className={`${tool} text-icon`}>
+            <DotsIcon />
+          </button>
+        </div>
+      </div>
+      {error && <p className="mx-4 mt-2 text-[13px] text-red">{error}</p>}
+      <div className="p-4">
+        <button type="button" disabled={!ready} onClick={submit} className={`h-9 w-full rounded-md text-[15px] font-semibold ${ready ? "bg-blue text-white hover:bg-blue-hover" : "bg-btn text-disabled"}`}>
+          {busy ? (post ? "Saving..." : "Posting...") : post ? "Save" : "Post"}
+        </button>
+      </div>
+    </Dialog>
+  );
+}

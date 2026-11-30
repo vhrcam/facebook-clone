@@ -1,4 +1,6 @@
 import { Suspense } from "react";
+import { Composer } from "@/components/feed/Composer";
+import { ComposerSkeleton } from "@/components/feed/ComposerCard";
 import { Feed } from "@/components/feed/Feed";
 import { FeedSkeleton } from "@/components/feed/FeedList";
 import { LeftSidebar, LeftSidebarFallback } from "@/components/shell/LeftSidebar";
@@ -14,6 +16,9 @@ export default function Home() {
       </aside>
       <main className="flex min-w-0 flex-1 justify-center px-2 py-4 sm:px-8">
         <div className="w-full max-w-[680px]">
+          <Suspense fallback={<ComposerSkeleton />}>
+            <Composer />
+          </Suspense>
           <Suspense fallback={<FeedSkeleton />}>
             <Feed source={{ kind: "home" }} />
           </Suspense>

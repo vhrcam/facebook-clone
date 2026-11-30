@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { Composer } from "@/components/feed/Composer";
 import { Feed } from "@/components/feed/Feed";
 import { FeedSkeleton } from "@/components/feed/FeedList";
 import { loadProfile } from "@/components/profile/data";
@@ -16,6 +17,7 @@ async function ProfileAll({ params }: Props) {
         <FriendsCard profile={profile} friends={friends} />
       </div>
       <div className="min-w-0 space-y-4">
+        <Composer targetId={profile.id} profile className="" />
         <section className={`${card} flex items-center justify-between py-3`}>
           <h2 className="text-[20px] font-bold">Posts</h2>
           <div className="flex gap-2">

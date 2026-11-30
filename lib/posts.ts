@@ -220,6 +220,10 @@ export async function setHidden(postId: string, userId: string, hidden: boolean)
   else await run("delete from hidden_posts where user_id = ? and post_id = ?", [userId, postId]);
 }
 
+export async function setDefaultAudience(userId: string, audience: Audience) {
+  await run("update users set default_audience = ? where id = ?", [audience, userId]);
+}
+
 export async function ownedMedia(ids: string[], ownerId: string) {
   if (!ids.length) return [];
   const { rows } = await run(`select id from media where owner_id = ? and id in (${placeholders(ids.length)})`, [ownerId, ...ids]);
