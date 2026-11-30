@@ -1,0 +1,141 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --wash: #f2f4f7;
+  --card: #ffffff;
+  --text: #080809;
+  --muted: #65686c;
+  --icon: #65686c;
+  --input: #f0f2f5;
+  --btn: #e2e5e9;
+  --divider: #ced0d4;
+  --line: #e4e6eb;
+  --hover: rgba(0, 0, 0, 0.05);
+  --press: rgba(0, 0, 0, 0.1);
+  --blue: #0866ff;
+  --blue-hover: #0759e0;
+  --link: #0064d1;
+  --blue-soft: #ddecfe;
+  --blue-wash: #ebf5ff;
+  --red: #e41e3f;
+  --green: #31a24c;
+  --signup: #42b72a;
+  --disabled: #bcc0c4;
+  --overlay: rgba(244, 244, 244, 0.8);
+  --purple: #a100ff;
+  --shadow: rgba(0, 0, 0, 0.1);
+  --shadow-strong: rgba(0, 0, 0, 0.2);
+  --bubble: #f0f0f0;
+  color-scheme: light;
+}
+
+.dark {
+  --wash: #1c1c1d;
+  --card: #252728;
+  --text: #e2e5e9;
+  --muted: #a8abaf;
+  --icon: #a8abaf;
+  --input: #333334;
+  --btn: #3b3d3e;
+  --divider: #3e4042;
+  --line: #3e4042;
+  --hover: rgba(255, 255, 255, 0.1);
+  --press: rgba(255, 255, 255, 0.15);
+  --blue: #0866ff;
+  --blue-hover: #1877f2;
+  --link: #5aa7ff;
+  --blue-soft: #2d3b52;
+  --blue-wash: #263951;
+  --red: #e41e3f;
+  --green: #31a24c;
+  --signup: #42b72a;
+  --disabled: #5f6266;
+  --overlay: rgba(11, 11, 11, 0.8);
+  --purple: #b555ff;
+  --shadow: rgba(0, 0, 0, 0.4);
+  --shadow-strong: rgba(0, 0, 0, 0.6);
+  --bubble: #333334;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-wash: var(--wash);
+  --color-card: var(--card);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-icon: var(--icon);
+  --color-input: var(--input);
+  --color-btn: var(--btn);
+  --color-divider: var(--divider);
+  --color-line: var(--line);
+  --color-hover: var(--hover);
+  --color-press: var(--press);
+  --color-blue: var(--blue);
+  --color-blue-hover: var(--blue-hover);
+  --color-link: var(--link);
+  --color-blue-soft: var(--blue-soft);
+  --color-blue-wash: var(--blue-wash);
+  --color-red: var(--red);
+  --color-green: var(--green);
+  --color-signup: var(--signup);
+  --color-disabled: var(--disabled);
+  --color-overlay: var(--overlay);
+  --color-purple: var(--purple);
+  --color-bubble: var(--bubble);
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, ".SFNSText-Regular", "Segoe UI Historic", "Segoe UI", Helvetica, Arial, sans-serif;
+  --shadow-card: 0 1px 2px var(--shadow);
+  --shadow-bar: 0 1px 2px var(--shadow), 0 2px 6px rgba(0, 0, 0, 0.04);
+  --shadow-menu: 0 12px 28px 0 var(--shadow-strong), 0 2px 4px 0 var(--shadow);
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@utility thin-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  &:hover {
+    scrollbar-color: var(--divider) transparent;
+  }
+}
+
+html {
+  background: var(--wash);
+}
+
+body {
+  background: var(--wash);
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.3333;
+  -webkit-font-smoothing: antialiased;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@utility animate-pop {
+  animation: pop-in 0.15s ease-out both;
+}
