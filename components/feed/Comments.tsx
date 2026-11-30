@@ -460,7 +460,7 @@ export function Discussion({
 
   const current = SORTS.find((s) => s.value === sort)!;
   const comments = (
-    <div className="px-4 pb-2">
+    <div className="mx-4 border-t border-line pt-2 pb-2">
       {list.length > 0 && (
         <div className="relative mb-1 flex justify-end">
           <button type="button" onClick={() => setMenu(!menu)} className="flex h-8 items-center gap-1 rounded-md px-2 text-[15px] font-semibold text-muted hover:bg-hover">

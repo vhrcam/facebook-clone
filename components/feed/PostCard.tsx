@@ -212,7 +212,7 @@ function guess(s: ReactionSummary, type: ReactionType | null): ReactionSummary {
   return { total, top, mine: type };
 }
 
-function Counts({ post }: { post: Post }) {
+export function Counts({ post, onComment }: { post: Post; onComment?: () => void }) {
   const { total, top, mine } = post.reactions;
   const seq = useRef(0);
   const action = "flex h-9 items-center gap-1.5 rounded-md px-2 text-[15px] text-muted hover:bg-hover";
@@ -232,10 +232,17 @@ function Counts({ post }: { post: Post }) {
           </span>
         )}
       </ReactionButton>
-      <Link href={postHref(post)} scroll={false} className={action} aria-label="Comment">
-        <CommentIcon />
-        {post.comments > 0 && <span>{compact(post.comments)}</span>}
-      </Link>
+      {onComment ? (
+        <button type="button" onClick={onComment} className={action} aria-label="Comment">
+          <CommentIcon />
+          {post.comments > 0 && <span>{compact(post.comments)}</span>}
+        </button>
+      ) : (
+        <Link href={postHref(post)} scroll={false} className={action} aria-label="Comment">
+          <CommentIcon />
+          {post.comments > 0 && <span>{compact(post.comments)}</span>}
+        </Link>
+      )}
       <button type="button" className={action} aria-label="Share">
         <ShareIcon />
         {post.shares > 0 && <span>{compact(post.shares)}</span>}
@@ -283,36 +290,50 @@ function Preview({ post }: { post: Post }) {
   );
 }
 
+export function PostHeader({ post, onHide }: { post: Post; onHide?: () => void }) {
+  return (
+    <header className="flex items-start gap-2 px-4 pt-3 pb-3">
+      <Link href={`/${post.author.username}`} className="shrink-0">
+        <Avatar user={post.author} size={40} />
+      </Link>
+      <div className="min-w-0 flex-1 pt-0.5">
+        <Headline post={post} />
+        <div className="mt-0.5 flex items-center gap-1 text-[13px] leading-4 text-muted">
+          <Stamp at={post.createdAt} href={postHref(post)} />
+          <span>·</span>
+          <AudienceIcon audience={post.audience} />
+        </div>
+      </div>
+      <div className="-mr-2 -mt-1 flex">
+        <RoundButton label="Actions for this post">
+          <DotsIcon />
+        </RoundButton>
+        {onHide && (
+          <RoundButton label="Hide post" onClick={onHide}>
+            <CloseIcon />
+          </RoundButton>
+        )}
+      </div>
+    </header>
+  );
+}
+
+export function PostContent({ post }: { post: Post }) {
+  return (
+    <>
+      <Content post={post} plain={!!post.shared || post.sharedGone} />
+      {post.shared && <SharedCard post={post.shared} />}
+      {post.sharedGone && <Gone />}
+    </>
+  );
+}
+
 export function PostCard({ post: initial, onHide }: { post: Post; onHide?: () => void }) {
   const post = useLivePost(initial);
   return (
     <article className="mb-4 rounded-lg bg-card shadow-card">
-      <header className="flex items-start gap-2 px-4 pt-3 pb-3">
-        <Link href={`/${post.author.username}`} className="shrink-0">
-          <Avatar user={post.author} size={40} />
-        </Link>
-        <div className="min-w-0 flex-1 pt-0.5">
-          <Headline post={post} />
-          <div className="mt-0.5 flex items-center gap-1 text-[13px] leading-4 text-muted">
-            <Stamp at={post.createdAt} href={postHref(post)} />
-            <span>·</span>
-            <AudienceIcon audience={post.audience} />
-          </div>
-        </div>
-        <div className="-mr-2 -mt-1 flex">
-          <RoundButton label="Actions for this post">
-            <DotsIcon />
-          </RoundButton>
-          {onHide && (
-            <RoundButton label="Hide post" onClick={onHide}>
-              <CloseIcon />
-            </RoundButton>
-          )}
-        </div>
-      </header>
-      <Content post={post} plain={!!post.shared || post.sharedGone} />
-      {post.shared && <SharedCard post={post.shared} />}
-      {post.sharedGone && <Gone />}
+      <PostHeader post={post} onHide={onHide} />
+      <PostContent post={post} />
       <Counts post={post} />
       <Preview post={post} />
     </article>
