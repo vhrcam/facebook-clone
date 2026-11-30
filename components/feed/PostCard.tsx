@@ -2,18 +2,21 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { Avatar } from "@/components/Avatar";
 import { NameLink } from "@/components/NameLink";
 import { AudienceFriendsIcon, CloseIcon, DotsIcon, GlobeIcon, LockIcon } from "@/components/icons";
 import type { Audience, Post, PostBody } from "@/lib/posts";
+import { reactToPost } from "./actions";
 import { fbFull, fbTime } from "@/lib/time";
 import type { UserCard } from "@/lib/users";
 import { backgroundOf } from "./backgrounds";
 import { feelingEmoji } from "./feelings";
 import { CommentIcon, LikeIcon, LikeSolid, ShareIcon } from "./icons";
 import { PhotoGrid } from "./PhotoGrid";
-import { reactionIcon, reactionOf } from "./reactions";
+import { reactionIcon, reactionOf, type ReactionSummary, type ReactionType } from "./reactions";
+import { ReactionButton } from "./ReactionPicker";
+import { patchPost, useLivePost } from "./store";
 
 export const postHref = (p: { id: string; author: { username: string } }) => `/${p.author.username}/posts/${p.id}`;
 
@@ -202,19 +205,32 @@ function RoundButton({ label, onClick, children }: { label: string; onClick?: ()
   );
 }
 
+function guess(s: ReactionSummary, type: ReactionType | null): ReactionSummary {
+  const total = s.total + (type && !s.mine ? 1 : !type && s.mine ? -1 : 0);
+  const top = !total ? [] : type && !s.top.includes(type) && s.top.length < 3 ? [...s.top, type] : s.top;
+  return { total, top, mine: type };
+}
+
 function Counts({ post }: { post: Post }) {
   const { total, top, mine } = post.reactions;
+  const seq = useRef(0);
   const action = "flex h-9 items-center gap-1.5 rounded-md px-2 text-[15px] text-muted hover:bg-hover";
+  const react = async (type: ReactionType | null) => {
+    const n = ++seq.current;
+    patchPost(post.id, { reactions: guess(post.reactions, type) });
+    const fresh = await reactToPost(post.id, type).catch(() => null);
+    if (fresh && n === seq.current) patchPost(post.id, { reactions: fresh });
+  };
   return (
     <div className="flex items-center gap-1 px-2 pb-1">
-      <button type="button" className={action} aria-label={mine ? reactionOf(mine).label : "Like"}>
+      <ReactionButton mine={mine} onReact={react} className={action} label={mine ? reactionOf(mine).label : "Like"}>
         {mine === "like" ? <LikeSolid className="text-blue" /> : mine ? <Image src={reactionIcon(mine)} alt="" width={20} height={20} /> : <LikeIcon />}
         {total > 0 && (
           <span className={mine ? "font-semibold" : undefined} style={mine ? { color: reactionOf(mine).color } : undefined}>
             {compact(total)}
           </span>
         )}
-      </button>
+      </ReactionButton>
       <Link href={postHref(post)} scroll={false} className={action} aria-label="Comment">
         <CommentIcon />
         {post.comments > 0 && <span>{compact(post.comments)}</span>}
@@ -242,7 +258,8 @@ function Counts({ post }: { post: Post }) {
   );
 }
 
-export function PostCard({ post, onHide }: { post: Post; onHide?: () => void }) {
+export function PostCard({ post: initial, onHide }: { post: Post; onHide?: () => void }) {
+  const post = useLivePost(initial);
   return (
     <article className="mb-4 rounded-lg bg-card shadow-card">
       <header className="flex items-start gap-2 px-4 pt-3 pb-3">
