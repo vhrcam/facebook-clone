@@ -14,7 +14,14 @@ const TABS = [
 ];
 
 export function NavTabs({ requests = 0 }: { requests?: number }) {
-  const path = usePathname();
+  return <Tabs path={usePathname()} requests={requests} />;
+}
+
+export function NavTabsPlaceholder() {
+  return <Tabs path="" requests={0} />;
+}
+
+function Tabs({ path, requests }: { path: string; requests: number }) {
   return (
     <nav className="hidden h-full md:flex md:gap-2 lg:gap-3">
       {TABS.map(({ href, label, Icon, match }) => {

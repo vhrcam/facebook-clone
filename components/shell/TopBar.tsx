@@ -8,7 +8,7 @@ import { unseenCount } from "@/lib/notifications";
 import { currentUser } from "@/lib/session";
 import { AccountMenu } from "./AccountMenu";
 import { Badge } from "./Badge";
-import { NavTabs } from "./NavTabs";
+import { NavTabs, NavTabsPlaceholder } from "./NavTabs";
 import { SearchBox } from "./SearchBox";
 
 export const roundButton =
@@ -59,7 +59,7 @@ export function TopBar() {
         <SearchBox />
       </div>
       <div className="absolute left-1/2 top-0 h-full -translate-x-1/2">
-        <Suspense fallback={<NavTabs />}>
+        <Suspense fallback={<NavTabsPlaceholder />}>
           <Tabs />
         </Suspense>
       </div>
