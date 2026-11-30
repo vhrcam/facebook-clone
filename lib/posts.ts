@@ -1,6 +1,7 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import type { Row } from "@libsql/client";
+import { topComments, type Comment } from "./comments";
 import { batch, placeholders, run } from "./db";
 import { mediaUrl } from "./media";
 import { postReactions } from "./reactions";
@@ -35,6 +36,7 @@ export type Post = PostBody & {
   comments: number;
   shares: number;
   saved: boolean;
+  top: Comment | null;
 };
 
 export const COLUMNS = "p.id, p.author_id, p.target_id, p.kind, p.text, p.background, p.feeling, p.audience, p.shared_post_id, p.created_at, p.edited_at";
@@ -68,7 +70,7 @@ export async function hydrate(rows: Row[], viewerId: string): Promise<Post[]> {
   const outer = rows.map((r) => r.id as string);
   const ph = placeholders(ids.length);
   const oph = placeholders(outer.length);
-  const [media, tags, reactions, comments, shares, saved] = await Promise.all([
+  const [media, tags, reactions, comments, shares, saved, top] = await Promise.all([
     run(
       `select pm.post_id, m.id, m.width, m.height from post_media pm join media m on m.id = pm.media_id
        where pm.post_id in (${ph}) order by pm.post_id, pm.position`,
@@ -79,6 +81,7 @@ export async function hydrate(rows: Row[], viewerId: string): Promise<Post[]> {
     run(`select post_id, count(*) as n from comments where post_id in (${oph}) group by post_id`, outer),
     run(`select shared_post_id, count(*) as n from posts where shared_post_id in (${oph}) group by shared_post_id`, outer),
     run(`select post_id from saved where user_id = ? and post_id in (${oph})`, [viewerId, ...outer]),
+    topComments(outer, viewerId),
   ]);
   const users = await getUsers([
     ...all.flatMap((r) => [r.author_id as string, r.target_id as string | null]).filter((id): id is string => !!id),
@@ -117,6 +120,7 @@ export async function hydrate(rows: Row[], viewerId: string): Promise<Post[]> {
       comments: commentCount.get(r.id as string) ?? 0,
       shares: shareCount.get(r.id as string) ?? 0,
       saved: savedSet.has(r.id as string),
+      top: top.get(r.id as string) ?? null,
     };
   });
 }

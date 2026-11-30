@@ -8,6 +8,7 @@ import { NameLink } from "@/components/NameLink";
 import { AudienceFriendsIcon, CloseIcon, DotsIcon, GlobeIcon, LockIcon } from "@/components/icons";
 import type { Audience, Post, PostBody } from "@/lib/posts";
 import { reactToPost } from "./actions";
+import { CommentThread } from "./Comments";
 import { fbFull, fbTime } from "@/lib/time";
 import type { UserCard } from "@/lib/users";
 import { backgroundOf } from "./backgrounds";
@@ -16,7 +17,7 @@ import { CommentIcon, LikeIcon, LikeSolid, ShareIcon } from "./icons";
 import { PhotoGrid } from "./PhotoGrid";
 import { reactionIcon, reactionOf, type ReactionSummary, type ReactionType } from "./reactions";
 import { ReactionButton } from "./ReactionPicker";
-import { patchPost, useLivePost } from "./store";
+import { bumpPost, patchPost, useLivePost } from "./store";
 
 export const postHref = (p: { id: string; author: { username: string } }) => `/${p.author.username}/posts/${p.id}`;
 
@@ -258,6 +259,30 @@ function Counts({ post }: { post: Post }) {
   );
 }
 
+function Preview({ post }: { post: Post }) {
+  const [top, setTop] = useState(post.top);
+  if (!top && !post.comments) return null;
+  return (
+    <div className="px-4 pb-2">
+      {post.comments > (top ? 1 : 0) && (
+        <Link href={postHref(post)} scroll={false} className="mb-1 inline-block text-[15px] font-semibold text-muted hover:underline">
+          View more comments
+        </Link>
+      )}
+      {top && (
+        <CommentThread
+          comment={top}
+          postAuthorId={post.author.id}
+          onDeleted={(n) => {
+            setTop(null);
+            bumpPost(post.id, "commentsDelta", -n);
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
 export function PostCard({ post: initial, onHide }: { post: Post; onHide?: () => void }) {
   const post = useLivePost(initial);
   return (
@@ -289,6 +314,7 @@ export function PostCard({ post: initial, onHide }: { post: Post; onHide?: () =>
       {post.shared && <SharedCard post={post.shared} />}
       {post.sharedGone && <Gone />}
       <Counts post={post} />
+      <Preview post={post} />
     </article>
   );
 }
