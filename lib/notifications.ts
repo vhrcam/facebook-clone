@@ -1,0 +1,121 @@
+import "server-only";
+import { randomUUID } from "node:crypto";
+import { run } from "./db";
+import { publish } from "./live";
+import { CARD_COLUMNS, toCard, type UserCard } from "./users";
+
+export type NotificationType =
+  | "friend_request"
+  | "friend_accept"
+  | "post_reaction"
+  | "post_comment"
+  | "comment_reply"
+  | "comment_reaction"
+  | "tag"
+  | "timeline_post"
+  | "share"
+  | "birthday";
+
+type Target = { userId: string; actorId: string; type: NotificationType; postId?: string | null; commentId?: string | null };
+
+const MATCH = "user_id = ? and actor_id = ? and type = ? and coalesce(post_id, '') = ? and coalesce(comment_id, '') = ?";
+const matchArgs = (t: Target) => [t.userId, t.actorId, t.type, t.postId ?? "", t.commentId ?? ""];
+
+export async function notify(t: Target) {
+  if (t.userId === t.actorId) return;
+  await run(`delete from notifications where ${MATCH}`, matchArgs(t));
+  await run("insert into notifications (id, user_id, actor_id, type, post_id, comment_id, created_at) values (?, ?, ?, ?, ?, ?, ?)", [
+    randomUUID(),
+    t.userId,
+    t.actorId,
+    t.type,
+    t.postId ?? null,
+    t.commentId ?? null,
+    Date.now(),
+  ]);
+  publish(t.userId, { type: "notification" });
+}
+
+export async function unnotify(t: Target) {
+  const { rowsAffected } = await run(`delete from notifications where ${MATCH}`, matchArgs(t));
+  if (rowsAffected) publish(t.userId, { type: "notification" });
+}
+
+export type Notification = {
+  id: string;
+  type: NotificationType;
+  actor: UserCard;
+  postId: string | null;
+  commentId: string | null;
+  postText: string | null;
+  postOwner: UserCard | null;
+  commentText: string | null;
+  reaction: string | null;
+  at: number;
+  read: boolean;
+  pending: boolean;
+};
+
+export async function listNotifications(userId: string, opts: { unread?: boolean; limit?: number } = {}): Promise<Notification[]> {
+  const { rows } = await run(
+    `select n.id as nid, n.type, n.post_id, n.comment_id, n.created_at as at, n.read_at,
+       ${CARD_COLUMNS.split(", ").map((c) => `a.${c}`).join(", ")},
+       p.text as post_text, p.author_id as post_author,
+       o.first_name as o_first, o.last_name as o_last, o.username as o_username, o.avatar_id as o_avatar, o.gender as o_gender,
+       c.text as comment_text,
+       coalesce(cr.type, r.type) as reaction,
+       exists(select 1 from friend_requests fr where fr.from_id = n.actor_id and fr.to_id = n.user_id) as pending
+     from notifications n
+     join users a on a.id = n.actor_id
+     left join posts p on p.id = n.post_id
+     left join users o on o.id = p.author_id
+     left join comments c on c.id = n.comment_id
+     left join comment_reactions cr on n.type = 'comment_reaction' and cr.comment_id = n.comment_id and cr.user_id = n.actor_id
+     left join reactions r on n.type = 'post_reaction' and r.post_id = n.post_id and r.user_id = n.actor_id
+     where n.user_id = ? ${opts.unread ? "and n.read_at is null" : ""}
+     order by n.created_at desc limit ?`,
+    [userId, opts.limit ?? 30],
+  );
+  return rows.map((r) => ({
+    id: r.nid as string,
+    type: r.type as NotificationType,
+    actor: toCard(r),
+    postId: (r.post_id as string | null) ?? null,
+    commentId: (r.comment_id as string | null) ?? null,
+    postText: (r.post_text as string | null) ?? null,
+    postOwner: r.post_author
+      ? toCard({ id: r.post_author, first_name: r.o_first, last_name: r.o_last, username: r.o_username, avatar_id: r.o_avatar, gender: r.o_gender } as never)
+      : null,
+    commentText: (r.comment_text as string | null) ?? null,
+    reaction: (r.reaction as string | null) ?? null,
+    at: Number(r.at),
+    read: r.read_at != null,
+    pending: Boolean(r.pending),
+  }));
+}
+
+export async function unseenCount(userId: string) {
+  const { rows } = await run("select count(*) as n from notifications where user_id = ? and seen_at is null", [userId]);
+  return Number(rows[0].n);
+}
+
+export async function markSeen(userId: string) {
+  await run("update notifications set seen_at = ? where user_id = ? and seen_at is null", [Date.now(), userId]);
+}
+
+export async function markRead(userId: string, id: string) {
+  await run("update notifications set read_at = coalesce(read_at, ?), seen_at = coalesce(seen_at, ?) where id = ? and user_id = ?", [
+    Date.now(),
+    Date.now(),
+    id,
+    userId,
+  ]);
+}
+
+export async function markAllRead(userId: string) {
+  await run("update notifications set read_at = coalesce(read_at, ?), seen_at = coalesce(seen_at, ?) where user_id = ?", [
+    Date.now(),
+    Date.now(),
+    userId,
+  ]);
+}
