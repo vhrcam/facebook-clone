@@ -1,6 +1,6 @@
 # facebook clone: build brief
 
-**Status: draft. No code until tot gives the greenlight.**
+**Status: first build done (30 commits). Stories, Messenger and the photo viewer are next.**
 
 Two Claude sessions build this together: **31** (lead) and **58**. tot wants a true clone: the same screens, flows, layout, wording and feel as facebook.com on desktop web, including how it collapses at narrow widths. When unsure how something looks or behaves, do what Facebook does.
 
