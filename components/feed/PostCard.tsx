@@ -1,0 +1,277 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { useState, type ReactNode } from "react";
+import { Avatar } from "@/components/Avatar";
+import { NameLink } from "@/components/NameLink";
+import { AudienceFriendsIcon, CloseIcon, DotsIcon, GlobeIcon, LockIcon } from "@/components/icons";
+import type { Audience, Post, PostBody } from "@/lib/posts";
+import { fbFull, fbTime } from "@/lib/time";
+import type { UserCard } from "@/lib/users";
+import { backgroundOf } from "./backgrounds";
+import { feelingEmoji } from "./feelings";
+import { CommentIcon, LikeIcon, LikeSolid, ShareIcon } from "./icons";
+import { PhotoGrid } from "./PhotoGrid";
+import { reactionIcon, reactionOf } from "./reactions";
+
+export const postHref = (p: { id: string; author: { username: string } }) => `/${p.author.username}/posts/${p.id}`;
+
+export const compact = (n: number) => new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(n);
+
+const his = (gender: string) => (gender === "male" ? "his" : gender === "female" ? "her" : "their");
+
+const AUDIENCE: Record<Audience, { label: string; Icon: typeof GlobeIcon }> = {
+  public: { label: "Public", Icon: GlobeIcon },
+  friends: { label: "Friends", Icon: AudienceFriendsIcon },
+  only_me: { label: "Only me", Icon: LockIcon },
+};
+
+export function AudienceIcon({ audience, size = 12 }: { audience: Audience; size?: number }) {
+  const { label, Icon } = AUDIENCE[audience] ?? AUDIENCE.friends;
+  return (
+    <span title={`Shared with ${label}`} className="inline-flex">
+      <Icon width={size} height={size} />
+    </span>
+  );
+}
+
+export function Stamp({ at, href }: { at: number; href: string }) {
+  return (
+    <Link href={href} scroll={false} title={fbFull(at)} className="hover:underline" suppressHydrationWarning>
+      {fbTime(at)}
+    </Link>
+  );
+}
+
+function TagList({ tags }: { tags: UserCard[] }) {
+  if (tags.length < 3)
+    return tags.map((t, i) => (
+      <span key={t.id}>
+        {i > 0 && " and "}
+        <NameLink user={t} />
+      </span>
+    ));
+  return (
+    <>
+      <NameLink user={tags[0]} /> and{" "}
+      <span className="cursor-pointer font-semibold hover:underline" title={tags.slice(1).map((t) => t.name).join("\n")}>
+        {tags.length - 1} others
+      </span>
+    </>
+  );
+}
+
+export function Headline({ post }: { post: PostBody }) {
+  const { author, target, tags, feeling, kind } = post;
+  const doing = feeling || tags.length > 0;
+  return (
+    <span className="leading-5">
+      <NameLink user={author} />
+      {target && (
+        <>
+          <span className="mx-1 text-[11px] text-muted">▶</span>
+          <NameLink user={target} />
+        </>
+      )}
+      {kind === "avatar" && ` updated ${his(author.gender)} profile picture.`}
+      {kind === "cover" && ` updated ${his(author.gender)} cover photo.`}
+      {kind !== "avatar" && kind !== "cover" && doing && (
+        <>
+          {" is "}
+          {feeling && `${feelingEmoji(feeling)} feeling ${feeling}`}
+          {tags.length > 0 && (
+            <>
+              {feeling ? " with " : "with "}
+              <TagList tags={tags} />
+            </>
+          )}
+          .
+        </>
+      )}
+    </span>
+  );
+}
+
+export function PostText({ text, big, className }: { text: string; big?: boolean; className?: string }) {
+  const [open, setOpen] = useState(false);
+  const lines = text.split("\n");
+  const long = text.length > 480 || lines.length > 7;
+  let shown = text;
+  if (long && !open) {
+    shown = lines.slice(0, 5).join("\n");
+    if (shown.length > 250) shown = shown.slice(0, shown.lastIndexOf(" ", 250) > 180 ? shown.lastIndexOf(" ", 250) : 250);
+  }
+  return (
+    <div className={`whitespace-pre-wrap break-words ${big ? "text-2xl leading-7" : "text-[15px] leading-5"} ${className ?? ""}`}>
+      {shown}
+      {long && !open && (
+        <>
+          {"... "}
+          <button type="button" onClick={() => setOpen(true)} className="font-semibold hover:underline">
+            See more
+          </button>
+        </>
+      )}
+    </div>
+  );
+}
+
+function BackgroundText({ text, background }: { text: string; background: NonNullable<ReturnType<typeof backgroundOf>> }) {
+  return (
+    <div
+      className="flex aspect-[3/2] items-center justify-center px-10 text-center text-[28px] font-bold leading-9 break-words"
+      style={{ background: background.bg, color: background.color }}
+    >
+      {text}
+    </div>
+  );
+}
+
+function ProfilePicture({ post }: { post: PostBody }) {
+  const photo = post.photos[0];
+  return (
+    <Link href={postHref(post)} scroll={false} className="relative flex justify-center overflow-hidden bg-wash py-8">
+      <Image src={photo.url} alt="" fill sizes="680px" className="scale-110 object-cover opacity-50 blur-2xl" />
+      <span className="relative aspect-square w-3/5 max-w-[360px] overflow-hidden rounded-full border-4 border-card shadow-card">
+        <Image src={photo.url} alt={post.author.name} fill sizes="360px" className="object-cover" />
+      </span>
+    </Link>
+  );
+}
+
+function Content({ post, plain }: { post: PostBody; plain?: boolean }) {
+  const bg = !post.photos.length ? backgroundOf(post.background) : null;
+  const big = !plain && !post.photos.length && !bg && !!post.text && post.text.length <= 85 && post.text.split("\n").length <= 3;
+  if (post.kind === "avatar" && post.photos[0]) return <ProfilePicture post={post} />;
+  return (
+    <>
+      {post.text && !bg && <PostText text={post.text} big={big} className={`px-4 ${post.photos.length ? "pb-3" : "pb-4"}`} />}
+      {post.text && bg && <BackgroundText text={post.text} background={bg} />}
+      {post.photos.length > 0 && <PhotoGrid photos={post.photos} href={postHref(post)} />}
+    </>
+  );
+}
+
+function SharedCard({ post }: { post: PostBody }) {
+  const bg = !post.photos.length ? backgroundOf(post.background) : null;
+  return (
+    <div className="mx-4 mb-3 overflow-hidden rounded-lg border border-line">
+      {post.kind === "avatar" && post.photos[0] ? (
+        <ProfilePicture post={post} />
+      ) : (
+        <>
+          {post.photos.length > 0 && <PhotoGrid photos={post.photos} href={postHref(post)} />}
+          {post.text && bg && <BackgroundText text={post.text} background={bg} />}
+        </>
+      )}
+      <div className="flex gap-2 px-4 pt-3 pb-3">
+        <Link href={`/${post.author.username}`} className="shrink-0">
+          <Avatar user={post.author} size={40} />
+        </Link>
+        <div className="min-w-0">
+          <Headline post={post} />
+          <div className="mt-0.5 flex items-center gap-1 text-[13px] text-muted">
+            <Stamp at={post.createdAt} href={postHref(post)} />
+            <span>·</span>
+            <AudienceIcon audience={post.audience} />
+          </div>
+        </div>
+      </div>
+      {post.text && !bg && <PostText text={post.text} className="px-4 pb-3" />}
+    </div>
+  );
+}
+
+function Gone() {
+  return (
+    <div className="mx-4 mb-3 rounded-lg border border-line px-4 py-3">
+      <div className="text-[17px] font-semibold">This content isn&apos;t available right now</div>
+      <p className="mt-1 text-[15px] text-muted">
+        When this happens, it&apos;s usually because the owner only shared it with a small group of people, changed who can see it or it&apos;s been deleted.
+      </p>
+    </div>
+  );
+}
+
+function RoundButton({ label, onClick, children }: { label: string; onClick?: () => void; children: ReactNode }) {
+  return (
+    <button type="button" aria-label={label} onClick={onClick} className="grid h-9 w-9 place-items-center rounded-full text-icon hover:bg-hover">
+      {children}
+    </button>
+  );
+}
+
+function Counts({ post }: { post: Post }) {
+  const { total, top, mine } = post.reactions;
+  const action = "flex h-9 items-center gap-1.5 rounded-md px-2 text-[15px] text-muted hover:bg-hover";
+  return (
+    <div className="flex items-center gap-1 px-2 pb-1">
+      <button type="button" className={action} aria-label={mine ? reactionOf(mine).label : "Like"}>
+        {mine === "like" ? <LikeSolid className="text-blue" /> : mine ? <Image src={reactionIcon(mine)} alt="" width={20} height={20} /> : <LikeIcon />}
+        {total > 0 && (
+          <span className={mine ? "font-semibold" : undefined} style={mine ? { color: reactionOf(mine).color } : undefined}>
+            {compact(total)}
+          </span>
+        )}
+      </button>
+      <Link href={postHref(post)} scroll={false} className={action} aria-label="Comment">
+        <CommentIcon />
+        {post.comments > 0 && <span>{compact(post.comments)}</span>}
+      </Link>
+      <button type="button" className={action} aria-label="Share">
+        <ShareIcon />
+        {post.shares > 0 && <span>{compact(post.shares)}</span>}
+      </button>
+      {top.length > 0 && (
+        <span className="ml-auto flex pr-2">
+          {top.map((t, i) => (
+            <Image
+              key={t}
+              src={reactionIcon(t)}
+              alt={reactionOf(t).label}
+              width={18}
+              height={18}
+              className={`rounded-full ring-2 ring-card ${i ? "-ml-1" : ""}`}
+              style={{ zIndex: 3 - i }}
+            />
+          ))}
+        </span>
+      )}
+    </div>
+  );
+}
+
+export function PostCard({ post, onHide }: { post: Post; onHide?: () => void }) {
+  return (
+    <article className="mb-4 rounded-lg bg-card shadow-card">
+      <header className="flex items-start gap-2 px-4 pt-3 pb-3">
+        <Link href={`/${post.author.username}`} className="shrink-0">
+          <Avatar user={post.author} size={40} />
+        </Link>
+        <div className="min-w-0 flex-1 pt-0.5">
+          <Headline post={post} />
+          <div className="mt-0.5 flex items-center gap-1 text-[13px] leading-4 text-muted">
+            <Stamp at={post.createdAt} href={postHref(post)} />
+            <span>·</span>
+            <AudienceIcon audience={post.audience} />
+          </div>
+        </div>
+        <div className="-mr-2 -mt-1 flex">
+          <RoundButton label="Actions for this post">
+            <DotsIcon />
+          </RoundButton>
+          {onHide && (
+            <RoundButton label="Hide post" onClick={onHide}>
+              <CloseIcon />
+            </RoundButton>
+          )}
+        </div>
+      </header>
+      <Content post={post} plain={!!post.shared || post.sharedGone} />
+      {post.shared && <SharedCard post={post.shared} />}
+      {post.sharedGone && <Gone />}
+      <Counts post={post} />
+    </article>
+  );
+}
