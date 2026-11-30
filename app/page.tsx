@@ -1,5 +1,9 @@
+import type { Metadata } from "next";
+import { LoginScreen } from "@/components/auth/LoginScreen";
 import { BRAND } from "@/lib/brand";
 
+export const metadata: Metadata = { title: { absolute: `${BRAND} - log in or sign up` } };
+
 export default function LoggedOut() {
-  return <main className="grid min-h-screen place-items-center text-2xl font-bold text-blue">{BRAND}</main>;
+  return <LoginScreen />;
 }
