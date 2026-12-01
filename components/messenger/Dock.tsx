@@ -2,8 +2,11 @@
 
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { Avatar } from "@/components/Avatar";
 import { useMe } from "@/components/feed/me";
+import { CloseIcon, ComposeIcon } from "@/components/icons";
 import { useLive } from "@/components/live/LiveProvider";
+import type { Person } from "@/lib/messages";
 import { ChatWindow } from "./ChatWindow";
 
 type Entry = { id: string; min: boolean };
@@ -46,12 +49,60 @@ const onResize = (fn: () => void) => {
   return () => window.removeEventListener("resize", fn);
 };
 
+function NewMessage({ right, onClose, onPick }: { right: number; onClose: () => void; onPick: (id: string) => void }) {
+  const [q, setQ] = useState("");
+  const [people, setPeople] = useState<Person[]>([]);
+
+  useEffect(() => {
+    if (!q.trim()) return;
+    const timer = setTimeout(() => {
+      fetch(`/api/messages?people=${encodeURIComponent(q.trim())}`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((list) => list && setPeople(list), () => {});
+    }, 150);
+    return () => clearTimeout(timer);
+  }, [q]);
+
+  return (
+    <div role="dialog" aria-label="New message" className="fixed bottom-0 z-30 flex h-[455px] w-[328px] flex-col overflow-hidden rounded-t-lg bg-card shadow-menu" style={{ right }}>
+      <div className="flex h-12 shrink-0 items-center justify-between pr-1.5 pl-4 shadow-[0_1px_2px_var(--shadow)]">
+        <span className="text-[15px] font-semibold">New message</span>
+        <button type="button" aria-label="Close chat" title="Close chat" onClick={onClose} className="grid h-8 w-8 place-items-center rounded-full text-purple hover:bg-hover">
+          <CloseIcon width={18} height={18} />
+        </button>
+      </div>
+      <label className="flex shrink-0 items-center gap-2 border-b border-line px-4 py-3 text-[15px]">
+        To:
+        <input
+          autoFocus
+          value={q}
+          aria-label="To"
+          onChange={(e) => {
+            setQ(e.target.value);
+            if (!e.target.value.trim()) setPeople([]);
+          }}
+          className="min-w-0 flex-1 bg-transparent outline-none"
+        />
+      </label>
+      <div className="thin-scrollbar min-h-0 flex-1 overflow-y-auto p-2">
+        {people.map((p) => (
+          <button key={p.id} type="button" onClick={() => onPick(p.id)} className="flex w-full items-center gap-3 rounded-lg p-2 text-left hover:bg-hover">
+            <Avatar user={p} size={36} online={p.online} />
+            <span className="truncate text-[15px] font-medium">{p.name}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function Dock() {
   const me = useMe();
   const pathname = usePathname();
   const key = `chats:${me.id}`;
   const chats = useSyncExternalStore(subscribe, () => read(key), () => EMPTY);
   const width = useSyncExternalStore(onResize, () => window.innerWidth, () => 1280);
+  const [composing, setComposing] = useState(false);
   const [focus, setFocus] = useState<string | null>(null);
   const hidden = pathname.startsWith("/messages") || pathname.startsWith("/stories");
 
@@ -68,9 +119,12 @@ export function Dock() {
 
   useEffect(() => {
     const onOpen = (e: Event) => open((e as CustomEvent<{ userId: string }>).detail.userId, true);
+    const onNew = () => setComposing(true);
     window.addEventListener("open-chat", onOpen);
+    window.addEventListener("new-chat", onNew);
     return () => {
       window.removeEventListener("open-chat", onOpen);
+      window.removeEventListener("new-chat", onNew);
     };
   }, [open]);
 
@@ -80,14 +134,14 @@ export function Dock() {
 
   if (hidden) return null;
 
-  const slots = Math.max(1, Math.floor((width - EDGE - 16) / (WIDTH + GAP)));
+  const slots = Math.max(1, Math.floor((width - EDGE - 16) / (WIDTH + GAP))) - (composing ? 1 : 0);
   const shown = chats.filter((c) => !c.min).slice(-Math.max(0, slots));
   const bubbles = chats.filter((c) => !shown.includes(c)).reverse();
 
   return (
     <>
       {chats.map((c) => {
-        const k = shown.length - 1 - shown.indexOf(c);
+        const k = shown.length - 1 - shown.indexOf(c) + (composing ? 1 : 0);
         const j = bubbles.indexOf(c);
         if (j >= BUBBLES) return null;
         return (
@@ -104,6 +158,25 @@ export function Dock() {
           />
         );
       })}
+      {composing && (
+        <NewMessage
+          right={EDGE}
+          onClose={() => setComposing(false)}
+          onPick={(id) => {
+            setComposing(false);
+            open(id, true);
+          }}
+        />
+      )}
+      <button
+        type="button"
+        aria-label="New message"
+        title="New message"
+        onClick={() => setComposing(true)}
+        className="fixed right-4 bottom-4 z-30 grid h-12 w-12 place-items-center rounded-full bg-card text-text shadow-[0_2px_12px_var(--shadow-strong)] hover:bg-[color-mix(in_srgb,var(--card),var(--text)_6%)]"
+      >
+        <ComposeIcon width={20} height={20} />
+      </button>
     </>
   );
 }
