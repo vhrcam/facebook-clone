@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Avatar } from "@/components/Avatar";
 import { ChevronLeft, ClockIcon, CloseIcon, SearchIcon } from "@/components/icons";
@@ -12,8 +12,23 @@ import { useDismiss } from "./useDismiss";
 type Person = { id: string; name: string; username: string; avatar: string | null; detail: string };
 type Row = { key: string; go: () => void; node: React.ReactNode };
 
+export function SearchPlaceholder() {
+  return (
+    <div className="ml-2">
+      <span className="hidden h-10 w-[240px] items-center gap-2 rounded-full bg-input px-3 text-[15px] text-muted xl:flex">
+        <SearchIcon width={16} height={16} />
+        Search {BRAND}
+      </span>
+      <span className="grid h-10 w-10 place-items-center rounded-full bg-input text-muted xl:hidden">
+        <SearchIcon width={18} height={18} />
+      </span>
+    </div>
+  );
+}
+
 export function SearchBox() {
   const router = useRouter();
+  const compact = usePathname().startsWith("/messages");
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
   const [recent, setRecent] = useState<Recent[] | null>(null);
@@ -130,7 +145,7 @@ export function SearchBox() {
             <ChevronLeft width={22} height={22} />
           </button>
         )}
-        <label className={`h-10 items-center gap-2 rounded-full bg-input px-3 ${open ? "flex flex-1" : "hidden w-[240px] xl:flex"}`}>
+        <label className={`h-10 items-center gap-2 rounded-full bg-input px-3 ${open ? "flex flex-1" : compact ? "hidden" : "hidden w-[240px] xl:flex"}`}>
           {!open && <SearchIcon width={16} height={16} className="text-muted" />}
           <input
             ref={input}
@@ -165,7 +180,7 @@ export function SearchBox() {
           <button onClick={() => {
               openBox();
               setTimeout(() => input.current?.focus());
-            }} aria-label="Search" className="grid h-10 w-10 place-items-center rounded-full bg-input text-muted xl:hidden">
+            }} aria-label="Search" className={`grid h-10 w-10 place-items-center rounded-full bg-input text-muted ${compact ? "" : "xl:hidden"}`}>
             <SearchIcon width={18} height={18} />
           </button>
         )}

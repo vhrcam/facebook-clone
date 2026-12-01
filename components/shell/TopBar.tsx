@@ -10,7 +10,7 @@ import { AccountMenu } from "./AccountMenu";
 import { MenuButton } from "./MenuButton";
 import { NavTabs, NavTabsPlaceholder } from "./NavTabs";
 import { NotificationsButton } from "./NotificationsButton";
-import { SearchBox } from "./SearchBox";
+import { SearchBox, SearchPlaceholder } from "./SearchBox";
 
 export const roundButton =
   "relative grid h-10 w-10 place-items-center rounded-full bg-btn text-text hover:bg-[color-mix(in_srgb,var(--btn),var(--text)_8%)]";
@@ -60,7 +60,9 @@ export function TopBar() {
         <Link href="/" aria-label={BRAND}>
           <FLogo size={40} />
         </Link>
-        <SearchBox />
+        <Suspense fallback={<SearchPlaceholder />}>
+          <SearchBox />
+        </Suspense>
       </div>
       <div className="absolute left-1/2 top-0 h-full -translate-x-1/2">
         <Suspense fallback={<NavTabsPlaceholder />}>
