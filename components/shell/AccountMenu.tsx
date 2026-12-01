@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useRef, useState } from "react";
 import { signOut } from "@/app/login/actions";
 import { Avatar } from "@/components/Avatar";
-import { ChevronDown, ChevronLeft, ChevronRight, GearIcon, HelpIcon, LogoutIcon, MoonIcon, ReportIcon } from "@/components/icons";
+import { AudienceFriendsIcon, ChevronDown, ChevronLeft, ChevronRight, GearIcon, HelpIcon, LockIcon, LogoutIcon, MoonIcon, ReportIcon } from "@/components/icons";
 import { setTheme } from "./actions";
 import { useDismiss } from "./useDismiss";
 
@@ -32,7 +32,7 @@ function Row({ icon, label, sub, chevron, onClick }: { icon: React.ReactNode; la
 
 export function AccountMenu({ user, theme: initialTheme }: Props) {
   const [open, setOpen] = useState(false);
-  const [panel, setPanel] = useState<"main" | "display">("main");
+  const [panel, setPanel] = useState<"main" | "display" | "settings">("main");
   const [theme, setLocalTheme] = useState(initialTheme);
   const ref = useRef<HTMLDivElement>(null);
   const close = useCallback(() => {
@@ -76,7 +76,7 @@ export function AccountMenu({ user, theme: initialTheme }: Props) {
                 </div>
               </div>
               <div className="mt-3">
-                <Row icon={<GearIcon />} label="Settings & privacy" chevron />
+                <Row icon={<GearIcon />} label="Settings & privacy" chevron onClick={() => setPanel("settings")} />
                 <Row icon={<HelpIcon />} label="Help & support" chevron />
                 <Row icon={<ReportIcon />} label="Report a problem" sub="⌘ B" />
                 <Row icon={<MoonIcon />} label="Display & accessibility" chevron onClick={() => setPanel("display")} />
@@ -91,6 +91,28 @@ export function AccountMenu({ user, theme: initialTheme }: Props) {
               </div>
               <p className="mt-2 px-2 text-[13px] leading-5 text-muted">{FOOTER}</p>
             </>
+          ) : panel === "settings" ? (
+            <div>
+              <div className="mb-2 flex items-center gap-2">
+                <button onClick={() => setPanel("main")} aria-label="Back" className="grid h-9 w-9 place-items-center rounded-full hover:bg-hover">
+                  <ChevronLeft width={22} height={22} />
+                </button>
+                <h3 className="text-[24px] font-bold">Settings & privacy</h3>
+              </div>
+              {(
+                [
+                  ["/settings", "Settings", <GearIcon key="s" />],
+                  ["/settings/password", "Password and security", <LockIcon key="p" />],
+                  ["/settings/posts", "Default audience", <AudienceFriendsIcon key="a" />],
+                  ["/settings/dark-mode", "Dark mode", <MoonIcon key="d" />],
+                ] as const
+              ).map(([href, label, icon]) => (
+                <Link key={href} href={href} onClick={close} className="flex items-center gap-3 rounded-lg p-2 hover:bg-hover">
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-btn text-text">{icon}</span>
+                  <span className="text-[15px] font-medium">{label}</span>
+                </Link>
+              ))}
+            </div>
           ) : (
             <div>
               <div className="mb-2 flex items-center gap-2">
