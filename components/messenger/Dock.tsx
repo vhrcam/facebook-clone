@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { Avatar } from "@/components/Avatar";
+import { CreatePost } from "@/components/feed/CreatePost";
 import { useMe } from "@/components/feed/me";
 import { CloseIcon, ComposeIcon } from "@/components/icons";
 import { useLive } from "@/components/live/LiveProvider";
@@ -103,6 +104,7 @@ export function Dock() {
   const chats = useSyncExternalStore(subscribe, () => read(key), () => EMPTY);
   const width = useSyncExternalStore(onResize, () => window.innerWidth, () => 1280);
   const [composing, setComposing] = useState(false);
+  const [posting, setPosting] = useState(false);
   const [focus, setFocus] = useState<string | null>(null);
   const hidden = pathname.startsWith("/messages") || pathname.startsWith("/stories");
 
@@ -120,11 +122,14 @@ export function Dock() {
   useEffect(() => {
     const onOpen = (e: Event) => open((e as CustomEvent<{ userId: string }>).detail.userId, true);
     const onNew = () => setComposing(true);
+    const onCompose = () => setPosting(true);
     window.addEventListener("open-chat", onOpen);
     window.addEventListener("new-chat", onNew);
+    window.addEventListener("fb:compose", onCompose);
     return () => {
       window.removeEventListener("open-chat", onOpen);
       window.removeEventListener("new-chat", onNew);
+      window.removeEventListener("fb:compose", onCompose);
     };
   }, [open]);
 
@@ -132,7 +137,8 @@ export function Dock() {
     if (e.senderId !== me.id && !hidden && !read(key).some((c) => c.id === e.senderId)) open(e.senderId, false);
   });
 
-  if (hidden) return null;
+  const post = posting && <CreatePost onClose={() => setPosting(false)} />;
+  if (hidden) return post || null;
 
   const slots = Math.max(1, Math.floor((width - EDGE - 16) / (WIDTH + GAP))) - (composing ? 1 : 0);
   const shown = chats.filter((c) => !c.min).slice(-Math.max(0, slots));
@@ -177,6 +183,7 @@ export function Dock() {
       >
         <ComposeIcon width={20} height={20} />
       </button>
+      {post}
     </>
   );
 }
