@@ -59,9 +59,13 @@ export async function RightRail() {
       )}
       {birthdays.length > 0 && (
         <>
-          <Heading>Birthdays</Heading>
+          <Heading action={<Link href="/events/birthdays" className="rounded-md px-2 py-1 text-[15px] text-link hover:bg-hover">See all</Link>}>
+            Birthdays
+          </Heading>
           <div className="flex items-center gap-3 rounded-lg p-2 text-[15px] hover:bg-hover">
-            <BirthdayColor />
+            <Link href="/events/birthdays" aria-label="Birthdays">
+              <BirthdayColor />
+            </Link>
             <p className="flex-1">
               <BirthdayText people={birthdays} />
             </p>
