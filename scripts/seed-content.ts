@@ -172,6 +172,17 @@ const REPLIES = [
   "Agreed!!",
 ];
 
+const STORY_TEXT = [
+  "Monday mood: coffee first ☕",
+  "Can't believe it's already December!",
+  "Big news coming soon 👀",
+  "Grateful for good friends and good food 🍝",
+  "Who's going to the game Saturday? 🏈",
+  "Rainy day, cozy blanket, good book 📚",
+  "Today's goal: drink more water 💧",
+  "Counting down to the weekend ⏳",
+];
+
 type Line = [0 | 1, string];
 
 const CHATS: Line[][] = [
@@ -222,10 +233,12 @@ async function cleanup() {
   const { rows } = await run(
     `select m.id, m.path from media m join post_media pm on pm.media_id = m.id join posts p on p.id = pm.post_id
      where p.kind not in ('avatar', 'cover')
-     union select m.id, m.path from media m join messages x on x.media_id = m.id`,
+     union select m.id, m.path from media m join messages x on x.media_id = m.id
+     union select m.id, m.path from media m join stories s on s.media_id = m.id`,
   );
   await run("delete from posts where kind not in ('avatar', 'cover')");
   await run("delete from threads");
+  await run("delete from stories");
   if (!rows.length) return;
   await run(`delete from media where id in (${placeholders(rows.length)})`, rows.map((r) => r.id as string));
   await Promise.all(rows.map((r) => unlink(path.join(UPLOADS, r.path as string)).catch(() => {})));
@@ -474,9 +487,29 @@ async function main() {
   }
   await chunks(chats);
 
+  const stories: InStatement[] = [];
+  const nextStoryText = deck(STORY_TEXT);
+  const tellers = shuffle(rileyFriends).slice(0, 9);
+  for (const [i, author] of tellers.entries()) {
+    let at = now - int(5, 20) * HOUR - int(0, 59) * MIN;
+    for (let k = 0, n = int(1, 3); k < n; k++, at += int(20, 80) * MIN) {
+      const id = randomUUID();
+      const buf = chance(0.6) ? await fetchCached(`https://picsum.photos/id/${nextPhoto()}/1080/1920`) : null;
+      const media = buf ? (await saveImage(buf, author, { folder: "seed" })).id : null;
+      stories.push({
+        sql: "insert into stories (id, author_id, media_id, text, background, created_at, expires_at) values (?, ?, ?, ?, ?, ?, ?)",
+        args: [id, author, media, media ? null : nextStoryText(), media ? null : pick(r, BACKGROUNDS).key, at, at + DAY],
+      });
+      if (i >= 6 || (i === 5 && k === 0)) {
+        stories.push({ sql: "insert into story_views (story_id, viewer_id, viewed_at) values (?, ?, ?)", args: [id, riley.id, Math.min(now, at + int(5, 60) * MIN)] });
+      }
+    }
+  }
+  await chunks(stories);
+
   const photos = plans.reduce((s, p) => s + p.media.length, 0);
   console.log(
-    `Seeded ${plans.length} posts with ${photos} photos, plus reactions, comments, ${recent.length} notifications for Riley and ${pals.length + pairs.size} chats.`,
+    `Seeded ${plans.length} posts with ${photos} photos, plus reactions, comments, ${recent.length} notifications for Riley, ${pals.length + pairs.size} chats and ${tellers.length} people's stories.`,
   );
 }
 
