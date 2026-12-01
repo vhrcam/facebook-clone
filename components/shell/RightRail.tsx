@@ -3,7 +3,6 @@ import { connection } from "next/server";
 import { Avatar } from "@/components/Avatar";
 import { Mutual } from "@/components/friends/Mutual";
 import { RequestButtons } from "@/components/friends/RequestButtons";
-import { DotsIcon, SearchIcon } from "@/components/icons";
 import { NameLink } from "@/components/NameLink";
 import { birthdaysToday, friendsOf, incomingRequests } from "@/lib/friends";
 import { onlineIds } from "@/lib/live";
@@ -70,20 +69,6 @@ export async function RightRail() {
           <Divider />
         </>
       )}
-      <Heading
-        action={
-          <span className="flex gap-1 text-muted">
-            <button aria-label="Search by name or group" className="grid h-8 w-8 place-items-center rounded-full hover:bg-hover">
-              <SearchIcon width={16} height={16} />
-            </button>
-            <button aria-label="Options" className="grid h-8 w-8 place-items-center rounded-full hover:bg-hover">
-              <DotsIcon width={16} height={16} />
-            </button>
-          </span>
-        }
-      >
-        Contacts
-      </Heading>
       <ContactsList friends={friends} online={online} />
     </div>
   );
