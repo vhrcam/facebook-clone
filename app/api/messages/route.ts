@@ -1,0 +1,34 @@
+import { isOnline } from "@/lib/live";
+import { conversation, listChats, memberIds, messageFor, olderMessages, sendTyping, unreadCount } from "@/lib/messages";
+import { viewer } from "@/lib/session";
+import { searchUsers } from "@/lib/users";
+
+export async function GET(req: Request) {
+  const me = await viewer();
+  if (!me) return Response.json({ error: "Not signed in" }, { status: 401 });
+  const p = new URL(req.url).searchParams;
+  const message = p.get("message");
+  if (message) return Response.json(await messageFor(me.id, message));
+  const thread = p.get("thread");
+  if (thread) {
+    if (!(await memberIds(thread)).includes(me.id)) return Response.json(null, { status: 404 });
+    return Response.json(await olderMessages(thread, p.get("before")));
+  }
+  const id = p.get("with");
+  if (id) return Response.json(await conversation(me.id, id));
+  const q = p.get("people");
+  if (q !== null) {
+    const people = (await searchUsers(q, 10)).filter((u) => u.id !== me.id);
+    return Response.json(people.map((u) => ({ ...u, online: isOnline(u.id), activeAt: null })));
+  }
+  const [chats, unread] = await Promise.all([listChats(me.id, { unread: p.get("filter") === "unread" }), unreadCount(me.id)]);
+  return Response.json({ chats, unread });
+}
+
+export async function POST(req: Request) {
+  const me = await viewer();
+  if (!me) return new Response(null, { status: 401 });
+  const body = await req.json().catch(() => null);
+  if (typeof body?.threadId === "string") await sendTyping(body.threadId, me.id, !!body.typing);
+  return new Response(null, { status: 204 });
+}
