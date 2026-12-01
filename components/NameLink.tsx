@@ -31,8 +31,8 @@ function Card({ data }: { data: HoverCardData }) {
   return (
     <>
       <div className="flex gap-4">
-        <Link href={`/${data.user.username}`}>
-          <Avatar user={data.user} size={96} />
+        <Link href={data.story ? `/stories/${data.user.id}` : `/${data.user.username}`}>
+          <Avatar user={data.user} size={96} story={data.story} />
         </Link>
         <div className="min-w-0 flex-1 pt-1">
           <Link href={`/${data.user.username}`} className="block text-[20px] font-bold leading-tight hover:underline">

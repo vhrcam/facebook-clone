@@ -11,7 +11,7 @@ import { OwnActions, ProfileActions } from "./ProfileActions";
 import { ProfileTabs } from "./ProfileTabs";
 
 export async function ProfileHeader({ username }: { username: string }) {
-  const { viewer, profile, own, rel, count, mutual, friends } = await loadProfile(username);
+  const { viewer, profile, own, rel, count, mutual, friends, story } = await loadProfile(username);
   const people = own ? await suggestions(viewer.id, 12) : [];
   return (
     <div className="relative bg-card shadow-card">
@@ -31,7 +31,13 @@ export async function ProfileHeader({ username }: { username: string }) {
         <div className="mx-auto max-w-[1190px] px-4">
           <div className="flex flex-col items-center gap-4 pb-6 pt-8 md:flex-row md:items-start md:gap-6">
             <div className="relative shrink-0">
-              <Avatar user={profile} size={168} className="ring-4 ring-card" />
+              {story ? (
+                <Link href={`/stories/${profile.id}`} aria-label={`View ${profile.firstName}'s story`}>
+                  <Avatar user={profile} size={168} story />
+                </Link>
+              ) : (
+                <Avatar user={profile} size={168} className="ring-4 ring-card" />
+              )}
               {own && <PhotoButton kind="avatar" className="absolute bottom-2 right-1 h-9 w-9" />}
             </div>
             <div className="min-w-0 flex-1 text-center md:pt-9 md:text-left">
