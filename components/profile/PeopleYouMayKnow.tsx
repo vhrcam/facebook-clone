@@ -9,7 +9,7 @@ import { ChevronLeft, ChevronRight, CloseIcon, PersonAddIcon } from "@/component
 
 type Item = { user: { id: string; name: string; username: string; avatar: string | null }; mutual: { count: number; users: { id: string; name: string; avatar: string | null }[] } };
 
-export function PeopleYouMayKnow({ items: initial, togglable }: { items: Item[]; togglable?: boolean }) {
+export function PeopleYouMayKnow({ items: initial, togglable, className = "mb-4" }: { items: Item[]; togglable?: boolean; className?: string }) {
   const [items, setItems] = useState(initial);
   const [sent, setSent] = useState<Set<string>>(new Set());
   const [hidden, setHidden] = useState(false);
@@ -32,7 +32,7 @@ export function PeopleYouMayKnow({ items: initial, togglable }: { items: Item[];
   const scroll = (dir: number) => strip.current?.scrollBy({ left: dir * 496, behavior: "smooth" });
 
   return (
-    <section className="mb-4 rounded-lg bg-card py-3 shadow-card ring-1 ring-line">
+    <section className={`rounded-lg bg-card py-3 shadow-card ring-1 ring-line ${className}`}>
       <div className="flex items-center justify-between px-4 pb-3">
         <h2 className="text-[17px] font-semibold">People You May Know</h2>
         <Link href="/friends/suggestions" className="rounded-md px-2 py-1 text-[15px] text-link hover:bg-hover">
