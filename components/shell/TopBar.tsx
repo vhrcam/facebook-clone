@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { MenuIcon, MessengerIcon } from "@/components/icons";
+import { MessengerIcon } from "@/components/icons";
 import { FLogo } from "@/components/Logo";
 import { BRAND } from "@/lib/brand";
 import { requestCount } from "@/lib/friends";
 import { unseenCount } from "@/lib/notifications";
 import { currentUser } from "@/lib/session";
 import { AccountMenu } from "./AccountMenu";
+import { MenuButton } from "./MenuButton";
 import { NavTabs, NavTabsPlaceholder } from "./NavTabs";
 import { NotificationsButton } from "./NotificationsButton";
 import { SearchBox } from "./SearchBox";
@@ -24,9 +25,7 @@ async function Actions() {
   const unseen = await unseenCount(user.id);
   return (
     <div className="flex items-center gap-2">
-      <button className={roundButton} aria-label="Menu" title="Menu">
-        <MenuIcon />
-      </button>
+      <MenuButton className={roundButton} />
       <Link href="/messages" className={roundButton} aria-label="Messenger" title="Messenger">
         <MessengerIcon />
       </Link>
