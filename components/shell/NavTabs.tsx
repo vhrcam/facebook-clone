@@ -2,8 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useState } from "react";
+import { useLive } from "@/components/live/LiveProvider";
 import { FriendsIcon, GamingIcon, HomeIcon, MarketplaceIcon, VideoIcon } from "@/components/icons";
 import { Badge } from "./Badge";
+import { getRequestCount } from "./nav-actions";
 
 const TABS = [
   { href: "/", label: "Home", Icon: HomeIcon, match: (p: string) => p === "/" || p === "/home" },
@@ -14,7 +17,9 @@ const TABS = [
 ];
 
 export function NavTabs({ requests = 0 }: { requests?: number }) {
-  return <Tabs path={usePathname()} requests={requests} />;
+  const [live, setLive] = useState({ base: requests, value: requests });
+  useLive("friends", async () => setLive({ base: requests, value: await getRequestCount() }));
+  return <Tabs path={usePathname()} requests={live.base === requests ? live.value : requests} />;
 }
 
 export function NavTabsPlaceholder() {

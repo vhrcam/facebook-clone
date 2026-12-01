@@ -131,12 +131,13 @@ export async function acceptRequest(userId: string, fromId: string) {
     fromId,
   ]);
   await notify({ userId: fromId, actorId: userId, type: "friend_accept" });
-  publish(fromId, { type: "friends" });
+  publish([fromId, userId], { type: "friends" });
 }
 
 export async function deleteRequest(userId: string, fromId: string) {
   await run("delete from friend_requests where from_id = ? and to_id = ?", [fromId, userId]);
   await unnotify({ userId, actorId: fromId, type: "friend_request" });
+  publish(userId, { type: "friends" });
 }
 
 export async function unfriend(a: string, b: string) {
