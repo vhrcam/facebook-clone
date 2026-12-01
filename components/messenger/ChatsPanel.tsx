@@ -58,7 +58,7 @@ function PersonRow({ person, onOpen }: { person: Person; onOpen: () => void }) {
   );
 }
 
-function Skeleton() {
+export function ChatsSkeleton() {
   return (
     <div className="space-y-1 p-2">
       {[0, 1, 2, 3, 4].map((i) => (
@@ -80,12 +80,14 @@ export function ChatsPanel({
   activeId,
   menu,
   onOpen,
+  onNew = newChat,
 }: {
   meId: string;
   initial?: Chat[];
   activeId?: string;
   menu?: boolean;
   onOpen: (userId: string, threadId?: string) => void;
+  onNew?: () => void;
 }) {
   const [filter, setFilter] = useState<Filter>("all");
   const [chats, setChats] = useState<Chat[] | null>(initial ?? null);
@@ -133,7 +135,7 @@ export function ChatsPanel({
               <ExpandIcon width={18} height={18} />
             </Link>
           )}
-          <button type="button" className={round} aria-label="New message" title="New message" onClick={newChat}>
+          <button type="button" className={round} aria-label="New message" title="New message" onClick={onNew}>
             <ComposeIcon />
           </button>
         </div>
@@ -171,7 +173,7 @@ export function ChatsPanel({
       <div className="thin-scrollbar min-h-0 flex-1 overflow-y-auto px-2 pb-2">
         {searching ? (
           people === null ? (
-            <Skeleton />
+            <ChatsSkeleton />
           ) : people.length ? (
             people.map((p) => <PersonRow key={p.id} person={p} onOpen={() => onOpen(p.id)} />)
           ) : (
@@ -186,7 +188,7 @@ export function ChatsPanel({
               <span className="text-[15px] font-medium">Message requests</span>
             </button>
             {chats === null ? (
-              <Skeleton />
+              <ChatsSkeleton />
             ) : chats.length ? (
               chats.map((c) => (
                 <ChatRow

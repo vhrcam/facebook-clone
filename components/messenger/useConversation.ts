@@ -53,11 +53,15 @@ export function useConversation(otherId: string, meId: string, initial: Conversa
   const lastPing = useRef(0);
   const seq = useRef(0);
   const loadingOlder = useRef(false);
+  const loaded = useRef(false);
   const threadId = convo?.threadId ?? null;
   const unread = convo ? messages.filter((m) => m.senderId === otherId && m.createdAt > convo.readAt).length : 0;
 
   useEffect(() => {
-    if (initial) return;
+    if (initial && !loaded.current) {
+      loaded.current = true;
+      return;
+    }
     let live = true;
     getJSON(`/api/messages?with=${otherId}`).then((c: Conversation | null) => {
       if (!live || !c) return;

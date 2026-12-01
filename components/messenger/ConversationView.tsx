@@ -1,0 +1,110 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { Avatar } from "@/components/Avatar";
+import { useMe } from "@/components/feed/me";
+import { BellIcon, SearchIcon } from "@/components/icons";
+import type { Conversation } from "@/lib/messages";
+import { ChatComposer } from "./ChatComposer";
+import { presence } from "./format";
+import { InfoIcon, PhoneIcon, ProfileIcon, VideoCallIcon } from "./icons";
+import { Intro, MessageList } from "./MessageList";
+import { useConversation, usePageVisible } from "./useConversation";
+
+const hbtn = "grid h-9 w-9 place-items-center rounded-full text-purple hover:bg-hover";
+
+export function ConversationSkeleton() {
+  return (
+    <section className="flex min-w-0 flex-1 flex-col rounded-lg bg-card shadow-card">
+      <div className="flex h-16 animate-pulse items-center gap-2 px-4 shadow-[0_1px_2px_var(--shadow)]">
+        <span className="h-10 w-10 rounded-full bg-btn" />
+        <span className="h-3 w-40 rounded-full bg-btn" />
+      </div>
+    </section>
+  );
+}
+
+export function ConversationView({ initial }: { initial: Conversation }) {
+  const me = useMe();
+  const visible = usePageVisible();
+  const { convo, messages, typing, send, ping, loadOlder } = useConversation(initial.other.id, me.id, initial, visible);
+  const [info, setInfo] = useState(false);
+  const c = convo ?? initial;
+  const other = c.other;
+  const status = presence(other);
+
+  return (
+    <div className="flex min-w-0 flex-1 gap-4">
+      <section className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-lg bg-card shadow-card">
+        <div className="flex h-16 shrink-0 items-center gap-2 px-2 shadow-[0_1px_2px_var(--shadow)]">
+          <Link href={`/${other.username}`} className="flex min-w-0 items-center gap-2 rounded-md p-1.5 hover:bg-hover">
+            <Avatar user={other} size={40} online={other.online} />
+            <span className="min-w-0">
+              <span className="block truncate text-[17px] font-semibold leading-5">{other.name}</span>
+              {status && <span className="block text-[13px] text-muted">{status}</span>}
+            </span>
+          </Link>
+          <div className="ml-auto flex">
+            <button type="button" className={hbtn} aria-label="Start a voice call" title="Start a voice call">
+              <PhoneIcon />
+            </button>
+            <button type="button" className={hbtn} aria-label="Start a video call" title="Start a video call">
+              <VideoCallIcon />
+            </button>
+            <button
+              type="button"
+              className={`${hbtn} ${info ? "bg-hover" : ""}`}
+              aria-label="Conversation information"
+              title="Conversation information"
+              aria-pressed={info}
+              onClick={() => setInfo(!info)}
+            >
+              <InfoIcon />
+            </button>
+          </div>
+        </div>
+        <MessageList
+          messages={messages}
+          meId={me.id}
+          other={other}
+          typing={typing}
+          seenAt={c.seenAt}
+          more={c.more}
+          intro={<Intro other={other} friends={c.friends} size={72} />}
+          onTop={loadOlder}
+        />
+        <ChatComposer key={other.id} onSend={send} onTyping={ping} autoFocus />
+      </section>
+      {info && (
+        <aside className="hidden w-[300px] shrink-0 overflow-y-auto rounded-lg bg-card p-4 shadow-card lg:block">
+          <div className="flex flex-col items-center pt-4 text-center">
+            <Avatar user={other} size={72} online={other.online} />
+            <div className="mt-3 text-[17px] font-semibold">{other.name}</div>
+            {status && <div className="text-[13px] text-muted">{status}</div>}
+            <div className="mt-4 flex gap-6 text-[13px]">
+              <Link href={`/${other.username}`} className="flex flex-col items-center gap-1">
+                <span className="grid h-9 w-9 place-items-center rounded-full bg-btn hover:bg-press">
+                  <ProfileIcon />
+                </span>
+                Profile
+              </Link>
+              <button type="button" className="flex flex-col items-center gap-1">
+                <span className="grid h-9 w-9 place-items-center rounded-full bg-btn hover:bg-press">
+                  <BellIcon />
+                </span>
+                Mute
+              </button>
+              <button type="button" className="flex flex-col items-center gap-1">
+                <span className="grid h-9 w-9 place-items-center rounded-full bg-btn hover:bg-press">
+                  <SearchIcon />
+                </span>
+                Search
+              </button>
+            </div>
+          </div>
+        </aside>
+      )}
+    </div>
+  );
+}
