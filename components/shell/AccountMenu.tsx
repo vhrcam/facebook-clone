@@ -12,7 +12,7 @@ type Props = { user: { name: string; username: string; avatar: string | null }; 
 
 const FOOTER = "Privacy · Consumer Health Privacy · Terms · Advertising · Ad Choices · Cookies · More · Meta © 2026";
 
-function applyTheme(theme: string) {
+export function applyTheme(theme: string) {
   const dark = theme === "dark" || (theme === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
   document.documentElement.classList.toggle("dark", dark);
 }

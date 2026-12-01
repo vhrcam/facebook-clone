@@ -32,7 +32,7 @@ function Nav({ path }: { path: string }) {
         <span className="text-[15px]">Search settings</span>
       </label>
       <div className="mx-2 rounded-lg p-3 shadow-[0_1px_4px_var(--shadow-strong)]">
-        <MetaLogo />
+        <MetaLogo themed />
         <p className="mt-1 text-[17px] font-semibold">Accounts Center</p>
         <p className="text-[13px] text-muted">Password, security, personal details, ad preferences</p>
         <div className="mt-2 space-y-1">
