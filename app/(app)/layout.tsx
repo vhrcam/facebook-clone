@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { LiveProvider } from "@/components/live/LiveProvider";
+import { ChatDock } from "@/components/messenger/ChatDock";
 import { TopBar } from "@/components/shell/TopBar";
 
 export default function AppLayout({ children, modal }: { children: ReactNode; modal: ReactNode }) {
@@ -8,6 +9,7 @@ export default function AppLayout({ children, modal }: { children: ReactNode; mo
       <TopBar />
       <div className="pt-14">{children}</div>
       {modal}
+      <ChatDock />
     </LiveProvider>
   );
 }

@@ -31,6 +31,7 @@ export type Conversation = {
   messages: Message[];
   more: boolean;
   seenAt: number;
+  readAt: number;
 };
 
 const PAGE = 30;
@@ -157,12 +158,13 @@ export async function conversation(viewerId: string, id: string): Promise<Conver
   if (!otherId || otherId === viewerId) return null;
   const other = await person(otherId);
   if (!other) return null;
-  const [page, seenAt, friends] = await Promise.all([
+  const [page, seenAt, mine, friends] = await Promise.all([
     threadId ? olderMessages(threadId, null) : { messages: [], more: false },
     threadId ? readAt(threadId, otherId) : 0,
+    threadId ? readAt(threadId, viewerId) : 0,
     areFriends(viewerId, otherId),
   ]);
-  return { threadId, other, friends, ...page, seenAt };
+  return { threadId, other, friends, ...page, seenAt, readAt: mine };
 }
 
 export async function messageFor(viewerId: string, messageId: string) {
