@@ -46,6 +46,14 @@ function ActionsFallback() {
   );
 }
 
+export function TopBarActions() {
+  return (
+    <Suspense fallback={<ActionsFallback />}>
+      <Actions />
+    </Suspense>
+  );
+}
+
 export function TopBar() {
   return (
     <header className="fixed inset-x-0 top-0 z-40 flex h-14 items-center justify-between bg-card px-4 shadow-bar">
@@ -60,9 +68,7 @@ export function TopBar() {
           <Tabs />
         </Suspense>
       </div>
-      <Suspense fallback={<ActionsFallback />}>
-        <Actions />
-      </Suspense>
+      <TopBarActions />
     </header>
   );
 }
