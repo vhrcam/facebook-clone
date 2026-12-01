@@ -28,7 +28,7 @@ export async function searchPeople(viewerId: string, q: string, limit = 20): Pro
     ranked.map(async ({ row, id }) => ({
       user: toCard(row),
       rel: id === viewerId ? "self" : friends.has(id) ? "friends" : await relationship(viewerId, id),
-      mutual: mutual.get(id)?.count ?? 0,
+      mutual: id === viewerId ? 0 : (mutual.get(id)?.count ?? 0),
       city: (row.city as string | null) ?? null,
       work: (row.work as string | null) ?? null,
     })),
