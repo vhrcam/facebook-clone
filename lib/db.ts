@@ -113,6 +113,11 @@ const TABLES = [
     comment_id text references comments(id) on delete cascade,
     created_at integer not null, seen_at integer, read_at integer)`,
   `create index if not exists notifications_user on notifications (user_id, created_at)`,
+
+  `create table if not exists recent_searches (
+    id text primary key, user_id text not null references users(id) on delete cascade,
+    query text, target_id text references users(id) on delete cascade, searched_at integer not null)`,
+  `create index if not exists recent_searches_user on recent_searches (user_id, searched_at)`,
 ];
 
 let ready: Promise<unknown> | undefined;
