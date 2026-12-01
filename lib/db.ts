@@ -103,7 +103,7 @@ const TABLES = [
     id text primary key, thread_id text not null references threads(id) on delete cascade,
     sender_id text not null references users(id) on delete cascade,
     kind text not null default 'text', text text, media_id text references media(id) on delete set null,
-    created_at integer not null)`,
+    story_id text references stories(id) on delete set null, created_at integer not null)`,
   `create index if not exists messages_thread on messages (thread_id, created_at)`,
 
   `create table if not exists notifications (
@@ -120,6 +120,17 @@ const TABLES = [
   `create index if not exists recent_searches_user on recent_searches (user_id, searched_at)`,
 ];
 
+const COLUMNS: [table: string, column: string, definition: string][] = [
+  ["messages", "story_id", "text references stories(id) on delete set null"],
+];
+
+async function addMissingColumns() {
+  for (const [table, column, definition] of COLUMNS) {
+    const { rows } = await db.execute(`pragma table_info(${table})`);
+    if (!rows.some((r) => r.name === column)) await db.execute(`alter table ${table} add column ${column} ${definition}`);
+  }
+}
+
 let ready: Promise<unknown> | undefined;
 
 function setup() {
@@ -128,6 +139,7 @@ function setup() {
     await db.execute("pragma busy_timeout = 5000");
     await db.execute("pragma foreign_keys = on");
     await db.batch(TABLES, "write");
+    await addMissingColumns();
   })();
   return ready;
 }
