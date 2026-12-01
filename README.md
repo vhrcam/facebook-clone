@@ -4,10 +4,6 @@ A full-stack clone of Facebook on the web: log in or sign up, then use a news fe
 
 It follows facebook.com screen by screen, from the "Explore the things you love." login page to the profile with its cover photo and People You May Know, and it runs on its own backend. Accounts, sessions, friendships, posts, comments, reactions, photos and notifications live in a SQL database, and updates like new notifications arrive live without a refresh.
 
-![The home page with the news feed, the left sidebar and contacts](docs/home.jpg)
-
-![A profile with its cover photo, friends and posts](docs/profile.jpg)
-
 ## What it does
 
 - **Log in and sign up.** Facebook's current login page and its "Get started on Facebook" sign-up form with name, birthday and gender checks.
