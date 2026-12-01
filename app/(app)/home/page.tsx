@@ -5,6 +5,7 @@ import { Feed } from "@/components/feed/Feed";
 import { FeedSkeleton } from "@/components/feed/FeedList";
 import { LeftSidebar, LeftSidebarFallback } from "@/components/shell/LeftSidebar";
 import { RightRail } from "@/components/shell/RightRail";
+import { StoriesTray, StoriesTraySkeleton } from "@/components/stories/StoriesTray";
 
 export default function Home() {
   return (
@@ -18,6 +19,9 @@ export default function Home() {
         <div className="w-full max-w-[680px]">
           <Suspense fallback={<ComposerSkeleton />}>
             <Composer />
+          </Suspense>
+          <Suspense fallback={<StoriesTraySkeleton />}>
+            <StoriesTray />
           </Suspense>
           <Suspense fallback={<FeedSkeleton />}>
             <Feed source={{ kind: "home" }} />
