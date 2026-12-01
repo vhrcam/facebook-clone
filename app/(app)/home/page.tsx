@@ -3,6 +3,7 @@ import { Composer } from "@/components/feed/Composer";
 import { ComposerSkeleton } from "@/components/feed/ComposerCard";
 import { Feed } from "@/components/feed/Feed";
 import { FeedSkeleton } from "@/components/feed/FeedList";
+import { WelcomeCard } from "@/components/friends/WelcomeCard";
 import { LeftSidebar, LeftSidebarFallback } from "@/components/shell/LeftSidebar";
 import { RightRail } from "@/components/shell/RightRail";
 import { StoriesTray, StoriesTraySkeleton } from "@/components/stories/StoriesTray";
@@ -22,6 +23,9 @@ export default function Home() {
           </Suspense>
           <Suspense fallback={<StoriesTraySkeleton />}>
             <StoriesTray />
+          </Suspense>
+          <Suspense>
+            <WelcomeCard />
           </Suspense>
           <Suspense fallback={<FeedSkeleton />}>
             <Feed source={{ kind: "home" }} />
