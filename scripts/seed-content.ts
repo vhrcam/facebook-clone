@@ -172,6 +172,27 @@ const REPLIES = [
   "Agreed!!",
 ];
 
+type Line = [0 | 1, string];
+
+const CHATS: Line[][] = [
+  [[0, "Hey! Are we still on for Saturday?"], [1, "Yes! 11 at the usual place?"], [0, "Perfect, I'll grab a table"], [1, "See you then 🙌"]],
+  [[0, "Did you see the game last night??"], [1, "I fell asleep at halftime 😴"], [0, "You missed the best comeback all season"], [1, "Nooo don't tell me anything else, I'm watching the replay tonight"]],
+  [[0, "Can you send me that recipe from Sunday?"], [1, "Sure, give me a sec to find it"], [1, "It's the lemon chicken one from the blue cookbook. Page 84!"], [0, "You're the best ❤️"]],
+  [[0, "Happy birthday!! 🎂🎉"], [1, "Thank you!! Miss you"], [0, "Miss you more. Lunch soon?"], [1, "Definitely. Next week?"]],
+  [[0, "Running 10 minutes late, sorry!"], [1, "No worries, I just got here too"]],
+  [[0, "Is your brother still selling his bike?"], [1, "I think so, let me ask"], [1, "He says $120 and it's yours"], [0, "Deal. Can I pick it up Thursday?"], [1, "LIKE"]],
+  [[0, "Thanks again for helping with the move"], [1, "Anytime! How's the new place?"], [0, "Boxes everywhere but we love it"], [0, "PHOTO"], [1, "Oh that light!! Send more pics when it's done"]],
+  [[0, "Are you going to the party Friday?"], [1, "Maybe! Who else is going?"], [0, "Pretty much everyone from work"], [1, "Okay I'm in"]],
+  [[0, "Good luck today! You've got this 💪"], [1, "Thank you!! So nervous"], [1, "It went really well I think!"], [0, "Knew it 🎉"]],
+  [[0, "What was the show you told me about?"], [1, "The one with the chefs?"], [0, "Yes!"], [1, "I can never remember the name either 😂 I'll text you when I find it"]],
+  [[0, "Can I borrow your ladder this weekend?"], [1, "Of course. It's in the garage, grab it whenever"], [0, "Thank you!"]],
+  [[0, "Look what I found cleaning out the closet"], [0, "PHOTO"], [1, "Oh my gosh I remember that trip!"], [0, "We have to go back"]],
+  [[0, "Coffee tomorrow morning?"], [1, "LIKE"]],
+  [[0, "Did you get home okay?"], [1, "Yep! Thanks for tonight, that was so fun"], [0, "We need to do that more often"]],
+  [[0, "Heads up, the road by the school is closed today"], [1, "Thanks for the warning! I'll take the long way"]],
+  [[0, "Want to try the new taco place this weekend?"], [1, "Yes please. Saturday night?"], [0, "Saturday works, I'll make a reservation"]],
+];
+
 const MISSING = new Set([86, 97, 105, 138, 148, 150, 205, 207, 224, 226, 245, 246, 262, 285, 286, 298, 303, 332, 333, 346, 359, 394]);
 const PICSUM = Array.from({ length: 390 }, (_, i) => i + 10).filter((id) => !MISSING.has(id));
 const SIZES: [number, number][] = [
@@ -200,9 +221,11 @@ type Plan = {
 async function cleanup() {
   const { rows } = await run(
     `select m.id, m.path from media m join post_media pm on pm.media_id = m.id join posts p on p.id = pm.post_id
-     where p.kind not in ('avatar', 'cover')`,
+     where p.kind not in ('avatar', 'cover')
+     union select m.id, m.path from media m join messages x on x.media_id = m.id`,
   );
   await run("delete from posts where kind not in ('avatar', 'cover')");
+  await run("delete from threads");
   if (!rows.length) return;
   await run(`delete from media where id in (${placeholders(rows.length)})`, rows.map((r) => r.id as string));
   await Promise.all(rows.map((r) => unlink(path.join(UPLOADS, r.path as string)).catch(() => {})));
@@ -407,8 +430,54 @@ async function main() {
   }
 
   await chunks(statements);
+
+  const chats: InStatement[] = [];
+  const nextChat = deck(CHATS);
+  const chat = async (a: string, b: string, end: number, unread = false) => {
+    const script = nextChat();
+    const lastWho = script[script.length - 1][0];
+    const members = unread ? (lastWho === 0 ? [b, a] : [a, b]) : chance(0.5) ? [a, b] : [b, a];
+    const times: number[] = [];
+    for (let i = script.length - 1, t = end; i >= 0; i--, t -= int(1, 9) * MIN + int(0, 59_000)) times[i] = t;
+    const id = randomUUID();
+    chats.push({ sql: "insert into threads (id, created_at, last_message_at) values (?, ?, ?)", args: [id, times[0], end] });
+    for (const [i, [who, text]] of script.entries()) {
+      const buf = text === "PHOTO" ? await fetchCached(`https://picsum.photos/id/${nextPhoto()}/1080/810`) : null;
+      const media = buf ? (await saveImage(buf, members[who], { folder: "seed" })).id : null;
+      if (text === "PHOTO" && !media) continue;
+      const kind = media ? "photo" : text === "LIKE" ? "like" : "text";
+      chats.push({
+        sql: "insert into messages (id, thread_id, sender_id, kind, text, media_id, created_at) values (?, ?, ?, ?, ?, ?, ?)",
+        args: [randomUUID(), id, members[who], kind, kind === "text" ? text : null, media, times[i]],
+      });
+    }
+    for (const user of members) {
+      const own = Math.max(0, ...script.map(([who], i) => (members[who] === user ? times[i] : 0)));
+      const read = user === members[lastWho] || (!(unread && user === a) && (user === a || chance(0.75)));
+      chats.push({ sql: "insert into thread_members (thread_id, user_id, last_read_at) values (?, ?, ?)", args: [id, user, read ? Math.min(now, end + int(1, 20) * MIN) : own] });
+    }
+  };
+
+  const ages = [2 * MIN, 14 * MIN, 47 * MIN, 3 * HOUR, 9 * HOUR, 26 * HOUR, 2 * DAY, 4 * DAY, 8 * DAY, 15 * DAY, 23 * DAY, 38 * DAY];
+  const pals = shuffle(rileyFriends).slice(0, ages.length);
+  for (const [i, pal] of pals.entries()) await chat(riley.id, pal, now - ages[i] - int(0, 9) * MIN, i < 3);
+  const pairs = new Set<string>();
+  for (let i = 0; i < 30; i++) {
+    const a = pick(r, people).id;
+    const others = friends.get(a)!.filter((id) => id !== riley.id);
+    if (a === riley.id || !others.length) continue;
+    const b = pick(r, others);
+    const key = [a, b].sort().join();
+    if (pairs.has(key)) continue;
+    pairs.add(key);
+    await chat(a, b, now - age() - 5 * MIN);
+  }
+  await chunks(chats);
+
   const photos = plans.reduce((s, p) => s + p.media.length, 0);
-  console.log(`Seeded ${plans.length} posts with ${photos} photos, plus reactions, comments and ${recent.length} notifications for Riley.`);
+  console.log(
+    `Seeded ${plans.length} posts with ${photos} photos, plus reactions, comments, ${recent.length} notifications for Riley and ${pals.length + pairs.size} chats.`,
+  );
 }
 
 main();
