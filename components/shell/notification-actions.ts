@@ -1,10 +1,11 @@
 "use server";
 
-import { listNotifications, markAllRead, markRead, markSeen, unseenCount } from "@/lib/notifications";
+import { ensureBirthdayNotifications, listNotifications, markAllRead, markRead, markSeen, unseenCount } from "@/lib/notifications";
 import { currentUser } from "@/lib/session";
 
 export async function loadNotifications(unread = false) {
   const user = await currentUser();
+  await ensureBirthdayNotifications(user.id);
   const list = await listNotifications(user.id, { unread });
   await markSeen(user.id);
   return list;

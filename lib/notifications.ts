@@ -119,3 +119,17 @@ export async function markAllRead(userId: string) {
     userId,
   ]);
 }
+
+const START_OF_TODAY = "strftime('%s', 'now', 'localtime', 'start of day', 'utc') * 1000";
+
+export async function ensureBirthdayNotifications(userId: string) {
+  await run(
+    `insert into notifications (id, user_id, actor_id, type, created_at)
+     select lower(hex(randomblob(16))), ?1, f.id, 'birthday', ${START_OF_TODAY}
+     from users f
+     where f.id in (select user_b from friendships where user_a = ?1 union select user_a from friendships where user_b = ?1)
+       and substr(f.birthday, 6) = strftime('%m-%d', 'now', 'localtime')
+       and not exists (select 1 from notifications n where n.user_id = ?1 and n.actor_id = f.id and n.type = 'birthday' and n.created_at >= ${START_OF_TODAY})`,
+    [userId],
+  );
+}

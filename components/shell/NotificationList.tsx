@@ -24,11 +24,15 @@ function message(n: Notification) {
     case "tag": return " tagged you in a post.";
     case "timeline_post": return " posted on your profile.";
     case "share": return " shared your post.";
+    case "birthday": return "";
     default: return ".";
   }
 }
 
+const them = (gender: string) => (gender === "male" ? "him" : gender === "female" ? "her" : "them");
+
 function href(n: Notification) {
+  if (n.type === "birthday") return "/events/birthdays";
   if (n.postId && n.postOwner) return `/${n.postOwner.username}/posts/${n.postId}`;
   return `/${n.actor.username}`;
 }
@@ -37,6 +41,15 @@ function TypeBadge({ n }: { n: Notification }) {
   const wrap = "absolute -bottom-1 -right-1 grid h-7 w-7 place-items-center rounded-full ring-2 ring-card";
   if (n.reaction && (n.type === "post_reaction" || n.type === "comment_reaction")) {
     return <Image src={`/reactions/${n.reaction}.svg`} alt={n.reaction} width={28} height={28} className="absolute -bottom-1 -right-1 rounded-full ring-2 ring-card" />;
+  }
+  if (n.type === "birthday") {
+    return (
+      <span className={`${wrap} bg-[#f3425f]`}>
+        <svg viewBox="0 0 20 20" width="15" height="15" fill="#fff" aria-hidden>
+          <path d="M7 2.5c1.1 0 2.2.7 3 1.7.8-1 1.9-1.7 3-1.7a2.5 2.5 0 0 1 2.2 3.7H17a1.5 1.5 0 0 1 1.5 1.5v1.6H11V6h-2v3.3H1.5V7.7A1.5 1.5 0 0 1 3 6.2h1.8A2.5 2.5 0 0 1 7 2.5zM2.5 10.8H9V17H4a1.5 1.5 0 0 1-1.5-1.5zm8.5 0h6.5v4.7A1.5 1.5 0 0 1 16 17h-5z" />
+        </svg>
+      </span>
+    );
   }
   const color = n.type === "post_comment" || n.type === "comment_reply" ? "bg-[#45bd62]" : "bg-blue";
   const path =
@@ -77,8 +90,16 @@ export function NotificationRow({ n, onOpen }: { n: Notification; onOpen?: () =>
       </span>
       <div className="min-w-0 flex-1">
         <p className={`text-[15px] leading-5 ${read ? "text-muted" : "text-text"}`}>
-          <b className={`font-semibold ${read ? "" : "text-text"}`}>{n.actor.name}</b>
-          {message(n)}
+          {n.type === "birthday" ? (
+            <>
+              Today is <b className={`font-semibold ${read ? "" : "text-text"}`}>{n.actor.name}</b>&apos;s birthday. Help {them(n.actor.gender)} celebrate!
+            </>
+          ) : (
+            <>
+              <b className={`font-semibold ${read ? "" : "text-text"}`}>{n.actor.name}</b>
+              {message(n)}
+            </>
+          )}
         </p>
         <p className={`mt-0.5 text-[13px] ${read ? "text-muted" : "font-semibold text-link"}`}>{fbAgo(n.at)}</p>
         {n.type === "friend_request" && n.pending && (

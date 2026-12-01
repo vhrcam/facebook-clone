@@ -4,7 +4,7 @@ import { FLogo } from "@/components/Logo";
 import { MessengerButton } from "@/components/messenger/MessengerButton";
 import { BRAND } from "@/lib/brand";
 import { requestCount } from "@/lib/friends";
-import { unseenCount } from "@/lib/notifications";
+import { ensureBirthdayNotifications, unseenCount } from "@/lib/notifications";
 import { currentUser } from "@/lib/session";
 import { AccountMenu } from "./AccountMenu";
 import { MenuButton } from "./MenuButton";
@@ -22,6 +22,7 @@ async function Tabs() {
 
 async function Actions() {
   const user = await currentUser();
+  await ensureBirthdayNotifications(user.id);
   const unseen = await unseenCount(user.id);
   return (
     <div className="flex items-center gap-2">
