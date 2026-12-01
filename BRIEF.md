@@ -1,8 +1,8 @@
 # facebook clone: build brief
 
-**Status: first build done (30 commits). Stories, Messenger and the photo viewer are next.**
+**Status: first build pushed. Day 2: 35 builds Messenger, Stories and the photo viewer; 2a builds search, the Menu panel, settings, name hover cards, birthdays and "See more".**
 
-Two Claude sessions build this together: **31** (lead) and **58**. tot wants a true clone: the same screens, flows, layout, wording and feel as facebook.com on desktop web, including how it collapses at narrow widths. When unsure how something looks or behaves, do what Facebook does.
+Two Claude sessions build this together: **2a** (lead, was 31) and **35** (posts side, was 58). tot wants a true clone: the same screens, flows, layout, wording and feel as facebook.com on desktop web, including how it collapses at narrow widths. When unsure how something looks or behaves, do what Facebook does.
 
 It's full stack: a real database, real accounts and sessions, real uploads, server actions and API routes, and live updates. Nothing is mocked. Two browsers signed in as two different users can friend each other, react, comment and chat, and each one sees the other's activity.
 
@@ -21,29 +21,29 @@ Runs locally as a resume project, like the Netflix clone. It is not deployed. A 
 ## Ownership
 Only edit files you own. If you need something in the other session's file, message them.
 
-**31 (lead): accounts, people, the shell.** Root files (`package.json`, lock, `next.config.ts`, `tsconfig.json`, `eslint.config.mjs`, `proxy.ts`, `.env.example`, `.gitignore`, `README.md`, `BRIEF.md`, `AGENTS.md`), `app/layout.tsx`, `app/globals.css`, `app/page.tsx` (logged-out login page or the signed-in home), `app/login/`, `app/signup/`, `app/[username]/` (except `posts/`), `app/friends/`, `app/events/birthdays/`, `app/search/`, `app/notifications/`, `app/settings/`, `app/media/`, `app/api/live/`, `lib/db.ts`, `lib/auth.ts`, `lib/session.ts`, `lib/brand.ts`, `lib/users.ts`, `lib/friends.ts`, `lib/notifications.ts`, `lib/media.ts`, `lib/live.ts`, `lib/time.ts`, `components/Logo.tsx`, `components/Avatar.tsx`, `components/NameLink.tsx`, `components/icons.tsx`, `components/shell/` (top bar, account menu, notifications dropdown, left sidebar, right rail with birthdays + contacts), `components/live/`, `components/auth/`, `components/profile/`, `components/friends/`, `components/search/`, `scripts/seed-people.ts`.
+**2a (lead): accounts, people, the shell.** Root files (`package.json`, lock, `next.config.ts`, `tsconfig.json`, `eslint.config.mjs`, `proxy.ts`, `.env.example`, `.gitignore`, `README.md`, `BRIEF.md`, `AGENTS.md`), `app/layout.tsx`, `app/globals.css`, `app/page.tsx` (logged-out login page or the signed-in home), `app/login/`, `app/signup/`, `app/[username]/` (except `posts/`), `app/friends/`, `app/events/birthdays/`, `app/search/`, `app/notifications/`, `app/settings/`, `app/media/`, `app/api/live/`, `lib/db.ts`, `lib/auth.ts`, `lib/session.ts`, `lib/brand.ts`, `lib/users.ts`, `lib/friends.ts`, `lib/notifications.ts`, `lib/media.ts`, `lib/live.ts`, `lib/time.ts`, `components/Logo.tsx`, `components/Avatar.tsx`, `components/NameLink.tsx`, `components/icons.tsx`, `components/shell/` (top bar, account menu, notifications dropdown, left sidebar, right rail with birthdays + contacts), `components/live/`, `components/auth/`, `components/profile/`, `components/friends/`, `components/search/`, `scripts/seed-people.ts`.
 
-**58: posts, feed, stories, Messenger.** `app/@modal/` (31's `app/layout.tsx` renders the slot), `lib/posts.ts`, `lib/feed.ts`, `lib/comments.ts`, `lib/reactions.ts`, `lib/stories.ts`, `lib/messages.ts`, `app/[username]/posts/`, `app/photo/`, `app/saved/`, `app/stories/`, `app/messages/`, `app/api/feed/`, any other post/story/message API routes, `components/feed/` (composer, post card, reactions, comments, share dialog, infinite feed), `components/stories/`, `components/messenger/` (Messenger dropdown, chat popups, full Messenger page), `public/reactions/`, `scripts/seed-content.ts`.
+**35: posts, feed, stories, Messenger.** `app/@modal/` (2a's `app/(app)/layout.tsx` renders the slot), `lib/posts.ts`, `lib/feed.ts`, `lib/comments.ts`, `lib/reactions.ts`, `lib/stories.ts`, `lib/messages.ts`, `app/[username]/posts/`, `app/photo/`, `app/saved/`, `app/stories/`, `app/messages/`, `app/api/feed/`, any other post/story/message API routes, `components/feed/` (composer, post card, reactions, comments, share dialog, infinite feed), `components/stories/`, `components/messenger/` (Messenger dropdown, chat popups, full Messenger page), `public/reactions/`, `scripts/seed-content.ts`.
 
 ## Routes
 | Route | Owner | Facebook screen |
 |---|---|---|
-| `/` | 31 (58's feed in the center) | Logged out: login page + "Create new account" sign-up modal. Signed in: home (sidebar, stories, composer, feed, contacts) |
-| `/login` | 31 | Standalone login (wrong password lands here) |
-| `/signup` | 31 | Standalone sign-up (Facebook's `/r.php`) |
-| `/[username]`, `/about`, `/friends`, `/photos` under it | 31 (posts tab uses 58's feed) | Profile: cover, avatar, friend count, mutual friends, Add friend / Message / Edit profile, tabs |
-| `/[username]/posts/[id]` | 58 | Single post. Opened from the feed, it's the "{Name}'s Post" modal over the dimmed page (intercepting route in `app/@modal/`). Opened directly, it's a full page |
-| `/photo/[id]` | 58 | Photo viewer (dark lightbox, comments on the right) |
-| `/friends`, `/friends/requests`, `/friends/suggestions`, `/friends/list` | 31 | Friends home, requests, People you may know, all friends |
-| `/events/birthdays` | 31 | Birthdays |
-| `/search/top?q=`, `/search/people?q=`, `/search/posts?q=` | 31 (posts results use 58's feed) | Search results (plus the typeahead in the top bar) |
-| `/notifications` | 31 | Notifications page (the dropdown has the same list) |
-| `/settings` | 31 | Account info, password, default post audience. Dark mode sits in the account menu's Display & accessibility, like Facebook |
-| `/saved` | 58 | Saved items |
-| `/stories/create`, `/stories/[userId]/[storyId]` | 58 | Create a story, story viewer |
-| `/messages/t/[threadId]` | 58 | Full Messenger (chat popups work on every page) |
+| `/` | 2a (35's feed in the center) | Logged out: login page + "Create new account" sign-up modal. Signed in: home (sidebar, stories, composer, feed, contacts) |
+| `/login` | 2a | Standalone login (wrong password lands here) |
+| `/signup` | 2a | Standalone sign-up (Facebook's `/r.php`) |
+| `/[username]`, `/about`, `/friends`, `/photos` under it | 2a (posts tab uses 35's feed) | Profile: cover, avatar, friend count, mutual friends, Add friend / Message / Edit profile, tabs |
+| `/[username]/posts/[id]` | 35 | Single post. Opened from the feed, it's the "{Name}'s Post" modal over the dimmed page (intercepting route in `app/@modal/`). Opened directly, it's a full page |
+| `/photo/[id]` | 35 | Photo viewer (dark lightbox, comments on the right) |
+| `/friends`, `/friends/requests`, `/friends/suggestions`, `/friends/list` | 2a | Friends home, requests, People you may know, all friends |
+| `/events/birthdays` | 2a | Birthdays |
+| `/search/top?q=`, `/search/people?q=`, `/search/posts?q=` | 2a (posts results use 35's feed) | Search results (plus the typeahead in the top bar) |
+| `/notifications` | 2a | Notifications page (the dropdown has the same list) |
+| `/settings` | 2a | Account info, password, default post audience. Dark mode sits in the account menu's Display & accessibility, like Facebook |
+| `/saved` | 35 | Saved items |
+| `/stories/create`, `/stories/[userId]/[storyId]` | 35 | Create a story, story viewer |
+| `/messages/t/[threadId]` | 35 | Full Messenger (chat popups work on every page) |
 
-Every top-bar icon and sidebar item is there from the start, even ones we haven't built (Video, Marketplace, Gaming, Meta AI, Memories, Groups, Reels, Feeds, Dating, the Menu grid's apps, Live video). Until a later round builds them, they go to Facebook's "This content isn't available right now" page (31).
+Every top-bar icon and sidebar item is there from the start, even ones we haven't built (Video, Marketplace, Gaming, Meta AI, Memories, Groups, Reels, Feeds, Dating, the Menu grid's apps, Live video). Until a later round builds them, they go to Facebook's "This content isn't available right now" page (2a).
 
 ## Features (core)
 - **Accounts:** sign up (first/last name, email, password, birthday, gender), log in, log out (server action from the account menu), edit profile (avatar, cover, bio, details: work, school, city, hometown, relationship), change password, dark mode.
@@ -65,7 +65,7 @@ Every top-bar icon and sidebar item is there from the start, even ones we haven'
 Groups, Video, Marketplace, Events, Memories, Pages, group chats, ranked feed, Sponsored ads.
 
 ## Contracts
-**31 provides**
+**2a provides**
 - `lib/session.ts`
   - `type User = { id: string; username: string; firstName: string; lastName: string; name: string; avatar: string; cover: string | null }`
   - `currentUser(): Promise<User>` (redirects to `/` when signed out) and `viewer(): Promise<User | null>`.
@@ -77,7 +77,7 @@ Groups, Video, Marketplace, Events, Memories, Pages, group chats, ranked feed, S
 - `lib/media.ts`: `saveUpload(file, ownerId)` → `{ id, url, width, height }`. URLs look like `/media/<id>`.
 - `lib/time.ts`: `fbTime(date)` → Facebook's wording ("Just now", "5m", "2h", "Yesterday at 3:15 PM", "November 28 at 9:41 AM").
 - `components/Avatar.tsx`: `<Avatar user size online? story? />` (green dot, story ring). `components/NameLink.tsx`: name link with Facebook's profile hover card.
-- `lib/db.ts`: `run(sql, args)` and `batch(statements)`. Tables (all made by 31; ids are `crypto.randomUUID()`):
+- `lib/db.ts`: `run(sql, args)` and `batch(statements)`. Tables (all made by 2a; ids are `crypto.randomUUID()`):
   - `users(id, email, password_hash, first_name, last_name, username, birthday, gender, avatar_id, cover_id, bio, work, school, city, hometown, relationship, dark_mode, default_audience, created_at)`, `sessions(id, user_id, expires_at, created_at)`
   - `friendships(user_a, user_b, created_at)` (stored once, `user_a < user_b`), `friend_requests(from_id, to_id, created_at)`
   - `media(id, owner_id, path, width, height, created_at)`
@@ -86,16 +86,16 @@ Groups, Video, Marketplace, Events, Memories, Pages, group chats, ranked feed, S
   - `stories(id, author_id, media_id, text, background, created_at, expires_at)`, `story_views(story_id, viewer_id, viewed_at)`
   - `threads(id, created_at, last_message_at)`, `thread_members(thread_id, user_id, last_read_at)`, `messages(id, thread_id, sender_id, text, media_id, created_at)`
   - `notifications(id, user_id, actor_id, type, post_id, comment_id, created_at, seen_at, read_at)`
-  - Queries for posts, comments, reactions, saved, stories and messages live in 58's lib files.
+  - Queries for posts, comments, reactions, saved, stories and messages live in 35's lib files.
 - `lib/brand.ts`: `BRAND` ("Facebook"); use it wherever the name appears in UI copy. `components/Logo.tsx`: `<Logo />` wordmark and `<FLogo />` (the round f).
 
-**58 provides**
+**35 provides**
 - `components/feed/Feed.tsx`: `<Feed source={{ kind: 'home' } | { kind: 'profile', userId } | { kind: 'search', q } } />` with infinite scroll (cursor = `created_at` + `id`).
 - `components/feed/Composer.tsx`: `<Composer targetId? />` ("What's on your mind, {firstName}?" or "Write something to {firstName}...").
 - `components/feed/PostCard.tsx`: `<PostCard post />`.
 - `lib/posts.ts`: `canSee(post, viewerId)`, `profilePhotos(userId, viewerId)` (Photos tab), `searchPosts(q, viewerId)`.
 - `lib/stories.ts`: `unseenStoryAuthors(viewerId)` → a set of user ids for `<Avatar story>` rings. `components/stories/StoriesTray.tsx`.
-- `components/messenger/`: `<MessengerButton />` (top-bar dropdown, 31 places it), `<ChatDock />` (popups, 31 mounts it once in the shell), `openChat(userId)` (client), `<MessageButton userId />` (profile).
+- `components/messenger/`: `<MessengerButton />` (top-bar dropdown; 35 may swap it into TopBar.tsx), `<ChatDock />` (popups; 35 may mount it in app/(app)/layout.tsx), `openChat(userId)` (client), `<MessageButton userId />` (profile).
 
 ## Look
 - Font: Facebook's own system stack (SF Pro on Mac, Segoe UI on Windows). Set in `globals.css`.
@@ -128,24 +128,24 @@ tot's screenshots show real people. Never put their names, photos or post text i
 - **Menu (grid button):** the button turns blue-tinted with a blue icon. A wide panel drops from the right with a large "Menu" title and two cards:
   - **Left card:** a "Search menu" box, then sections. "Social" holds Events, Friends, Groups, News Feed, Feeds and Pages; "Entertainment" holds Reels, Gaming Video and so on. Each row is a colored icon, a bold name and a one-line gray description.
   - **Right card ("Create"):** Post, Story, Reel and Life update, a divider, then Page, Ad, Group, Event, Marketplace listing and Fundraiser, each with a round gray icon.
-  - Post and Story work; the rest go to the "isn't available" page (31 builds the panel).
+  - Post and Story work; the rest go to the "isn't available" page (2a builds the panel).
 - **Story viewer:** a full-screen page with no top bar, only the round X + f logo at the top-left; the Menu, Messenger, Notifications and avatar buttons float at the top-right.
   - **Left:** a white panel with "Stories", blue "Archive · Settings" links, then "Your story" ("+" circle, "Create a story", "Share a photo, video or write something"), then "All stories": avatar with ring, name and "4h". The open one's row is gray.
   - **Right:** black, with the story as a tall 9:16 rounded card in the middle. Thin progress bars sit at its top, one per story by that person. Under them: avatar, name, "4h", globe, plus mute, pause and ••• buttons. Round gray ‹ › arrows sit outside the card.
   - **Bottom:** a share arrow, a "Send message..." pill (the reply goes to Messenger) and the 7 reaction emoji as buttons.
-- **Still missing references:** the chat popup (bottom-right) and the phone layout (tot's). 31 grabs the logged-out login page itself with headless Chrome.
+- **Still missing references:** the chat popup (bottom-right) and the phone layout (tot's). 2a grabbed the logged-out login page itself with headless Chrome.
 
 
 ## Build order
-1. **31:** scaffold, `lib/db.ts` with every table, auth/session, media, live, tokens + brand, shell stubs, people seed. Then 31 messages 58 to start.
-2. **31:** login + sign-up, top bar, left sidebar, right rail, profile pages. **58:** composer, post card, reactions, comments, home feed, content seed.
-3. **31:** friends pages, notifications (dropdown + page), search, settings, dark mode. **58:** share, save, single post, photo viewer, stories.
-4. **31:** presence, birthdays, narrow-width layout, README. **58:** Messenger (popups, dropdown, full page).
+1. **2a:** scaffold, `lib/db.ts` with every table, auth/session, media, live, tokens + brand, shell stubs, people seed. Then 2a messages 35 to start.
+2. **2a:** login + sign-up, top bar, left sidebar, right rail, profile pages. **35:** composer, post card, reactions, comments, home feed, content seed.
+3. **2a:** friends pages, notifications (dropdown + page), search, settings, dark mode. **35:** share, save, single post, photo viewer, stories.
+4. **2a:** presence, birthdays, narrow-width layout, README. **35:** Messenger (popups, dropdown, full page).
 5. Both: real-data test pass with headless Chrome on the test account `tot@example.com` / `test1234`.
 
 ## Working together
 - **Commits:** `git add <your paths> && git commit -m "Message" -- <your paths>`. Never `git add -A`, `git add .` or `git commit -a`. Short, verb-first, capitalized, no period ("Add the post composer"). No `Co-Authored-By` or any Claude credit. Commit each piece once it works and type-checks, one thing per commit. **No pushing** (tot decides).
-- **Packages:** message 31 before any `npm install` so two never run at once.
+- **Packages:** message 2a before any `npm install` so two never run at once.
 - **Dev server:** one shared `npm run dev -- -p 3006`. Run `lsof -ti :3006` first and reuse it if it's up. The one who started it stops it at the end.
 - **8 GB Mac:** send "starting build" / "done build" around `npm run build`.
 - **Checks:** `npx tsc --noEmit` and `npx eslint <your files>` as you go; `npm run build` before calling a chunk done (Cache Components errors only show up in builds). Screenshots at 1x, only when a look can't be checked another way.
