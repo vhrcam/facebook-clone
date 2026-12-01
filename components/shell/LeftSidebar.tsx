@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Avatar } from "@/components/Avatar";
-import { ChevronDown } from "@/components/icons";
+import { CakeIcon, GamingIcon, GiftIcon, HeartIcon, MessengerIcon, VideoIcon } from "@/components/icons";
+import { SeeMore } from "./SeeMore";
 import { currentUser } from "@/lib/session";
 import { DatingColor, FeedsColor, FriendsColor, GroupsColor, MarketplaceColor, MemoriesColor, MetaAIIcon, ReelsColor, SavedColor } from "./SidebarIcons";
 
@@ -16,7 +17,25 @@ const ITEMS = [
   { href: "/dating", label: "Dating", Icon: DatingColor },
 ];
 
-const row = "flex h-[52px] items-center gap-3 rounded-lg px-2 text-[15px] font-medium hover:bg-hover";
+const Tile = ({ bg, children }: { bg: string; children: React.ReactNode }) => (
+  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-white" style={{ background: bg }}>
+    {children}
+  </span>
+);
+
+const glyph = { width: 20, height: 20 };
+
+const MORE = [
+  { href: "/events", label: "Events", icon: <Tile bg="#f02849"><CakeIcon {...glyph} /></Tile> },
+  { href: "/fundraisers", label: "Fundraisers", icon: <Tile bg="#f3425f"><HeartIcon {...glyph} /></Tile> },
+  { href: "/gaming/videos", label: "Gaming Video", icon: <Tile bg="#1877f2"><GamingIcon filled {...glyph} /></Tile> },
+  { href: "/messages", label: "Messenger", icon: <Tile bg="#a033ff"><MessengerIcon {...glyph} /></Tile> },
+  { href: "/pay", label: "Orders and payments", icon: <Tile bg="#2abba7"><GiftIcon {...glyph} /></Tile> },
+  { href: "/gaming", label: "Play games", icon: <Tile bg="#7b61ff"><GamingIcon filled {...glyph} /></Tile> },
+  { href: "/watch", label: "Video", icon: <Tile bg="#1877f2"><VideoIcon filled {...glyph} /></Tile> },
+];
+
+const row = "flex h-[52px] shrink-0 items-center gap-3 rounded-lg px-2 text-[15px] font-medium hover:bg-hover";
 
 export const FOOTER_LINKS = "Privacy · Consumer Health Privacy · Terms · Advertising · Ad Choices · Cookies · More · Meta © 2026";
 
@@ -34,12 +53,14 @@ export async function LeftSidebar() {
           {label}
         </Link>
       ))}
-      <button className={row}>
-        <span className="grid h-9 w-9 place-items-center rounded-full bg-btn">
-          <ChevronDown width={20} height={20} />
-        </span>
-        See more
-      </button>
+      <SeeMore className={row}>
+        {MORE.map(({ href, label, icon }) => (
+          <Link key={href} href={href} className={row}>
+            {icon}
+            {label}
+          </Link>
+        ))}
+      </SeeMore>
       <p className="mt-auto px-2 py-4 text-[13px] leading-5 text-muted">{FOOTER_LINKS}</p>
     </nav>
   );
