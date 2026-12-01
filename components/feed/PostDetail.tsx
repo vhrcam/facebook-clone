@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, type ReactNode } from "react";
 import { CloseIcon } from "@/components/icons";
 import { FLogo } from "@/components/Logo";
@@ -12,6 +12,10 @@ import { Counts, PostContent, PostHeader } from "./PostCard";
 import { useLivePost } from "./store";
 
 const round = "grid h-9 w-9 place-items-center rounded-full bg-btn text-icon hover:bg-press";
+
+export function ModalGate({ id, children }: { id: string; children: ReactNode }) {
+  return usePathname().endsWith(`/posts/${id}`) ? children : null;
+}
 
 export function PostModal({ title, children }: { title: string; children: ReactNode }) {
   const router = useRouter();

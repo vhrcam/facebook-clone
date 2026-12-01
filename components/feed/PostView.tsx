@@ -4,7 +4,7 @@ import { listComments } from "@/lib/comments";
 import { getPost } from "@/lib/posts";
 import { currentUser } from "@/lib/session";
 import { MeProvider } from "./me";
-import { PostDetail, PostModal } from "./PostDetail";
+import { ModalGate, PostDetail, PostModal } from "./PostDetail";
 
 export async function PostView({ params, modal }: { params: Promise<{ id: string }>; modal?: boolean }) {
   const { id } = await params;
@@ -13,16 +13,19 @@ export async function PostView({ params, modal }: { params: Promise<{ id: string
   if (!post && !modal) notFound();
   if (!post)
     return (
-      <PostModal title="">
-        <div className="pb-10">
-          <Unavailable />
-        </div>
-      </PostModal>
+      <ModalGate id={id}>
+        <PostModal title="">
+          <div className="pb-10">
+            <Unavailable />
+          </div>
+        </PostModal>
+      </ModalGate>
     );
   const { comments, more } = await listComments(post.id, me.id);
-  return (
+  const detail = (
     <MeProvider me={{ id: me.id, name: me.name, firstName: me.firstName, username: me.username, avatar: me.avatar, defaultAudience: me.defaultAudience }}>
       <PostDetail post={post} comments={comments} more={more} modal={modal} />
     </MeProvider>
   );
+  return modal ? <ModalGate id={id}>{detail}</ModalGate> : detail;
 }
