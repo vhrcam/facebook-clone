@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { MessengerIcon } from "@/components/icons";
 import { FLogo } from "@/components/Logo";
+import { MessengerButton } from "@/components/messenger/MessengerButton";
 import { BRAND } from "@/lib/brand";
 import { requestCount } from "@/lib/friends";
 import { unseenCount } from "@/lib/notifications";
@@ -26,9 +26,7 @@ async function Actions() {
   return (
     <div className="flex items-center gap-2">
       <MenuButton className={roundButton} />
-      <Link href="/messages" className={roundButton} aria-label="Messenger" title="Messenger">
-        <MessengerIcon />
-      </Link>
+      <MessengerButton className={roundButton} />
       <NotificationsButton initial={unseen} className={roundButton} />
       <AccountMenu user={user} theme={user.theme} />
     </div>

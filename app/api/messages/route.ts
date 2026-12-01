@@ -7,6 +7,7 @@ export async function GET(req: Request) {
   const me = await viewer();
   if (!me) return Response.json({ error: "Not signed in" }, { status: 401 });
   const p = new URL(req.url).searchParams;
+  if (p.has("count")) return Response.json({ unread: await unreadCount(me.id) });
   const message = p.get("message");
   if (message) return Response.json(await messageFor(me.id, message));
   const thread = p.get("thread");
