@@ -162,3 +162,10 @@ export async function friendsSince(a: string, b: string) {
   const { rows } = await run("select created_at from friendships where user_a = ? and user_b = ?", pair(a, b));
   return rows[0] ? Number(rows[0].created_at) : null;
 }
+
+export async function friendBirthdays(userId: string) {
+  const ids = await friendIds(userId);
+  if (!ids.length) return [];
+  const { rows } = await run(`select ${CARD_COLUMNS}, birthday from users where id in (${placeholders(ids.length)})`, ids);
+  return rows.map((r) => ({ user: toCard(r), birthday: r.birthday as string }));
+}
