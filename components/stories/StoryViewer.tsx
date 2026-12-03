@@ -13,6 +13,7 @@ import type { Story, StoryAuthor } from "@/lib/stories";
 import { fbAgo } from "@/lib/time";
 import { deleteStory, viewStory } from "./actions";
 import { EyeIcon, PauseIcon, PlayIcon, SoundOffIcon, SoundOnIcon } from "./icons";
+import { ReplyBar } from "./ReplyBar";
 import { StoryFrame } from "./StoryFrame";
 
 type Me = { id: string; name: string; avatar: string | null };
@@ -88,6 +89,7 @@ export function StoryViewer({ me, initial, userId, storyId, actions }: { me: Me;
   const [muted, setMuted] = useState(true);
   const [menu, setMenu] = useState(false);
   const [confirm, setConfirm] = useState(false);
+  const [replying, setReplying] = useState(false);
   const bar = useRef<HTMLSpanElement>(null);
   const anim = useRef<Animation | null>(null);
   const visible = usePageVisible();
@@ -98,7 +100,7 @@ export function StoryViewer({ me, initial, userId, storyId, actions }: { me: Me;
   const own = author?.user.id === me.id;
   const storyKey = story?.id ?? null;
   const ms = story ? duration(story) : 0;
-  const hold = paused || menu || confirm || !visible;
+  const hold = paused || menu || confirm || replying || !visible;
 
   const close = useCallback(() => router.push("/"), [router]);
 
@@ -283,6 +285,7 @@ export function StoryViewer({ me, initial, userId, storyId, actions }: { me: Me;
           <p className="mt-2 max-w-[420px] text-[15px] text-white/70">The story may have expired or been deleted.</p>
         </div>
       )}
+      {author && story && !own && <ReplyBar key={story.id} storyId={story.id} name={author.user.firstName} onHold={setReplying} />}
       {confirm && (
         <Confirm
           title="Delete story?"

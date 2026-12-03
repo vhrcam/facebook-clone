@@ -10,6 +10,8 @@ import { CARD_COLUMNS, toCard, type UserCard } from "./users";
 
 export type MessageKind = "text" | "like" | "photo";
 
+export type StoryRef = { id: string; authorId: string; photo: string | null; text: string | null; background: string | null; active: boolean };
+
 export type Message = {
   id: string;
   threadId: string;
@@ -17,6 +19,7 @@ export type Message = {
   kind: MessageKind;
   text: string | null;
   photo: Photo | null;
+  story: StoryRef | null;
   createdAt: number;
 };
 
@@ -35,8 +38,11 @@ export type Conversation = {
 };
 
 const PAGE = 30;
-const MESSAGE = "m.id as mid, m.thread_id, m.sender_id, m.kind, m.text, m.media_id, m.created_at, md.width, md.height";
-const FROM = "messages m left join media md on md.id = m.media_id";
+const MESSAGE = `m.id as mid, m.thread_id, m.sender_id, m.kind, m.text, m.media_id, m.created_at, md.width, md.height,
+  st.id as story_id, st.author_id as story_author, st.media_id as story_media, st.text as story_text, st.background as story_background,
+  st.expires_at > strftime('%s', 'now') * 1000 as story_active`;
+const EXTRA = "left join media md on md.id = m.media_id left join stories st on st.id = m.story_id";
+const FROM = `messages m ${EXTRA}`;
 const USER = `${CARD_COLUMNS.split(", ").map((c) => `u.${c}`).join(", ")}, u.last_active_at`;
 
 const toMessage = (r: Row): Message => ({
@@ -46,6 +52,16 @@ const toMessage = (r: Row): Message => ({
   kind: r.kind as MessageKind,
   text: (r.text as string | null) ?? null,
   photo: r.media_id && r.width != null ? { id: r.media_id as string, url: mediaUrl(r.media_id as string)!, width: Number(r.width), height: Number(r.height) } : null,
+  story: r.story_id
+    ? {
+        id: r.story_id as string,
+        authorId: r.story_author as string,
+        photo: mediaUrl(r.story_media as string | null),
+        text: (r.story_text as string | null) ?? null,
+        background: (r.story_background as string | null) ?? null,
+        active: Boolean(r.story_active),
+      }
+    : null,
   createdAt: Number(r.created_at),
 });
 
@@ -111,7 +127,7 @@ export async function listChats(viewerId: string, opts: { unread?: boolean; q?: 
      join thread_members o on o.thread_id = t.id and o.user_id != me.user_id
      join users u on u.id = o.user_id
      join messages m on m.id = (select x.id from messages x where x.thread_id = t.id order by x.created_at desc, x.id desc limit 1)
-     left join media md on md.id = m.media_id
+     ${EXTRA}
      where me.user_id = ?1 ${where}
      order by t.last_message_at desc limit ?${args.length}`,
     args,
@@ -175,7 +191,7 @@ export async function messageFor(viewerId: string, messageId: string) {
   return members.includes(viewerId) && otherId ? { message, otherId } : null;
 }
 
-export async function sendMessage(m: { senderId: string; to: string; kind: MessageKind; text?: string | null; mediaId?: string | null }) {
+export async function sendMessage(m: { senderId: string; to: string; kind: MessageKind; text?: string | null; mediaId?: string | null; storyId?: string | null }) {
   const members = await memberIds(m.to);
   if (members.length && !members.includes(m.senderId)) return null;
   if (!members.length && (m.to === m.senderId || !(await person(m.to)))) return null;
@@ -184,8 +200,8 @@ export async function sendMessage(m: { senderId: string; to: string; kind: Messa
   const at = Date.now();
   await batch([
     {
-      sql: "insert into messages (id, thread_id, sender_id, kind, text, media_id, created_at) values (?, ?, ?, ?, ?, ?, ?)",
-      args: [id, threadId, m.senderId, m.kind, m.text ?? null, m.mediaId ?? null, at],
+      sql: "insert into messages (id, thread_id, sender_id, kind, text, media_id, story_id, created_at) values (?, ?, ?, ?, ?, ?, ?, ?)",
+      args: [id, threadId, m.senderId, m.kind, m.text ?? null, m.mediaId ?? null, m.storyId ?? null, at],
     },
     { sql: "update threads set last_message_at = ? where id = ?", args: [at, threadId] },
     { sql: "update thread_members set last_read_at = ? where thread_id = ? and user_id = ?", args: [at, threadId, m.senderId] },

@@ -7,6 +7,7 @@ import { LikeSolid } from "@/components/feed/icons";
 import type { Person } from "@/lib/messages";
 import { stamp } from "./format";
 import { SendingIcon, SentIcon } from "./icons";
+import { StoryReply } from "./StoryReply";
 import type { Msg } from "./useConversation";
 
 const GAP = 15 * 60_000;
@@ -138,8 +139,8 @@ export function MessageList({
         const next = messages[i + 1];
         const mine = m.senderId === meId;
         const time = !prev || m.createdAt - prev.createdAt > GAP;
-        const first = time || prev.senderId !== m.senderId || m.createdAt - prev.createdAt > GROUP;
-        const last = !next || next.senderId !== m.senderId || next.createdAt - m.createdAt > GROUP;
+        const first = time || !!m.story || prev.senderId !== m.senderId || m.createdAt - prev.createdAt > GROUP;
+        const last = !next || !!next.story || next.senderId !== m.senderId || next.createdAt - m.createdAt > GROUP;
         const t = i - run;
         const seenHere = mine && t >= 0 && t === seenIndex;
         const statusHere = mine && m === lastMine && t !== seenIndex;
@@ -152,7 +153,8 @@ export function MessageList({
             )}
             <div className={`flex items-end gap-2 ${mine ? "justify-end" : ""} ${first && !time ? "mt-2" : "mt-0.5"}`}>
               {!mine && (last ? <Avatar user={other} size={28} /> : <span className="w-7 shrink-0" />)}
-              <div className={`flex min-w-0 ${compact ? "max-w-[75%]" : "max-w-[min(65%,560px)]"} ${mine ? "justify-end" : ""}`}>
+              <div className={`flex min-w-0 flex-col ${compact ? "max-w-[75%]" : "max-w-[min(65%,560px)]"} ${mine ? "items-end" : "items-start"}`}>
+                {m.story && <StoryReply message={m} mine={mine} />}
                 <Body m={m} mine={mine} first={first} last={last} compact={compact} onImage={toBottom} />
               </div>
             </div>
