@@ -2,15 +2,20 @@
 
 import * as comments from "@/lib/comments";
 import { friendIds, friendsOf } from "@/lib/friends";
+import { publish } from "@/lib/live";
 import { saveUpload } from "@/lib/media";
 import { notify, unnotify } from "@/lib/notifications";
 import * as posts from "@/lib/posts";
-import { canSee, postOwner } from "@/lib/posts";
+import { canSee, postAudience, postOwner } from "@/lib/posts";
 import { commentReactions, postReactions, reactors, setCommentReaction, setPostReaction } from "@/lib/reactions";
 import { currentUser } from "@/lib/session";
 import { BACKGROUND_MAX, backgroundOf } from "./backgrounds";
 import { FEELINGS } from "./feelings";
 import { isReaction, type CommentReaction, type ReactionType } from "./reactions";
+
+async function signal(postId: string, actorId: string) {
+  publish((await postAudience(postId)).filter((id) => id !== actorId), { type: "post", postId });
+}
 
 export async function reactToPost(postId: string, type: ReactionType | null) {
   const me = await currentUser();
@@ -21,6 +26,7 @@ export async function reactToPost(postId: string, type: ReactionType | null) {
     const note = { userId: owner.authorId, actorId: me.id, type: "post_reaction" as const, postId };
     await (type ? notify(note) : unnotify(note));
   }
+  await signal(postId, me.id);
   return (await postReactions([postId], me.id)).get(postId)!;
 }
 
@@ -53,6 +59,7 @@ export async function addComment(form: FormData) {
   const owner = await postOwner(postId);
   if (parent) await notify({ userId: parent.authorId, actorId: me.id, type: "comment_reply", postId, commentId: id });
   else if (owner) await notify({ userId: owner.authorId, actorId: me.id, type: "post_comment", postId, commentId: id });
+  await signal(postId, me.id);
   return comments.getComment(id, me.id);
 }
 
@@ -60,7 +67,9 @@ export async function editComment(id: string, text: string) {
   const me = await currentUser();
   const clean = text.trim().slice(0, 8000);
   if (!clean || !(await comments.editComment(id, me.id, clean))) return null;
-  return comments.getComment(id, me.id);
+  const updated = await comments.getComment(id, me.id);
+  if (updated) await signal(updated.postId, me.id);
+  return updated;
 }
 
 export async function deleteComment(id: string) {
@@ -68,6 +77,7 @@ export async function deleteComment(id: string) {
   const info = await comments.commentInfo(id);
   if (!info || (info.authorId !== me.id && info.postAuthorId !== me.id)) return false;
   await comments.deleteComment(id);
+  await signal(info.postId, me.id);
   return true;
 }
 
@@ -78,6 +88,7 @@ export async function reactToComment(commentId: string, type: CommentReaction | 
   await setCommentReaction(commentId, me.id, type);
   const note = { userId: info.authorId, actorId: me.id, type: "comment_reaction" as const, postId: info.postId, commentId };
   await (type && type !== "dislike" ? notify(note) : unnotify(note));
+  await signal(info.postId, me.id);
   return (await commentReactions([commentId], me.id)).get(commentId)!;
 }
 
@@ -154,6 +165,7 @@ export async function sharePost(postId: string, text: string, audience: string) 
   if (!original || !(await canSee(originalId, me.id))) return null;
   const id = await posts.createPost({ authorId: me.id, text: text.trim().slice(0, 63206) || null, audience, sharedPostId: originalId });
   await notify({ userId: original.authorId, actorId: me.id, type: "share", postId: id });
+  await signal(originalId, me.id);
   return posts.getPost(id, me.id);
 }
 
