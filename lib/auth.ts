@@ -47,6 +47,7 @@ export async function createUser(u: NewUser) {
 }
 
 export async function startSession(userId: string, theme = "light") {
+  await endSession();
   const token = randomBytes(32).toString("base64url");
   const expires = Date.now() + 90 * DAY;
   await run("insert into sessions (id, user_id, expires_at, created_at) values (?, ?, ?, ?)", [tokenHash(token), userId, expires, Date.now()]);
