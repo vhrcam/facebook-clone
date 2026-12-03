@@ -398,7 +398,6 @@ export function CommentThread({ comment, postAuthorId, onDeleted }: { comment: C
               onChange={update}
               onDeleted={() => {
                 setReplies((list) => list?.filter((x) => x.id !== r.id) ?? null);
-                setC((p) => ({ ...p, replies: p.replies - 1 }));
                 refreshPost(c.postId);
               }}
             />
@@ -417,10 +416,7 @@ export function CommentThread({ comment, postAuthorId, onDeleted }: { comment: C
               size={24}
               autoFocus
               placeholder={`Reply to ${replyTo}...`}
-              onAdded={(n) => {
-                setReplies((list) => (list?.some((x) => x.id === n.id) ? list : [...(list ?? []), n]));
-                setC((p) => ({ ...p, replies: p.replies + 1 }));
-              }}
+              onAdded={(n) => setReplies((list) => (list?.some((x) => x.id === n.id) ? list : [...(list ?? []), n]))}
             />
           )}
         </div>
