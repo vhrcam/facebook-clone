@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { FeedSource } from "@/lib/feed";
 import type { Post } from "@/lib/posts";
 import { PostCard } from "./PostCard";
@@ -36,7 +36,7 @@ export function FeedSkeleton() {
   );
 }
 
-export function FeedList({ source, initial, next: first }: { source: FeedSource; initial: Post[]; next: string | null }) {
+export function FeedList({ source, initial, next: first, extra }: { source: FeedSource; initial: Post[]; next: string | null; extra?: ReactNode }) {
   const [posts, setPosts] = useState(initial);
   const [next, setNext] = useState(first);
   const loading = useRef(false);
@@ -72,11 +72,19 @@ export function FeedList({ source, initial, next: first }: { source: FeedSource;
     return () => io.disconnect();
   }, [load]);
 
+  const cards = posts.map((post) => <PostCard key={post.id} post={post} hideable={source.kind === "home"} />);
+  if (extra)
+    cards.splice(
+      3,
+      0,
+      <div key="extra" className="mb-4 empty:hidden">
+        {extra}
+      </div>,
+    );
+
   return (
     <div>
-      {posts.map((post) => (
-        <PostCard key={post.id} post={post} hideable={source.kind === "home"} />
-      ))}
+      {cards}
       {next && (
         <div ref={sentinel}>
           <PostSkeleton />
