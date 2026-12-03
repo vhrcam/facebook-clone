@@ -73,7 +73,7 @@ export async function ProfileHeader({ username }: { username: string }) {
             </div>
             <div className="md:pt-12">
               {own ? (
-                <OwnActions edit={<EditProfile details={profile} />} />
+                <OwnActions edit={<EditProfile details={profile} friends={friends.map(({ id, name }) => ({ id, name }))} />} />
               ) : (
                 <ProfileActions userId={profile.id} rel={rel} firstName={profile.firstName} />
               )}

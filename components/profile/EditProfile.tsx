@@ -2,9 +2,11 @@
 
 import { useState, useTransition } from "react";
 import { updateDetails } from "@/app/(app)/[username]/actions";
+import { saveRelationship } from "@/app/(app)/[username]/relationship-actions";
 import { CloseIcon, PencilIcon } from "@/components/icons";
+import { RelationshipFields, type Friend, type Relationship } from "./RelationshipFields";
 
-type Details = { bio: string | null; city: string | null; hometown: string | null; work: string | null; school: string | null };
+type Details = Relationship & { bio: string | null; city: string | null; hometown: string | null; work: string | null; school: string | null };
 
 const FIELDS = [
   ["city", "Current city"],
@@ -13,9 +15,20 @@ const FIELDS = [
   ["school", "College"],
 ] as const;
 
-export function EditProfile({ details, trigger = "button" }: { details: Details; trigger?: "button" | "icon" }) {
+export function EditProfile({ details, friends, trigger = "button" }: { details: Details; friends: Friend[]; trigger?: "button" | "icon" }) {
   const [open, setOpen] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const save = (form: FormData) =>
+    start(async () => {
+      const [status, partner, since] = ["relationship", "partner", "since"].map((k) => String(form.get(k) ?? ""));
+      const named = (details.partner ?? details.pendingPartner)?.id ?? "";
+      const changed = status !== (details.relationship ?? "") || partner !== named || since !== (details.relationshipSince ?? "");
+      await updateDetails(form);
+      const problem = changed ? await saveRelationship(status, partner, since) : null;
+      setError(problem);
+      if (!problem) setOpen(false);
+    });
   return (
     <>
       {trigger === "button" ? (
@@ -32,11 +45,11 @@ export function EditProfile({ details, trigger = "button" }: { details: Details;
         <div className="fixed inset-0 z-50 grid place-items-center bg-overlay p-4" onClick={() => setOpen(false)}>
           <form
             onClick={(e) => e.stopPropagation()}
-            action={(form) => start(async () => {
-              await updateDetails(form);
-              setOpen(false);
-            })}
-            className="animate-pop w-full max-w-[700px] rounded-lg bg-card shadow-menu"
+            onSubmit={(e) => {
+              e.preventDefault();
+              save(new FormData(e.currentTarget));
+            }}
+            className="animate-pop thin-scrollbar max-h-full w-full max-w-[700px] overflow-y-auto rounded-lg bg-card shadow-menu"
           >
             <div className="relative border-b border-divider py-4 text-center">
               <h2 className="text-[20px] font-bold">Edit profile</h2>
@@ -71,8 +84,10 @@ export function EditProfile({ details, trigger = "button" }: { details: Details;
                   ))}
                 </div>
               </div>
+              <RelationshipFields current={details} friends={friends} />
             </div>
             <div className="border-t border-divider p-4">
+              {error && <p className="mb-2 text-[13px] text-red">{error}</p>}
               <button disabled={pending} className="h-9 w-full rounded-md bg-blue text-[15px] font-semibold text-white hover:bg-blue-hover disabled:opacity-60">
                 Save
               </button>

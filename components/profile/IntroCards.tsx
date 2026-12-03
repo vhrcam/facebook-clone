@@ -38,12 +38,12 @@ function Detail({ icon, children }: { icon: React.ReactNode; children: React.Rea
   );
 }
 
-export function PersonalDetails({ profile, own }: { profile: Profile; own: boolean }) {
+export function PersonalDetails({ profile, own, friends }: { profile: Profile; own: boolean; friends: UserCard[] }) {
   return (
     <section className={card}>
       <div className="mb-2 flex items-center justify-between">
         <h2 className="text-[20px] font-bold">Personal details</h2>
-        {own && <EditProfile details={profile} trigger="icon" />}
+        {own && <EditProfile details={profile} friends={friends.map(({ id, name }) => ({ id, name }))} trigger="icon" />}
       </div>
       {profile.bio && <p className="mb-3 border-b border-divider pb-3 text-center text-[15px]">{profile.bio}</p>}
       <ul>

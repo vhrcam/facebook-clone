@@ -12,7 +12,7 @@ async function ProfileAll({ params }: Props) {
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,42fr)_minmax(0,58fr)]">
       <div className="space-y-4 lg:sticky lg:top-[72px] lg:self-start">
-        <PersonalDetails profile={profile} own={own} />
+        <PersonalDetails profile={profile} own={own} friends={friends} />
         <PhotosCard profile={profile} viewerId={viewer.id} />
         <FriendsCard profile={profile} friends={friends} />
       </div>
