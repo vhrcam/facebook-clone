@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Avatar } from "@/components/Avatar";
 import { RequestButtons } from "@/components/friends/RequestButtons";
+import { RelationshipButtons } from "@/components/profile/RelationshipButtons";
 import type { Notification } from "@/lib/notifications";
 import { fbAgo } from "@/lib/time";
 import { readNotification } from "./notification-actions";
@@ -25,6 +26,8 @@ function message(n: Notification) {
     case "timeline_post": return " posted on your profile.";
     case "share": return " shared your post.";
     case "birthday": return "";
+    case "relationship_request": return " added you to their relationship status.";
+    case "relationship_accept": return " confirmed your relationship.";
     default: return ".";
   }
 }
@@ -102,6 +105,11 @@ export function NotificationRow({ n, onOpen }: { n: Notification; onOpen?: () =>
           )}
         </p>
         <p className={`mt-0.5 text-[13px] ${read ? "text-muted" : "font-semibold text-link"}`}>{fbAgo(n.at)}</p>
+        {n.type === "relationship_request" && n.pending && (
+          <div onClick={(e) => e.stopPropagation()} className="max-w-[260px]">
+            <RelationshipButtons fromId={n.actor.id} />
+          </div>
+        )}
         {n.type === "friend_request" && n.pending && (
           <div onClick={(e) => e.stopPropagation()} className="max-w-[260px]">
             <RequestButtons fromId={n.actor.id} />
