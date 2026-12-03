@@ -3,6 +3,7 @@ import "server-only";
 export type LiveEvent =
   | { type: "notification" }
   | { type: "friends" }
+  | { type: "post"; postId: string }
   | { type: "presence"; userId: string; online: boolean }
   | { type: "message"; threadId: string; messageId: string; senderId: string }
   | { type: "typing"; threadId: string; userId: string; typing: boolean }
