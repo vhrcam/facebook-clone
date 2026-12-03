@@ -63,15 +63,15 @@ function StoryContent({ story }: { story: Story }) {
   );
 }
 
-function AuthorRow({ author, label, active, onOpen }: { author: StoryAuthor; label: string; active: boolean; onOpen: () => void }) {
+function AuthorRow({ author, own, active, onOpen }: { author: StoryAuthor; own?: boolean; active: boolean; onOpen: () => void }) {
   const fresh = author.stories.filter((s) => !isSeen(s)).length;
   return (
     <button type="button" onClick={onOpen} className={`flex w-full items-center gap-3 rounded-lg p-2 text-left ${active ? "bg-input" : "hover:bg-hover"}`}>
       <Avatar user={author.user} size={56} className={`m-1 ring-[3px] ring-offset-2 ring-offset-card ${fresh ? "ring-blue" : "ring-line"}`} />
       <span className="min-w-0">
-        <span className="block truncate text-[15px] font-semibold">{label}</span>
+        <span className="block truncate text-[15px] font-semibold">{author.user.name}</span>
         <span className="block text-[13px]" suppressHydrationWarning>
-          {fresh > 0 && <span className="text-link">{fresh} new · </span>}
+          {fresh > 0 && !own && <span className="text-link">{fresh} new · </span>}
           <span className="text-muted">{fbAgo(author.latest)}</span>
         </span>
       </span>
@@ -136,11 +136,11 @@ export function StoryViewer({ me, initial, userId, storyId, actions }: { me: Me;
   useEffect(() => {
     if (!author || !story) return;
     window.history.replaceState(null, "", `/stories/${author.user.id}/${story.id}`);
-    if (!own && !isSeen(story)) {
+    if (!isSeen(story)) {
       markSeen(story.id);
       viewStory(story.id).catch(() => {});
     }
-  }, [author, story, own]);
+  }, [author, story]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -188,7 +188,7 @@ export function StoryViewer({ me, initial, userId, storyId, actions }: { me: Me;
       </div>
       <h2 className="mt-5 px-2 pb-1 text-[17px] font-semibold">Your story</h2>
       {mine ? (
-        <AuthorRow author={mine} label={mine.user.name} active={author === mine} onOpen={() => setPos({ a: authors.indexOf(mine), s: 0 })} />
+        <AuthorRow author={mine} own active={author === mine} onOpen={() => setPos({ a: authors.indexOf(mine), s: 0 })} />
       ) : (
         <Link href="/stories/create" className="flex items-center gap-3 rounded-lg p-2 hover:bg-hover">
           <span className="m-1 grid h-14 w-14 shrink-0 place-items-center rounded-full bg-btn text-blue">
@@ -202,7 +202,7 @@ export function StoryViewer({ me, initial, userId, storyId, actions }: { me: Me;
       )}
       <h2 className="mt-4 px-2 pb-1 text-[17px] font-semibold">All stories</h2>
       {authors.map((a, i) =>
-        a === mine ? null : <AuthorRow key={a.user.id} author={a} label={a.user.name} active={author === a} onOpen={() => setPos({ a: i, s: firstUnseen(a) })} />,
+        a === mine ? null : <AuthorRow key={a.user.id} author={a} active={author === a} onOpen={() => setPos({ a: i, s: firstUnseen(a) })} />,
       )}
     </div>
   );
