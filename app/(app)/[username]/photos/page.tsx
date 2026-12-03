@@ -23,7 +23,8 @@ async function Photos({ params }: Props) {
           {photos.map((p) => (
             <Link
               key={p.id}
-              href={`/${profile.username}/posts/${p.postId}`}
+              href={`/photo/${p.id}`}
+              scroll={false}
               className="relative aspect-square overflow-hidden rounded-lg bg-btn"
             >
               <Image src={p.url} alt="" fill sizes="200px" className="object-cover hover:brightness-95" />

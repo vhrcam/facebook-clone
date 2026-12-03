@@ -74,7 +74,7 @@ export async function PhotosCard({ profile, viewerId }: { profile: Profile; view
       {photos.length ? (
         <div className="grid grid-cols-3 gap-1 overflow-hidden rounded-lg">
           {photos.map((p) => (
-            <Link key={p.id} href={`/${profile.username}/posts/${p.postId}`} className="relative aspect-square bg-btn">
+            <Link key={p.id} href={`/photo/${p.id}`} scroll={false} className="relative aspect-square bg-btn">
               <Image src={p.url} alt="" fill sizes="140px" className="object-cover hover:brightness-95" />
             </Link>
           ))}
