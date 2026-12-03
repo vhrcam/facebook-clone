@@ -7,7 +7,7 @@ import { ComposeIcon, DotsIcon, SearchIcon } from "@/components/icons";
 import { useLive } from "@/components/live/LiveProvider";
 import type { Chat, Person } from "@/lib/messages";
 import { fbAgo } from "@/lib/time";
-import { newChat, preview } from "./format";
+import { preview } from "./format";
 import { ExpandIcon, RequestsIcon } from "./icons";
 
 type Filter = "all" | "unread" | "groups" | "communities";
@@ -80,14 +80,14 @@ export function ChatsPanel({
   activeId,
   menu,
   onOpen,
-  onNew = newChat,
+  onNew,
 }: {
   meId: string;
   initial?: Chat[];
   activeId?: string;
   menu?: boolean;
   onOpen: (userId: string, threadId?: string) => void;
-  onNew?: () => void;
+  onNew: () => void;
 }) {
   const [filter, setFilter] = useState<Filter>("all");
   const [chats, setChats] = useState<Chat[] | null>(initial ?? null);

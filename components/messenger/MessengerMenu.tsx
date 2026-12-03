@@ -1,11 +1,10 @@
 "use client";
 
-import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useCallback, useRef, useState } from "react";
 import { MessengerIcon } from "@/components/icons";
 import { useLive } from "@/components/live/LiveProvider";
 import { Badge } from "@/components/shell/Badge";
-import { openChat } from "@/components/shell/ContactsList";
 import { useDismiss } from "@/components/shell/useDismiss";
 import { ChatsPanel } from "./ChatsPanel";
 
@@ -15,12 +14,8 @@ export function MessengerMenu({ initial, meId, className }: { initial: number; m
   const ref = useRef<HTMLDivElement>(null);
   const close = useCallback(() => setOpen(false), []);
   const pathname = usePathname();
+  const router = useRouter();
   useDismiss(ref, open, close);
-
-  useEffect(() => {
-    window.addEventListener("new-chat", close);
-    return () => window.removeEventListener("new-chat", close);
-  }, [close]);
 
   const refresh = async () => {
     const res = await fetch("/api/messages?count=1").catch(() => null);
@@ -47,9 +42,14 @@ export function MessengerMenu({ initial, meId, className }: { initial: number; m
           <ChatsPanel
             meId={meId}
             menu
-            onOpen={(userId) => {
+            onOpen={(userId, threadId) => {
               close();
-              openChat(userId);
+              const unhandled = window.dispatchEvent(new CustomEvent("open-chat", { detail: { userId }, cancelable: true }));
+              if (unhandled) router.push(`/messages/t/${threadId ?? userId}`);
+            }}
+            onNew={() => {
+              close();
+              if (window.dispatchEvent(new Event("new-chat", { cancelable: true }))) router.push("/messages/new");
             }}
           />
         </div>

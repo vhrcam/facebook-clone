@@ -120,8 +120,14 @@ export function Dock() {
   );
 
   useEffect(() => {
-    const onOpen = (e: Event) => open((e as CustomEvent<{ userId: string }>).detail.userId, true);
-    const onNew = () => setComposing(true);
+    const onOpen = (e: Event) => {
+      e.preventDefault();
+      open((e as CustomEvent<{ userId: string }>).detail.userId, true);
+    };
+    const onNew = (e: Event) => {
+      e.preventDefault();
+      setComposing(true);
+    };
     const onCompose = () => setPosting(true);
     window.addEventListener("open-chat", onOpen);
     window.addEventListener("new-chat", onNew);

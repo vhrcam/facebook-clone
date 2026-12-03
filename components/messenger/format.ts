@@ -26,5 +26,3 @@ export function stamp(ms: number, now = Date.now()) {
   const year = d.getFullYear() === new Date(now).getFullYear() ? {} : { year: "numeric" as const };
   return `${d.toLocaleDateString("en-US", { month: "short", day: "numeric", ...year })}, ${clock(d)}`;
 }
-
-export const newChat = () => window.dispatchEvent(new Event("new-chat"));
