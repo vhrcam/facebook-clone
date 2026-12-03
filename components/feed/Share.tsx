@@ -10,7 +10,7 @@ import { Dialog } from "./Dialog";
 import { LinkIcon } from "./icons";
 import { useMe } from "./me";
 import { AudienceIcon, postHref } from "./PostCard";
-import { bumpPost } from "./store";
+import { refreshPost } from "./store";
 
 const AUDIENCES: { value: Audience; label: string }[] = [
   { value: "public", label: "Public" },
@@ -47,7 +47,7 @@ function ShareDialog({ post, onClose, onDone }: { post: Post; onClose: () => voi
     const created = await sharePost(post.id, text, audience).catch(() => null);
     setBusy(false);
     if (!created) return;
-    bumpPost(original.id, "sharesDelta", 1);
+    refreshPost(original.id);
     window.dispatchEvent(new CustomEvent("fb:post", { detail: created }));
     onDone("Shared to your Feed.");
   };

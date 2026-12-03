@@ -20,7 +20,7 @@ import { ReactorsButton } from "./Reactors";
 import { ShareButton } from "./Share";
 import { reactionIcon, reactionOf, type ReactionSummary, type ReactionType } from "./reactions";
 import { ReactionButton } from "./ReactionPicker";
-import { bumpPost, patchPost, useLivePost } from "./store";
+import { patchPost, refreshPost, useLivePost } from "./store";
 
 export const postHref = (p: { id: string; author: { username: string } }) => `/${p.author.username}/posts/${p.id}`;
 
@@ -271,6 +271,11 @@ export function Counts({ post, onComment }: { post: Post; onComment?: () => void
 
 function Preview({ post }: { post: Post }) {
   const [top, setTop] = useState(post.top);
+  const [given, setGiven] = useState(post.top);
+  if (post.top !== given) {
+    setGiven(post.top);
+    if (!top || !post.top || top.id === post.top.id) setTop(post.top);
+  }
   if (!top && !post.comments) return null;
   return (
     <div className="px-4 pb-2">
@@ -281,11 +286,12 @@ function Preview({ post }: { post: Post }) {
       )}
       {top && (
         <CommentThread
+          key={top.id}
           comment={top}
           postAuthorId={post.author.id}
-          onDeleted={(n) => {
+          onDeleted={() => {
             setTop(null);
-            bumpPost(post.id, "commentsDelta", -n);
+            refreshPost(post.id);
           }}
         />
       )}

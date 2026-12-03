@@ -1,12 +1,14 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { useLive } from "@/components/live/LiveProvider";
 import type { Post } from "@/lib/posts";
 
-export type PostPatch = Partial<Post> & { deleted?: boolean; hidden?: boolean; commentsDelta?: number; sharesDelta?: number };
+export type PostPatch = Partial<Post> & { deleted?: boolean; hidden?: boolean };
 
 const patches = new Map<string, PostPatch>();
 const listeners = new Set<() => void>();
+const refreshing = new Map<string, boolean>();
 
 const subscribe = (fn: () => void) => {
   listeners.add(fn);
@@ -18,12 +20,22 @@ export function patchPost(id: string, patch: PostPatch) {
   listeners.forEach((fn) => fn());
 }
 
-export function bumpPost(id: string, key: "commentsDelta" | "sharesDelta", by: number) {
-  patchPost(id, { [key]: (patches.get(id)?.[key] ?? 0) + by });
+export async function refreshPost(id: string) {
+  if (refreshing.has(id)) return void refreshing.set(id, true);
+  refreshing.set(id, false);
+  const res = await fetch(`/api/posts/${id}`).catch(() => null);
+  const fresh = res?.ok ? await res.json().catch(() => null) : null;
+  const again = refreshing.get(id);
+  refreshing.delete(id);
+  if (fresh) patchPost(id, fresh);
+  else if (res?.status === 404) patchPost(id, { deleted: true });
+  if (again) refreshPost(id);
 }
 
 export function useLivePost(post: Post): Post & { deleted?: boolean; hidden?: boolean } {
   const patch = useSyncExternalStore(subscribe, () => patches.get(post.id), () => undefined);
-  if (!patch) return post;
-  return { ...post, ...patch, comments: post.comments + (patch.commentsDelta ?? 0), shares: post.shares + (patch.sharesDelta ?? 0) };
+  useLive<{ type: string; postId: string }>("post", (e) => {
+    if (e.postId === post.id) refreshPost(post.id);
+  });
+  return patch ? { ...post, ...patch } : post;
 }

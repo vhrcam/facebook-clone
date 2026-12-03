@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRef, useState, type ReactNode } from "react";
 import { Avatar } from "@/components/Avatar";
 import { CaretDown, CloseIcon, DotsIcon } from "@/components/icons";
+import { useLive } from "@/components/live/LiveProvider";
 import type { Comment, CommentSort } from "@/lib/comments";
 import { fbAgo, fbFull } from "@/lib/time";
 import { addComment, deleteComment, editComment, loadComments, loadReplies, reactToComment } from "./actions";
@@ -13,7 +14,7 @@ import { AvatarStickerIcon, CameraOutline, DislikeIcon, DislikeSolid, GifIcon, L
 import { useMe } from "./me";
 import { reactionIcon, reactionOf, type CommentReaction, type ReactionSummary, type ReactionType } from "./reactions";
 import { ReactionButton } from "./ReactionPicker";
-import { bumpPost } from "./store";
+import { refreshPost } from "./store";
 
 export const EMOJI = "😀 😃 😄 😁 😆 😅 😂 🤣 😊 😇 🙂 😉 😍 🥰 😘 😋 😜 🤪 😎 🤩 🥳 😏 😢 😭 😤 😡 🤯 😱 🤔 🙄 😴 🥹 👍 👏 🙌 🙏 💪 ❤️ 🔥 🎉".split(" ");
 
@@ -43,6 +44,8 @@ function grow(el: HTMLTextAreaElement | null) {
 }
 
 const tool = "grid h-8 w-8 place-items-center rounded-full text-muted hover:bg-hover";
+
+type PostEvent = { type: string; postId: string };
 
 export function CommentBox({
   postId,
@@ -84,7 +87,7 @@ export function CommentBox({
     setText("");
     setPhoto(null);
     requestAnimationFrame(() => grow(area.current));
-    bumpPost(postId, "commentsDelta", 1);
+    refreshPost(postId);
     onAdded(c);
   };
 
@@ -350,12 +353,21 @@ function Bubble({
   );
 }
 
-export function CommentThread({ comment, postAuthorId, onDeleted }: { comment: Comment; postAuthorId: string; onDeleted: (removed: number) => void }) {
+export function CommentThread({ comment, postAuthorId, onDeleted }: { comment: Comment; postAuthorId: string; onDeleted: () => void }) {
   const [c, setC] = useState(comment);
+  const [given, setGiven] = useState(comment);
+  if (comment !== given) {
+    setGiven(comment);
+    setC(comment);
+  }
   const [replies, setReplies] = useState<Comment[] | null>(null);
   const [replyTo, setReplyTo] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const hidden = replies ? 0 : c.replies;
+
+  useLive<PostEvent>("post", (e) => {
+    if (e.postId === c.postId && replies) loadReplies(c.id).then(setReplies, () => {});
+  });
 
   const open = async () => {
     if (replies || loading) return;
@@ -373,7 +385,7 @@ export function CommentThread({ comment, postAuthorId, onDeleted }: { comment: C
 
   return (
     <div className="py-1">
-      <Bubble c={c} size={32} postAuthorId={postAuthorId} onReply={() => reply(c.author.name)} onChange={setC} onDeleted={() => onDeleted(1 + c.replies)} />
+      <Bubble c={c} size={32} postAuthorId={postAuthorId} onReply={() => reply(c.author.name)} onChange={setC} onDeleted={onDeleted} />
       {(hidden > 0 || !!replies?.length || replyTo !== null) && (
         <div className="mt-1 ml-10 space-y-1">
           {replies?.map((r) => (
@@ -387,7 +399,7 @@ export function CommentThread({ comment, postAuthorId, onDeleted }: { comment: C
               onDeleted={() => {
                 setReplies((list) => list?.filter((x) => x.id !== r.id) ?? null);
                 setC((p) => ({ ...p, replies: p.replies - 1 }));
-                bumpPost(c.postId, "commentsDelta", -1);
+                refreshPost(c.postId);
               }}
             />
           ))}
@@ -406,7 +418,7 @@ export function CommentThread({ comment, postAuthorId, onDeleted }: { comment: C
               autoFocus
               placeholder={`Reply to ${replyTo}...`}
               onAdded={(n) => {
-                setReplies((list) => [...(list ?? []), n]);
+                setReplies((list) => (list?.some((x) => x.id === n.id) ? list : [...(list ?? []), n]));
                 setC((p) => ({ ...p, replies: p.replies + 1 }));
               }}
             />
@@ -415,6 +427,14 @@ export function CommentThread({ comment, postAuthorId, onDeleted }: { comment: C
       )}
     </div>
   );
+}
+
+function merge(prev: Comment[], fresh: { comments: Comment[]; more: boolean }, partial: boolean, newest: boolean) {
+  const byId = new Map(fresh.comments.map((c) => [c.id, c]));
+  const last = Math.max(0, ...prev.map((c) => c.createdAt));
+  const kept = prev.filter((c) => fresh.more || byId.has(c.id)).map((c) => byId.get(c.id) ?? c);
+  const added = fresh.comments.filter((c) => !prev.some((p) => p.id === c.id) && (!partial || c.createdAt > last));
+  return newest ? [...added, ...kept] : [...kept, ...added];
 }
 
 const SORTS: { value: CommentSort; label: string; hint: string }[] = [
@@ -443,6 +463,15 @@ export function Discussion({
   const [menu, setMenu] = useState(false);
   const [busy, setBusy] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
+  const seq = useRef(0);
+
+  useLive<PostEvent>("post", async (e) => {
+    if (e.postId !== postId) return;
+    const n = ++seq.current;
+    const res = await fetch(`/api/posts/${postId}?sort=${sort}&comments=${list.length + 10}`).catch(() => null);
+    const fresh = res?.ok ? await res.json().catch(() => null) : null;
+    if (fresh && n === seq.current) setList((prev) => merge(prev, fresh, more, sort === "newest"));
+  });
 
   const load = async (next: CommentSort, reset: boolean) => {
     setBusy(true);
@@ -454,7 +483,7 @@ export function Discussion({
   };
 
   const added = (c: Comment) => {
-    setList((prev) => (sort === "newest" ? [c, ...prev] : [...prev, c]));
+    setList((prev) => (prev.some((x) => x.id === c.id) ? prev : sort === "newest" ? [c, ...prev] : [...prev, c]));
     if (pinned && sort !== "newest") requestAnimationFrame(() => scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: "smooth" }));
   };
 
@@ -494,9 +523,9 @@ export function Discussion({
           key={c.id}
           comment={c}
           postAuthorId={postAuthorId}
-          onDeleted={(n) => {
+          onDeleted={() => {
             setList((prev) => prev.filter((x) => x.id !== c.id));
-            bumpPost(postId, "commentsDelta", -n);
+            refreshPost(postId);
           }}
         />
       ))}
