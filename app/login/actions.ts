@@ -5,7 +5,12 @@ import { checkPassword, endSession, findLogin, startSession } from "@/lib/auth";
 
 export type SignInState = { email: string; error?: { field: "email" | "password"; message: string } } | null;
 
-const safeNext = (next: string) => (next.startsWith("/") && !next.startsWith("//") ? next : "/");
+function safeNext(next: string) {
+  if (!URL.canParse(next, "http://local")) return "/";
+  const url = new URL(next, "http://local");
+  const path = url.pathname + url.search + url.hash;
+  return url.origin === "http://local" && !path.startsWith("//") ? path : "/";
+}
 
 export async function signIn(_: SignInState, form: FormData): Promise<SignInState> {
   const email = String(form.get("email") ?? "").trim();
