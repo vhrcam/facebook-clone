@@ -14,7 +14,9 @@ export type NotificationType =
   | "tag"
   | "timeline_post"
   | "share"
-  | "birthday";
+  | "birthday"
+  | "relationship_request"
+  | "relationship_accept";
 
 type Target = { userId: string; actorId: string; type: NotificationType; postId?: string | null; commentId?: string | null };
 
@@ -64,7 +66,10 @@ export async function listNotifications(userId: string, opts: { unread?: boolean
        o.first_name as o_first, o.last_name as o_last, o.username as o_username, o.avatar_id as o_avatar, o.gender as o_gender,
        c.text as comment_text,
        coalesce(cr.type, r.type) as reaction,
-       exists(select 1 from friend_requests fr where fr.from_id = n.actor_id and fr.to_id = n.user_id) as pending
+       case when n.type = 'relationship_request'
+         then exists(select 1 from users x join users me on me.id = n.user_id where x.id = n.actor_id and x.partner_id = me.id
+           and not (me.partner_id is x.id and me.relationship is x.relationship))
+         else exists(select 1 from friend_requests fr where fr.from_id = n.actor_id and fr.to_id = n.user_id) end as pending
      from notifications n
      join users a on a.id = n.actor_id
      left join posts p on p.id = n.post_id
