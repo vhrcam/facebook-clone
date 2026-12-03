@@ -2,6 +2,7 @@ import "server-only";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { cookies } from "next/headers";
 import { run } from "./db";
+import { closeSessions } from "./live";
 import { hashPassword } from "./password";
 
 export { checkPassword, hashPassword } from "./password";
@@ -67,7 +68,10 @@ export async function setThemeCookie(theme: string) {
 export async function endSession() {
   const jar = await cookies();
   const token = jar.get(SESSION_COOKIE)?.value;
-  if (token) await run("delete from sessions where id = ?", [tokenHash(token)]);
+  if (token) {
+    await run("delete from sessions where id = ?", [tokenHash(token)]);
+    closeSessions([tokenHash(token)]);
+  }
   jar.delete(SESSION_COOKIE);
 }
 
@@ -86,5 +90,11 @@ export async function currentSessionId() {
 }
 
 export async function endOtherSessions(userId: string) {
-  await run("delete from sessions where user_id = ? and id != ?", [userId, (await currentSessionId()) ?? ""]);
+  const { rows } = await run("delete from sessions where user_id = ? and id != ? returning id", [userId, (await currentSessionId()) ?? ""]);
+  closeSessions(rows.map((r) => r.id as string));
+}
+
+export async function endSessionById(userId: string, id: string) {
+  const { rowsAffected } = await run("delete from sessions where id = ? and user_id = ?", [id, userId]);
+  if (rowsAffected) closeSessions([id]);
 }

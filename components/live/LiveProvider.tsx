@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { isLeaving } from "@/components/auth/loadPage";
 
 type Event = { type: string; [key: string]: unknown };
 type Handler = (event: Event) => void;
@@ -30,9 +31,15 @@ export function LiveProvider({ children }: { children: ReactNode }) {
     const source = new EventSource("/api/live");
     source.onmessage = (e) => {
       const event = JSON.parse(e.data) as Event;
+      if (event.type === "signed_out") setTimeout(() => !isLeaving() && window.location.reload(), 1000);
       live.handlers.get(event.type)?.forEach((fn) => fn(event));
     };
-    return () => source.close();
+    const onShow = (e: PageTransitionEvent) => e.persisted && window.location.reload();
+    window.addEventListener("pageshow", onShow);
+    return () => {
+      source.close();
+      window.removeEventListener("pageshow", onShow);
+    };
   }, [live]);
 
   return <LiveContext value={live}>{children}</LiveContext>;

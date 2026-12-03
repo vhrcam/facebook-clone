@@ -2,8 +2,7 @@
 
 import { refresh } from "next/cache";
 import { emailError, nameError, updateAccount, usernameError } from "@/lib/account";
-import { checkPassword, endOtherSessions, normalizeEmail, passwordHashOf, setPassword } from "@/lib/auth";
-import { run } from "@/lib/db";
+import { checkPassword, endOtherSessions, endSessionById, normalizeEmail, passwordHashOf, setPassword } from "@/lib/auth";
 import { currentUser } from "@/lib/session";
 
 export type FormState = { error?: string; saved?: number } | null;
@@ -55,7 +54,7 @@ export async function changePassword(_: FormState, form: FormData): Promise<Form
 
 export async function logOutSession(id: string) {
   const user = await currentUser();
-  await run("delete from sessions where id = ? and user_id = ?", [id, user.id]);
+  await endSessionById(user.id, id);
   refresh();
 }
 
