@@ -130,6 +130,14 @@ export async function getPost(id: string, viewerId: string) {
   return (await hydrate(rows, viewerId))[0] ?? null;
 }
 
+export async function photoPost(mediaId: string, viewerId: string) {
+  const { rows } = await run(
+    `select ${COLUMNS} from posts p join post_media pm on pm.post_id = p.id where pm.media_id = ?2 and ${VISIBLE} order by p.created_at limit 1`,
+    [viewerId, mediaId],
+  );
+  return (await hydrate(rows, viewerId))[0] ?? null;
+}
+
 export async function canSee(postId: string, viewerId: string) {
   const { rows } = await run(`select 1 from posts p where p.id = ?2 and ${VISIBLE}`, [viewerId, postId]);
   return rows.length > 0;

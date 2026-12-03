@@ -138,7 +138,7 @@ function BackgroundText({ text, background }: { text: string; background: NonNul
 function ProfilePicture({ post }: { post: PostBody }) {
   const photo = post.photos[0];
   return (
-    <Link href={postHref(post)} scroll={false} className="relative flex justify-center overflow-hidden bg-wash py-8">
+    <Link href={`/photo/${photo.id}`} scroll={false} className="relative flex justify-center overflow-hidden bg-wash py-8">
       <Image src={photo.url} alt="" fill sizes="680px" className="scale-110 object-cover opacity-50 blur-2xl" />
       <span className="relative aspect-square w-3/5 max-w-[360px] overflow-hidden rounded-full border-4 border-card shadow-card">
         <Image src={photo.url} alt={post.author.name} fill sizes="360px" className="object-cover" />
@@ -155,7 +155,7 @@ function Content({ post, plain }: { post: PostBody; plain?: boolean }) {
     <>
       {post.text && !bg && <PostText text={post.text} big={big} className={`px-4 ${post.photos.length ? "pb-3" : "pb-4"}`} />}
       {post.text && bg && <BackgroundText text={post.text} background={bg} />}
-      {post.photos.length > 0 && <PhotoGrid photos={post.photos} href={postHref(post)} />}
+      {post.photos.length > 0 && <PhotoGrid photos={post.photos} link />}
     </>
   );
 }
@@ -168,7 +168,7 @@ function SharedCard({ post }: { post: PostBody }) {
         <ProfilePicture post={post} />
       ) : (
         <>
-          {post.photos.length > 0 && <PhotoGrid photos={post.photos} href={postHref(post)} />}
+          {post.photos.length > 0 && <PhotoGrid photos={post.photos} link />}
           {post.text && bg && <BackgroundText text={post.text} background={bg} />}
         </>
       )}

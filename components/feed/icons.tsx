@@ -143,3 +143,17 @@ export const PhotoAddIcon = (p: P) => (
     <path d="M18 2.5a1 1 0 0 1 1 1V5h1.5a1 1 0 0 1 0 2H19v1.5a1 1 0 0 1-2 0V7h-1.5a1 1 0 0 1 0-2H17V3.5a1 1 0 0 1 1-1zM5.5 5H13v2H5.5a.5.5 0 0 0-.5.5v8.8l3.3-3.6a1.5 1.5 0 0 1 2.2 0l1.8 2 3.3-3.6a1.5 1.5 0 0 1 2.2 0l1.2 1.3V11h2v7.5a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 18.5v-11A2.5 2.5 0 0 1 5.5 5z" />
   </svg>
 );
+
+export const ZoomInIcon = (p: P) => (
+  <svg {...line(p)}>
+    <circle cx="10.5" cy="10.5" r="6.5" />
+    <path d="m20 20-4.6-4.6M10.5 7.8v5.4M7.8 10.5h5.4" />
+  </svg>
+);
+
+export const ZoomOutIcon = (p: P) => (
+  <svg {...line(p)}>
+    <circle cx="10.5" cy="10.5" r="6.5" />
+    <path d="m20 20-4.6-4.6M7.8 10.5h5.4" />
+  </svg>
+);
