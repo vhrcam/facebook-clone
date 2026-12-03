@@ -17,6 +17,7 @@ export type Profile = UserCard & {
   hometown: string | null;
   relationship: string | null;
   partner: UserCard | null;
+  pendingPartner: UserCard | null;
   relationshipSince: string | null;
   birthday: string;
   lastActiveAt: number | null;
@@ -55,7 +56,8 @@ export async function getProfile(username: string): Promise<Profile | null> {
   const { rows } = await run("select * from users where username = ?", [username.toLowerCase()]);
   const r = rows[0];
   if (!r) return null;
-  const partner = r.partner_id ? await getUser(r.partner_id as string) : null;
+  const named = r.partner_id ? await getUser(r.partner_id as string) : null;
+  const agreed = named && (await run("select 1 from users where id = ? and partner_id = ? and relationship is ?", [named.id, r.id, r.relationship])).rows.length > 0;
   return {
     ...toCard(r),
     lastName: r.last_name as string,
@@ -68,7 +70,8 @@ export async function getProfile(username: string): Promise<Profile | null> {
     city: (r.city as string | null) ?? null,
     hometown: (r.hometown as string | null) ?? null,
     relationship: (r.relationship as string | null) ?? null,
-    partner,
+    partner: agreed ? named : null,
+    pendingPartner: agreed ? null : named,
     relationshipSince: (r.relationship_since as string | null) ?? null,
     birthday: r.birthday as string,
     lastActiveAt: r.last_active_at == null ? null : Number(r.last_active_at),

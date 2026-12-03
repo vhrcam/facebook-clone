@@ -3,23 +3,22 @@ import Link from "next/link";
 import { Silhouette } from "@/components/Avatar";
 import { CakeIcon, HeartIcon, HouseIcon, PinIcon, SchoolIcon, WorkIcon } from "@/components/icons";
 import { profilePhotos } from "@/lib/posts";
+import { relationshipLabel } from "@/lib/relationship-labels";
 import { fbDate } from "@/lib/time";
 import type { Profile, UserCard } from "@/lib/users";
 import { EditProfile } from "./EditProfile";
 
 export const card = "rounded-lg bg-card p-4 shadow-card";
 
-const RELATIONSHIP: Record<string, string> = { in_relationship: "In a relationship with", engaged: "Engaged to", married: "Married to", single: "Single" };
-
 export function relationshipLine(profile: Profile) {
   if (!profile.relationship) return null;
-  const text = RELATIONSHIP[profile.relationship] ?? profile.relationship;
+  const [, text, joiner] = relationshipLabel(profile.relationship);
   return (
     <span>
       {text}
       {profile.partner && (
         <>
-          {" "}
+          {` ${joiner} `}
           <Link href={`/${profile.partner.username}`} className="font-semibold hover:underline">
             {profile.partner.name}
           </Link>
