@@ -3,13 +3,19 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useActionState } from "react";
-import { signIn } from "@/app/login/actions";
+import { signIn, type SignInState } from "@/app/login/actions";
 import { BRAND } from "@/lib/brand";
 import { Field } from "./Field";
+import { loadPage } from "./loadPage";
 import { MetaLogo } from "./MetaLogo";
 
+async function submit(state: SignInState, form: FormData) {
+  const result = await signIn(state, form);
+  return result?.next ? loadPage(result.next) : result;
+}
+
 export function LoginForm({ next = "/" }: { next?: string }) {
-  const [state, action, pending] = useActionState(signIn, null);
+  const [state, action, pending] = useActionState(submit, null);
   const error = state?.error;
   return (
     <form action={action} className="w-full max-w-[546px]">

@@ -1,10 +1,9 @@
 "use server";
 
-import { redirect } from "next/navigation";
 import { createUser, findLogin, startSession } from "@/lib/auth";
 
 export type SignUpErrors = Partial<Record<"name" | "birthday" | "gender" | "email" | "password", string>>;
-export type SignUpState = { values: Record<string, string>; errors: SignUpErrors } | null;
+export type SignUpState = { values: Record<string, string>; errors: SignUpErrors; done?: boolean } | null;
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -32,5 +31,5 @@ export async function signUp(_: SignUpState, form: FormData): Promise<SignUpStat
     gender: v.gender,
   });
   await startSession(id);
-  redirect("/");
+  return { values: {}, errors: {}, done: true };
 }

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useRef, useState } from "react";
 import { signOut } from "@/app/login/actions";
+import { leaveAfter } from "@/components/auth/loadPage";
 import { Avatar } from "@/components/Avatar";
 import { AudienceFriendsIcon, ChevronDown, ChevronLeft, ChevronRight, GearIcon, HelpIcon, LockIcon, LogoutIcon, MoonIcon, ReportIcon } from "@/components/icons";
 import { setTheme } from "./actions";
@@ -80,7 +81,7 @@ export function AccountMenu({ user, theme: initialTheme }: Props) {
                 <Row icon={<HelpIcon />} label="Help & support" chevron />
                 <Row icon={<ReportIcon />} label="Report a problem" sub="⌘ B" />
                 <Row icon={<MoonIcon />} label="Display & accessibility" chevron onClick={() => setPanel("display")} />
-                <form action={signOut}>
+                <form action={() => leaveAfter(signOut, "/")}>
                   <button className="flex w-full items-center gap-3 rounded-lg p-2 text-left hover:bg-hover">
                     <span className="grid h-9 w-9 place-items-center rounded-full bg-btn text-text">
                       <LogoutIcon />

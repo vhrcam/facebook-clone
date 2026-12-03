@@ -1,9 +1,8 @@
 "use server";
 
-import { redirect } from "next/navigation";
 import { checkPassword, endSession, findLogin, startSession } from "@/lib/auth";
 
-export type SignInState = { email: string; error?: { field: "email" | "password"; message: string } } | null;
+export type SignInState = { email: string; next?: string; error?: { field: "email" | "password"; message: string } } | null;
 
 function safeNext(next: string) {
   if (!URL.canParse(next, "http://local")) return "/";
@@ -24,10 +23,9 @@ export async function signIn(_: SignInState, form: FormData): Promise<SignInStat
     return { email, error: { field: "password", message: "The password you've entered is incorrect." } };
   }
   await startSession(user.id, user.theme);
-  redirect(safeNext(String(form.get("next") ?? "/")));
+  return { email, next: safeNext(String(form.get("next") ?? "/")) };
 }
 
 export async function signOut() {
   await endSession();
-  redirect("/");
 }

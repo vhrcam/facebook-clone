@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useActionState, type ReactNode, type SelectHTMLAttributes } from "react";
-import { signUp } from "@/app/signup/actions";
+import { signUp, type SignUpState } from "@/app/signup/actions";
 import { ChevronDown, ChevronLeft, HelpIcon } from "@/components/icons";
 import { BRAND } from "@/lib/brand";
+import { loadPage } from "./loadPage";
 import { MetaLogo } from "./MetaLogo";
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -37,8 +38,13 @@ function Label({ children, help }: { children: ReactNode; help?: boolean }) {
 
 const FieldError = ({ text }: { text?: string }) => (text ? <p className="mt-1.5 text-[13px] text-[#e41e3f]">{text}</p> : null);
 
+async function submit(state: SignUpState, form: FormData) {
+  const result = await signUp(state, form);
+  return result?.done ? loadPage("/") : result;
+}
+
 export function SignupForm() {
-  const [state, action, pending] = useActionState(signUp, null);
+  const [state, action, pending] = useActionState(submit, null);
   const v = state?.values ?? {};
   const e = state?.errors ?? {};
   return (
