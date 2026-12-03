@@ -146,7 +146,7 @@ export function StoryViewer({ me, initial, userId, storyId, actions }: { me: Me;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement).closest("input, textarea, [role=dialog]")) return;
+      if ((e.target as HTMLElement).closest("input, textarea") || document.querySelector('[role="dialog"][aria-modal="true"]')) return;
       if (e.key === "ArrowRight") moveRef.current(1);
       else if (e.key === "ArrowLeft") moveRef.current(-1);
       else if (e.key === "Escape") close();
@@ -155,8 +155,13 @@ export function StoryViewer({ me, initial, userId, storyId, actions }: { me: Me;
         setPaused((p) => !p);
       }
     };
+    const pause = () => setPaused(true);
     document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    window.addEventListener("fb:compose", pause);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      window.removeEventListener("fb:compose", pause);
+    };
   }, [close]);
 
   const remove = async () => {
