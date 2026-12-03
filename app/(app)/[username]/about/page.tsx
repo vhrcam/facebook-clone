@@ -1,50 +1,43 @@
 import { Suspense } from "react";
 import { CakeIcon, HeartIcon, HouseIcon, PinIcon, SchoolIcon, WorkIcon } from "@/components/icons";
+import { AboutSections, type AboutItem } from "@/components/profile/AboutSections";
 import { loadProfile } from "@/components/profile/data";
 import { card, relationshipLine } from "@/components/profile/IntroCards";
 import { fbDate } from "@/lib/time";
 
 type Props = { params: Promise<{ username: string }> };
 
-const SECTIONS = ["Overview", "Work and education", "Places lived", "Contact and basic info", "Family and relationships"];
-
-function Item({ icon, title, sub }: { icon: React.ReactNode; title: React.ReactNode; sub?: string }) {
-  return (
-    <li className="flex items-start gap-3 py-2">
-      <span className="mt-0.5 text-muted">{icon}</span>
-      <span className="text-[15px]">
-        {title}
-        {sub && <span className="block text-[13px] text-muted">{sub}</span>}
-      </span>
-    </li>
-  );
-}
+const size = { width: 24, height: 24 };
 
 async function About({ params }: Props) {
   const { profile } = await loadProfile((await params).username);
+  const [job, place] = profile.work?.includes(" at ") ? profile.work.split(" at ") : [undefined, profile.work];
   const gender = profile.gender === "male" ? "Male" : profile.gender === "female" ? "Female" : "Custom";
+  const has = (value: unknown, item: AboutItem) => (value ? [item] : []);
+  const work = [
+    ...has(profile.work, { key: "work", icon: <WorkIcon {...size} />, title: profile.work === "Retired" ? "Retired" : `Works at ${place}`, sub: job }),
+    ...has(profile.school, { key: "school", icon: <SchoolIcon {...size} />, title: `Studied at ${profile.school}` }),
+  ];
+  const places = [
+    ...has(profile.city, { key: "city", icon: <PinIcon {...size} />, title: `Lives in ${profile.city}`, sub: "Current city" }),
+    ...has(profile.hometown, { key: "hometown", icon: <HouseIcon {...size} />, title: `From ${profile.hometown}`, sub: "Hometown" }),
+  ];
+  const basics = [
+    { key: "birthday", icon: <CakeIcon {...size} />, title: fbDate(profile.birthday), sub: "Birthday" },
+    { key: "gender", icon: <span className="block w-6 text-center text-[17px]">⚥</span>, title: gender, sub: "Gender" },
+  ];
+  const family = has(profile.relationship, { key: "relationship", icon: <HeartIcon {...size} />, title: relationshipLine(profile) });
   return (
     <section className={`${card} flex flex-col p-0 md:flex-row`}>
-      <nav className="border-b border-divider p-2 md:w-[300px] md:border-b-0 md:border-r">
-        <h2 className="px-2 py-3 text-[20px] font-bold">About</h2>
-        {SECTIONS.map((s, i) => (
-          <span
-            key={s}
-            className={`block rounded-md px-2 py-2 text-[15px] font-semibold ${i ? "text-muted hover:bg-hover" : "bg-blue-wash text-link"}`}
-          >
-            {s}
-          </span>
-        ))}
-      </nav>
-      <ul className="flex-1 p-6">
-        {profile.work && <Item icon={<WorkIcon width={24} height={24} />} title={profile.work === "Retired" ? "Retired" : `Works at ${profile.work.replace(/^.* at /, "")}`} sub={profile.work.includes(" at ") ? profile.work.split(" at ")[0] : undefined} />}
-        {profile.school && <Item icon={<SchoolIcon width={24} height={24} />} title={`Studied at ${profile.school}`} />}
-        {profile.city && <Item icon={<PinIcon width={24} height={24} />} title={`Lives in ${profile.city}`} />}
-        {profile.hometown && <Item icon={<HouseIcon width={24} height={24} />} title={`From ${profile.hometown}`} />}
-        {profile.relationship && <Item icon={<HeartIcon width={24} height={24} />} title={relationshipLine(profile)} />}
-        <Item icon={<CakeIcon width={24} height={24} />} title={fbDate(profile.birthday)} sub="Birthday" />
-        <Item icon={<span className="block w-6 text-center text-[17px]">⚥</span>} title={gender} sub="Gender" />
-      </ul>
+      <AboutSections
+        sections={[
+          { title: "Overview", items: [...work, ...places, ...family], empty: "No details to show" },
+          { title: "Work and education", items: work, empty: "No workplaces or schools to show" },
+          { title: "Places lived", items: places, empty: "No places to show" },
+          { title: "Contact and basic info", items: basics, empty: "" },
+          { title: "Family and relationships", items: family, empty: "No relationship info to show" },
+        ]}
+      />
     </section>
   );
 }
