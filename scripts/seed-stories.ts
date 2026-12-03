@@ -41,8 +41,8 @@ async function main() {
     (f) => f.id as string,
   );
 
-  const old = (await run("select m.id, m.path from media m join stories s on s.media_id = m.id where s.author_id != ?", [riley])).rows;
-  await run("delete from stories where author_id != ?", [riley]);
+  const old = (await run("select m.id, m.path from media m join stories s on s.media_id = m.id where m.path like 'seed/%'")).rows;
+  await run(`delete from stories where media_id in (select id from media where path like 'seed/%') or text in (${placeholders(TEXT.length)})`, TEXT);
   if (old.length) {
     await run(`delete from media where id in (${placeholders(old.length)})`, old.map((m) => m.id as string));
     await Promise.all(old.map((m) => unlink(path.join(UPLOADS, m.path as string)).catch(() => {})));
