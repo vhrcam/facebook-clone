@@ -14,7 +14,7 @@ import { PhotoAddIcon, SearchSmall, SmileIcon } from "./icons";
 import { useMe } from "./me";
 import { PhotoGrid } from "./PhotoGrid";
 import { AudienceIcon } from "./PostCard";
-import { patchPost } from "./store";
+import { announcePost, patchPost } from "./store";
 
 export type Start = "text" | "photo" | "feeling" | "tags" | "audience";
 type View = "main" | "audience" | "feeling" | "tags";
@@ -101,7 +101,7 @@ export function CreatePost({ start = "text", target, post, onClose }: { start?: 
     setBusy(false);
     if (!saved) return setError("Something went wrong. Please try again.");
     if (post) patchPost(saved.id, saved);
-    else window.dispatchEvent(new CustomEvent("fb:post", { detail: saved }));
+    else announcePost(saved);
     onClose();
   };
 

@@ -9,6 +9,8 @@ export type PostPatch = Partial<Post> & { deleted?: boolean; hidden?: boolean };
 const patches = new Map<string, PostPatch>();
 const listeners = new Set<() => void>();
 const refreshing = new Map<string, boolean>();
+const NONE: Post[] = [];
+let created = NONE;
 
 const subscribe = (fn: () => void) => {
   listeners.add(fn);
@@ -19,6 +21,13 @@ export function patchPost(id: string, patch: PostPatch) {
   patches.set(id, { ...patches.get(id), ...patch });
   listeners.forEach((fn) => fn());
 }
+
+export function announcePost(post: Post) {
+  created = [post, ...created];
+  listeners.forEach((fn) => fn());
+}
+
+export const useNewPosts = () => useSyncExternalStore(subscribe, () => created, () => NONE);
 
 export async function refreshPost(id: string) {
   if (refreshing.has(id)) return void refreshing.set(id, true);

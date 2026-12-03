@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { FeedSource } from "@/lib/feed";
 import type { Post } from "@/lib/posts";
+import { useMe } from "./me";
 import { PostCard } from "./PostCard";
+import { useNewPosts } from "./store";
 
 const query = (source: FeedSource, cursor: string) => {
   const params = new URLSearchParams({ kind: source.kind, cursor });
@@ -39,6 +41,14 @@ export function FeedSkeleton() {
 export function FeedList({ source, initial, next: first, extra }: { source: FeedSource; initial: Post[]; next: string | null; extra?: ReactNode }) {
   const [posts, setPosts] = useState(initial);
   const [next, setNext] = useState(first);
+  const me = useMe();
+  const created = useNewPosts().filter(
+    (p) =>
+      p.author.id === me.id &&
+      !posts.some((q) => q.id === p.id) &&
+      (source.kind === "home" || (source.kind === "profile" && (p.author.id === source.userId || p.target?.id === source.userId))),
+  );
+  const shown = [...created, ...posts];
   const loading = useRef(false);
   const sentinel = useRef<HTMLDivElement>(null);
 
@@ -55,16 +65,6 @@ export function FeedList({ source, initial, next: first, extra }: { source: Feed
   }, [next, source]);
 
   useEffect(() => {
-    const onPost = (e: Event) => {
-      const post = (e as CustomEvent<Post>).detail;
-      const mine = source.kind === "home" || (source.kind === "profile" && (post.author.id === source.userId || post.target?.id === source.userId));
-      if (mine) setPosts((list) => [post, ...list.filter((p) => p.id !== post.id)]);
-    };
-    window.addEventListener("fb:post", onPost);
-    return () => window.removeEventListener("fb:post", onPost);
-  }, [source]);
-
-  useEffect(() => {
     const el = sentinel.current;
     if (!el) return;
     const io = new IntersectionObserver((entries) => entries[0].isIntersecting && load(), { rootMargin: "1500px 0px" });
@@ -72,7 +72,7 @@ export function FeedList({ source, initial, next: first, extra }: { source: Feed
     return () => io.disconnect();
   }, [load]);
 
-  const cards = posts.map((post) => <PostCard key={post.id} post={post} hideable={source.kind === "home"} />);
+  const cards = shown.map((post) => <PostCard key={post.id} post={post} hideable={source.kind === "home"} />);
   if (extra)
     cards.splice(
       3,
@@ -91,7 +91,7 @@ export function FeedList({ source, initial, next: first, extra }: { source: Feed
           <PostSkeleton />
         </div>
       )}
-      {!next && !posts.length && <div className="rounded-lg bg-card p-4 text-center text-[17px] font-bold text-muted shadow-card">No posts available</div>}
+      {!next && !shown.length && <div className="rounded-lg bg-card p-4 text-center text-[17px] font-bold text-muted shadow-card">No posts available</div>}
     </div>
   );
 }

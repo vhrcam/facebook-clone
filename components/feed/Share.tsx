@@ -10,7 +10,7 @@ import { Dialog } from "./Dialog";
 import { LinkIcon } from "./icons";
 import { useMe } from "./me";
 import { AudienceIcon, postHref } from "./PostCard";
-import { refreshPost } from "./store";
+import { announcePost, refreshPost } from "./store";
 
 const AUDIENCES: { value: Audience; label: string }[] = [
   { value: "public", label: "Public" },
@@ -48,7 +48,7 @@ function ShareDialog({ post, onClose, onDone }: { post: Post; onClose: () => voi
     setBusy(false);
     if (!created) return;
     refreshPost(original.id);
-    window.dispatchEvent(new CustomEvent("fb:post", { detail: created }));
+    announcePost(created);
     onDone("Shared to your Feed.");
   };
 
