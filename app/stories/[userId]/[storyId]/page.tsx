@@ -12,6 +12,7 @@ async function Viewer({ params }: Params) {
   const me = await currentUser();
   return (
     <StoryViewer
+      key={me.id}
       me={{ id: me.id, name: me.name, avatar: me.avatar }}
       initial={await storyTray(me.id)}
       userId={userId}

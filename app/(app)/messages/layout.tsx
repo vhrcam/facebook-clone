@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Messenger" };
 
 async function Chats() {
   const me = await currentUser();
-  return <MessengerChats meId={me.id} initial={await listChats(me.id)} />;
+  return <MessengerChats key={me.id} meId={me.id} initial={await listChats(me.id)} />;
 }
 
 export default function MessagesLayout({ children }: { children: ReactNode }) {

@@ -7,7 +7,11 @@ export type Me = { id: string; name: string; firstName: string; username: string
 const MeContext = createContext<Me | null>(null);
 
 export function MeProvider({ me, children }: { me: Me; children: ReactNode }) {
-  return <MeContext value={me}>{children}</MeContext>;
+  return (
+    <MeContext key={me.id} value={me}>
+      {children}
+    </MeContext>
+  );
 }
 
 export function useMe() {

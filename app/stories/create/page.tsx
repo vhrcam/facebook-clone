@@ -6,7 +6,7 @@ import { currentUser } from "@/lib/session";
 
 async function Create() {
   const me = await currentUser();
-  return <CreateStory me={{ id: me.id, name: me.name, avatar: me.avatar }} actions={<TopBarActions />} />;
+  return <CreateStory key={me.id} me={{ id: me.id, name: me.name, avatar: me.avatar }} actions={<TopBarActions />} />;
 }
 
 export default function CreateStoryPage() {
