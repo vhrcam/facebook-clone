@@ -143,6 +143,19 @@ export async function canSee(postId: string, viewerId: string) {
   return rows.length > 0;
 }
 
+export async function postAudience(postId: string) {
+  const { rows } = await run(
+    `select u.id from users u join posts p on p.id = ?
+     where p.author_id = u.id or p.target_id = u.id or p.audience = 'public'
+       or (p.audience = 'friends' and (
+         exists (select 1 from friendships f where (f.user_a = u.id and f.user_b in (p.author_id, p.target_id))
+           or (f.user_b = u.id and f.user_a in (p.author_id, p.target_id)))
+         or exists (select 1 from post_tags t where t.post_id = p.id and t.user_id = u.id)))`,
+    [postId],
+  );
+  return rows.map((r) => r.id as string);
+}
+
 export async function postOwner(postId: string) {
   const { rows } = await run("select author_id, target_id, shared_post_id from posts where id = ?", [postId]);
   const r = rows[0];
