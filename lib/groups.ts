@@ -361,3 +361,13 @@ export async function groupStats(groupId: string) {
   );
   return { today: Number(rows[0].today), month: Number(rows[0].month), newMembers: Number(rows[0].new_members) };
 }
+
+export async function profileGroups(userId: string, viewerId: string) {
+  const { rows } = await run(
+    `select ${COLUMNS}, ${MEMBERSHIP} as membership from group_members pm join groups g on g.id = pm.group_id
+     where pm.user_id = ?2 and (g.privacy = 'public' or exists(select 1 from group_members v where v.group_id = g.id and v.user_id = ?1))
+     order by members desc`,
+    [viewerId, userId],
+  );
+  return rows.map((r) => ({ ...toGroupCard(r), membership: r.membership as Membership }));
+}

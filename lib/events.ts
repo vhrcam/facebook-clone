@@ -212,3 +212,12 @@ export async function searchEvents(q: string, viewerId: string, limit = 30) {
   );
   return rows.map(toEventCard);
 }
+
+export async function profileEvents(userId: string, viewerId: string) {
+  const { rows } = await run(
+    `select ${CARD} from events e join event_responses pr on pr.event_id = e.id and pr.user_id = ?2 and pr.status = 'going'
+     where coalesce(e.ends_at, e.starts_at) > ${NOW} and ${CAN_SEE} order by e.starts_at`,
+    [viewerId, userId],
+  );
+  return rows.map(toEventCard);
+}
