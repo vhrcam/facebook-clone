@@ -37,3 +37,15 @@ export function fbDate(iso: string) {
   const [y, m, d] = iso.split("-").map(Number);
   return new Date(y, m - 1, d).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
 }
+
+export function longAgo(ms: number, now = Date.now()) {
+  const diff = Math.max(0, now - ms);
+  const unit = (n: number, word: string) => (n === 1 ? `${word === "hour" ? "an" : "a"} ${word}` : `${n} ${word}s`);
+  if (diff < MIN) return "a few seconds ago";
+  if (diff < HOUR) return `${unit(Math.floor(diff / MIN), "minute")} ago`;
+  if (diff < DAY) return `${unit(Math.floor(diff / HOUR), "hour")} ago`;
+  if (diff < WEEK) return `${unit(Math.floor(diff / DAY), "day")} ago`;
+  if (diff < 30 * DAY) return `${unit(Math.floor(diff / WEEK), "week")} ago`;
+  if (diff < 365 * DAY) return `${unit(Math.floor(diff / (30 * DAY)), "month")} ago`;
+  return `${unit(Math.floor(diff / (365 * DAY)), "year")} ago`;
+}
