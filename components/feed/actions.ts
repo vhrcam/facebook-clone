@@ -136,6 +136,9 @@ export async function createPost(form: FormData) {
   if (form.get("setDefault") === "1" && !groupId) await posts.setDefaultAudience(me.id, draft.audience);
   for (const userId of draft.tagIds) await notify({ userId, actorId: me.id, type: "tag", postId: id });
   if (targetId && targetId !== me.id) await notify({ userId: targetId, actorId: me.id, type: "timeline_post", postId: id });
+  if (groupId)
+    for (const m of await groupMembers(groupId, me.id))
+      if (m.friend && !draft.tagIds.includes(m.id)) await notify({ userId: m.id, actorId: me.id, type: "group_post", postId: id, groupId });
   return posts.getPost(id, me.id);
 }
 
