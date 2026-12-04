@@ -4,9 +4,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRef, useState, type ReactNode } from "react";
 import { Avatar } from "@/components/Avatar";
+import { GroupThumb } from "@/components/groups/GroupsNav";
+import { GroupsIcon } from "@/components/groups/icons";
 import { NameLink } from "@/components/NameLink";
 import { AudienceFriendsIcon, CloseIcon, GlobeIcon, LockIcon } from "@/components/icons";
-import type { Audience, Post, PostBody } from "@/lib/posts";
+import type { Audience, Post, PostBody, PostGroup } from "@/lib/posts";
 import { hidePost, reactToPost } from "./actions";
 import { CommentThread } from "./Comments";
 import { fbFull, fbTime } from "@/lib/time";
@@ -40,6 +42,57 @@ export function AudienceIcon({ audience, size = 12 }: { audience: Audience; size
     <span title={`Shared with ${label}`} className="inline-flex">
       <Icon width={size} height={size} />
     </span>
+  );
+}
+
+function GroupPrivacyIcon({ group }: { group: PostGroup }) {
+  const Icon = group.privacy === "public" ? GlobeIcon : GroupsIcon;
+  return (
+    <span title={group.privacy === "public" ? "Shared with Public group" : `Shared with Members of ${group.name}`} className="inline-flex">
+      <Icon width={12} height={12} />
+    </span>
+  );
+}
+
+function Byline({ post, inGroup, className = "" }: { post: PostBody; inGroup?: boolean; className?: string }) {
+  const group = inGroup ? null : post.group;
+  return (
+    <>
+      {group ? (
+        <span className="relative shrink-0">
+          <Link href={`/groups/${group.slug}`} className="flex">
+            <GroupThumb cover={group.cover} name={group.name} size={40} />
+          </Link>
+          <Link href={`/${post.author.username}`} className="absolute -right-1.5 -bottom-1.5 flex rounded-full border-2 border-card">
+            <Avatar user={post.author} size={22} />
+          </Link>
+        </span>
+      ) : (
+        <Link href={`/${post.author.username}`} className="shrink-0">
+          <Avatar user={post.author} size={40} />
+        </Link>
+      )}
+      <div className={`min-w-0 ${className}`}>
+        {group ? (
+          <Link href={`/groups/${group.slug}`} className="text-[15px] leading-5 font-semibold hover:underline">
+            {group.name}
+          </Link>
+        ) : (
+          <Headline post={post} />
+        )}
+        <div className="mt-0.5 flex items-center gap-1 text-[13px] leading-4 text-muted">
+          {group && (
+            <>
+              <NameLink user={post.author} className="text-muted!" />
+              <span>·</span>
+            </>
+          )}
+          <Stamp at={post.createdAt} href={postHref(post)} />
+          <span>·</span>
+          {post.group ? <GroupPrivacyIcon group={post.group} /> : <AudienceIcon audience={post.audience} />}
+        </div>
+      </div>
+    </>
   );
 }
 
@@ -173,17 +226,7 @@ function SharedCard({ post }: { post: PostBody }) {
         </>
       )}
       <div className="flex gap-2 px-4 pt-3 pb-3">
-        <Link href={`/${post.author.username}`} className="shrink-0">
-          <Avatar user={post.author} size={40} />
-        </Link>
-        <div className="min-w-0">
-          <Headline post={post} />
-          <div className="mt-0.5 flex items-center gap-1 text-[13px] text-muted">
-            <Stamp at={post.createdAt} href={postHref(post)} />
-            <span>·</span>
-            <AudienceIcon audience={post.audience} />
-          </div>
-        </div>
+        <Byline post={post} />
       </div>
       {post.text && !bg && <PostText text={post.text} className="px-4 pb-3" />}
     </div>
@@ -299,20 +342,10 @@ function Preview({ post }: { post: Post }) {
   );
 }
 
-export function PostHeader({ post, onHide }: { post: Post; onHide?: () => void }) {
+export function PostHeader({ post, onHide, inGroup }: { post: Post; onHide?: () => void; inGroup?: boolean }) {
   return (
     <header className="flex items-start gap-2 px-4 pt-3 pb-3">
-      <Link href={`/${post.author.username}`} className="shrink-0">
-        <Avatar user={post.author} size={40} />
-      </Link>
-      <div className="min-w-0 flex-1 pt-0.5">
-        <Headline post={post} />
-        <div className="mt-0.5 flex items-center gap-1 text-[13px] leading-4 text-muted">
-          <Stamp at={post.createdAt} href={postHref(post)} />
-          <span>·</span>
-          <AudienceIcon audience={post.audience} />
-        </div>
-      </div>
+      <Byline post={post} inGroup={inGroup} className="flex-1 pt-0.5" />
       <div className="-mr-2 -mt-1 flex">
         <PostMenu post={post} onHide={onHide} />
         {onHide && (
@@ -357,7 +390,7 @@ function Hidden({ post }: { post: Post }) {
   );
 }
 
-export function PostCard({ post: initial, hideable }: { post: Post; hideable?: boolean }) {
+export function PostCard({ post: initial, hideable, inGroup }: { post: Post; hideable?: boolean; inGroup?: boolean }) {
   const post = useLivePost(initial);
   if (post.deleted) return null;
   if (post.hidden && hideable) return <Hidden post={post} />;
@@ -367,7 +400,7 @@ export function PostCard({ post: initial, hideable }: { post: Post; hideable?: b
   };
   return (
     <article className="mb-4 rounded-lg bg-card shadow-card">
-      <PostHeader post={post} onHide={hideable ? hide : undefined} />
+      <PostHeader post={post} onHide={hideable ? hide : undefined} inGroup={inGroup} />
       <PostContent post={post} />
       <Counts post={post} />
       <Preview post={post} />

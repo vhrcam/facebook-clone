@@ -75,7 +75,9 @@ export function FeedList({ source, initial, next: first, extra }: { source: Feed
     return () => io.disconnect();
   }, [load]);
 
-  const cards = shown.map((post) => <PostCard key={post.id} post={post} hideable={source.kind === "home" || source.kind === "groups"} />);
+  const cards = shown.map((post) => (
+    <PostCard key={post.id} post={post} hideable={source.kind === "home" || source.kind === "groups"} inGroup={source.kind === "group"} />
+  ));
   if (extra)
     cards.splice(
       3,
