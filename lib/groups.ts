@@ -19,7 +19,7 @@ export type Group = GroupCard & {
 };
 export type JoinedGroup = GroupCard & { role: string; joinedAt: number; visitedAt: number | null; lastPostAt: number | null };
 export type SuggestedGroup = GroupCard & { postsThisWeek: number; friends: UserCard[]; friendCount: number };
-export type Member = UserCard & { role: string; joinedAt: number; friend: boolean };
+export type Member = UserCard & { role: string; joinedAt: number; recent: boolean; friend: boolean; rel: "self" | "friends" | "sent" | "received" | "none" };
 
 const RESERVED = new Set(["feed", "discover", "joins", "create", "notifications", "search"]);
 
@@ -155,12 +155,20 @@ export async function memberPreview(groupId: string, viewerId: string, limit = 1
 
 export async function groupMembers(groupId: string, viewerId: string): Promise<Member[]> {
   const friends = new Set(await friendIds(viewerId));
+  const requests = (await run("select from_id, to_id from friend_requests where from_id = ?1 or to_id = ?1", [viewerId])).rows;
+  const sent = new Set(requests.filter((r) => r.from_id === viewerId).map((r) => r.to_id as string));
+  const received = new Set(requests.filter((r) => r.to_id === viewerId).map((r) => r.from_id as string));
   const { rows } = await run(
-    `select ${CARD_COLUMNS.split(", ").map((c) => `u.${c}`).join(", ")}, m.role, m.joined_at
+    `select ${CARD_COLUMNS.split(", ").map((c) => `u.${c}`).join(", ")}, m.role, m.joined_at,
+       m.joined_at > strftime('%s', 'now') * 1000 - 2592000000 as recent
      from group_members m join users u on u.id = m.user_id where m.group_id = ? order by m.joined_at desc`,
     [groupId],
   );
-  return rows.map((r) => ({ ...toCard(r), role: r.role as string, joinedAt: Number(r.joined_at), friend: friends.has(r.id as string) }));
+  return rows.map((r) => {
+    const id = r.id as string;
+    const rel = id === viewerId ? "self" : friends.has(id) ? "friends" : sent.has(id) ? "sent" : received.has(id) ? "received" : "none";
+    return { ...toCard(r), role: r.role as string, joinedAt: Number(r.joined_at), recent: Boolean(r.recent), friend: friends.has(id), rel };
+  });
 }
 
 export async function joinRequests(groupId: string) {
@@ -341,4 +349,15 @@ export async function inviterOf(groupId: string, userId: string) {
     [groupId, userId],
   );
   return rows[0] ? toCard(rows[0]) : null;
+}
+
+export async function groupStats(groupId: string) {
+  const { rows } = await run(
+    `select
+       (select count(*) from posts where group_id = ?1 and created_at >= strftime('%s', 'now', 'localtime', 'start of day', 'utc') * 1000) as today,
+       (select count(*) from posts where group_id = ?1 and created_at >= strftime('%s', 'now') * 1000 - 2592000000) as month,
+       (select count(*) from group_members where group_id = ?1 and joined_at >= strftime('%s', 'now') * 1000 - 604800000) as new_members`,
+    [groupId],
+  );
+  return { today: Number(rows[0].today), month: Number(rows[0].month), newMembers: Number(rows[0].new_members) };
 }
