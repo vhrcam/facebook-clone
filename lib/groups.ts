@@ -249,9 +249,9 @@ async function addMember(groupId: string, userId: string) {
   await run("delete from group_invites where group_id = ? and user_id = ?", [groupId, userId]);
 }
 
-async function clearRequest(groupId: string, userId: string) {
+async function clearRequest(groupId: string, userId: string, withdrawn = false) {
   const { rowsAffected } = await run("delete from group_requests where group_id = ? and user_id = ?", [groupId, userId]);
-  if (rowsAffected) for (const admin of await adminIds(groupId)) await unnotify({ userId: admin, actorId: userId, type: "group_request", groupId });
+  if (rowsAffected && withdrawn) for (const admin of await adminIds(groupId)) await unnotify({ userId: admin, actorId: userId, type: "group_request", groupId });
 }
 
 export async function joinGroup(userId: string, groupId: string): Promise<Membership> {
@@ -270,7 +270,7 @@ export async function joinGroup(userId: string, groupId: string): Promise<Member
 }
 
 export async function cancelJoinRequest(userId: string, groupId: string) {
-  await clearRequest(groupId, userId);
+  await clearRequest(groupId, userId, true);
 }
 
 export async function leaveGroup(userId: string, groupId: string) {
