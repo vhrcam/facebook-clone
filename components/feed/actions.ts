@@ -51,13 +51,14 @@ export async function addComment(form: FormData) {
   const photo = form.get("photo");
   const file = photo instanceof File && photo.size ? photo : null;
   if ((!text && !file) || !(await canSee(postId, me.id))) return null;
+  const owner = await postOwner(postId);
+  if (owner?.groupId && !(await isMember(owner.groupId, me.id))) return null;
   let parentId = String(form.get("parentId") ?? "") || null;
   const parent = parentId ? await comments.commentInfo(parentId) : null;
   if (parentId && (!parent || parent.postId !== postId)) return null;
   if (parent?.parentId) parentId = parent.parentId;
   const media = file ? await saveUpload(file, me.id) : null;
   const id = await comments.addComment({ postId, parentId, authorId: me.id, text, mediaId: media?.id ?? null });
-  const owner = await postOwner(postId);
   if (parent) await notify({ userId: parent.authorId, actorId: me.id, type: "comment_reply", postId, commentId: id });
   else if (owner) await notify({ userId: owner.authorId, actorId: me.id, type: "post_comment", postId, commentId: id });
   await signal(postId);

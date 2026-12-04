@@ -185,10 +185,15 @@ export async function postAudience(postId: string) {
 }
 
 export async function postOwner(postId: string) {
-  const { rows } = await run("select author_id, target_id, shared_post_id from posts where id = ?", [postId]);
+  const { rows } = await run("select author_id, target_id, group_id, shared_post_id from posts where id = ?", [postId]);
   const r = rows[0];
   return r
-    ? { authorId: r.author_id as string, targetId: (r.target_id as string | null) ?? null, sharedPostId: (r.shared_post_id as string | null) ?? null }
+    ? {
+        authorId: r.author_id as string,
+        targetId: (r.target_id as string | null) ?? null,
+        groupId: (r.group_id as string | null) ?? null,
+        sharedPostId: (r.shared_post_id as string | null) ?? null,
+      }
     : null;
 }
 
