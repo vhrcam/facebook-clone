@@ -14,7 +14,7 @@ export const isAudience = (a: unknown): a is Audience => AUDIENCES.includes(a as
 
 export type Photo = { id: string; url: string; width: number; height: number };
 
-export type PostGroup = { id: string; slug: string; name: string; privacy: "public" | "private"; cover: string | null; member: boolean };
+export type PostGroup = { id: string; slug: string; name: string; privacy: "public" | "private"; cover: string | null; member: boolean; admin: boolean };
 
 export type PostBody = {
   id: string;
@@ -96,7 +96,7 @@ export async function hydrate(rows: Row[], viewerId: string): Promise<Post[]> {
     groupIds.length
       ? run(
           `select g.id, g.slug, g.name, g.privacy, g.cover_id,
-             exists (select 1 from group_members m where m.group_id = g.id and m.user_id = ?) as member
+             (select role from group_members m where m.group_id = g.id and m.user_id = ?) as role
            from groups g where g.id in (${placeholders(groupIds.length)})`,
           [viewerId, ...groupIds],
         )
@@ -105,7 +105,7 @@ export async function hydrate(rows: Row[], viewerId: string): Promise<Post[]> {
   const groupsBy = new Map(
     (groupRows?.rows ?? []).map((g) => [
       g.id as string,
-      { id: g.id as string, slug: g.slug as string, name: g.name as string, privacy: g.privacy as PostGroup["privacy"], cover: mediaUrl(g.cover_id as string | null), member: Boolean(g.member) },
+      { id: g.id as string, slug: g.slug as string, name: g.name as string, privacy: g.privacy as PostGroup["privacy"], cover: mediaUrl(g.cover_id as string | null), member: g.role != null, admin: g.role === "admin" },
     ]),
   );
   const users = await getUsers([
@@ -262,7 +262,11 @@ export async function updatePost(id: string, authorId: string, e: PostEdit) {
 }
 
 export async function deletePost(id: string, userId: string) {
-  const { rowsAffected } = await run("delete from posts where id = ? and (author_id = ? or target_id = ?)", [id, userId, userId]);
+  const { rowsAffected } = await run(
+    `delete from posts where id = ?1 and (author_id = ?2 or target_id = ?2
+       or exists (select 1 from group_members m where m.group_id = posts.group_id and m.user_id = ?2 and m.role = 'admin'))`,
+    [id, userId],
+  );
   return rowsAffected > 0;
 }
 

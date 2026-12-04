@@ -32,7 +32,7 @@ export function PostMenu({ post, onHide }: { post: Post; onHide?: () => void }) 
   const close = useCallback(() => setOpen(false), []);
   useDismiss(ref, open, close);
   const own = post.author.id === me.id;
-  const canDelete = own || post.target?.id === me.id;
+  const canDelete = own || post.target?.id === me.id || !!post.group?.admin;
 
   const run = (fn: () => void) => () => {
     setOpen(false);
