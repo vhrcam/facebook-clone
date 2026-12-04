@@ -285,14 +285,14 @@ async function main() {
       for (const fan of shuffle(crowd.filter((m) => m !== author)).slice(0, int(1, Math.min(14, crowd.length - 1)))) {
         writes.push({
           sql: "insert into reactions (post_id, user_id, type, created_at) values (?, ?, ?, ?)",
-          args: [postId, fan, weighted(REACTIONS), Math.min(now, when + int(5, 600) * 60_000)],
+          args: [postId, fan, weighted(REACTIONS), when + Math.floor(r() * (now - when))],
         });
       }
       const talkers = shuffle(crowd.filter((m) => m !== author)).slice(0, int(0, 4));
       for (const [i, talker] of talkers.entries()) {
         writes.push({
           sql: "insert into comments (id, post_id, author_id, text, created_at) values (?, ?, ?, ?, ?)",
-          args: [randomUUID(), postId, talker, COMMENTS[int(0, COMMENTS.length - 1)], Math.min(now, when + (i + 1) * int(10, 240) * 60_000)],
+          args: [randomUUID(), postId, talker, COMMENTS[int(0, COMMENTS.length - 1)], when + Math.floor(((i + r()) / talkers.length) * (now - when))],
         });
       }
       postCount++;
