@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Avatar } from "@/components/Avatar";
 import { RequestButtons } from "@/components/friends/RequestButtons";
+import { InviteRsvp } from "@/components/events/InviteRsvp";
 import { InviteButtons } from "@/components/groups/InviteButtons";
 import { RequestActions } from "@/components/groups/RequestActions";
 import { RelationshipButtons } from "@/components/profile/RelationshipButtons";
@@ -34,6 +35,11 @@ function message(n: Notification) {
   }
 }
 
+function eventMessage(n: Notification, bold: string) {
+  const name = <b className={bold}>{n.event?.name ?? "an event"}</b>;
+  return n.type === "event_invite" ? <> invited you to {name}.</> : <> is going to your event {name}.</>;
+}
+
 function groupMessage(n: Notification, bold: string) {
   const name = <b className={bold}>{n.group?.name ?? "a group"}</b>;
   switch (n.type) {
@@ -51,6 +57,7 @@ function href(n: Notification) {
   if (n.type === "birthday") return "/events/birthdays";
   if (n.group && n.type === "group_request") return `/groups/${n.group.slug}/requests`;
   if (n.group && (n.type === "group_invite" || n.type === "group_approved")) return `/groups/${n.group.slug}`;
+  if (n.event) return `/events/${n.event.id}`;
   if (n.postId && n.postOwner) return `/${n.postOwner.username}/posts/${n.postId}`;
   return `/${n.actor.username}`;
 }
@@ -65,6 +72,15 @@ function TypeBadge({ n }: { n: Notification }) {
       <span className={`${wrap} bg-[#f3425f]`}>
         <svg viewBox="0 0 20 20" width="15" height="15" fill="#fff" aria-hidden>
           <path d="M7 2.5c1.1 0 2.2.7 3 1.7.8-1 1.9-1.7 3-1.7a2.5 2.5 0 0 1 2.2 3.7H17a1.5 1.5 0 0 1 1.5 1.5v1.6H11V6h-2v3.3H1.5V7.7A1.5 1.5 0 0 1 3 6.2h1.8A2.5 2.5 0 0 1 7 2.5zM2.5 10.8H9V17H4a1.5 1.5 0 0 1-1.5-1.5zm8.5 0h6.5v4.7A1.5 1.5 0 0 1 16 17h-5z" />
+        </svg>
+      </span>
+    );
+  }
+  if (n.event && n.type.startsWith("event_")) {
+    return (
+      <span className={`${wrap} bg-[#e41e3f]`}>
+        <svg viewBox="0 0 20 20" width="15" height="15" fill="#fff" aria-hidden>
+          <path d="M6 1.5a1 1 0 0 1 1 1V3h6v-.5a1 1 0 1 1 2 0V3h1A2.5 2.5 0 0 1 18.5 5.5v10A2.5 2.5 0 0 1 16 18H4a2.5 2.5 0 0 1-2.5-2.5v-10A2.5 2.5 0 0 1 4 3h1v-.5a1 1 0 0 1 1-1zM3.5 8v7.5c0 .3.2.5.5.5h12c.3 0 .5-.2.5-.5V8zm3 2h3v3h-3z" />
         </svg>
       </span>
     );
@@ -124,7 +140,11 @@ export function NotificationRow({ n, onOpen }: { n: Notification; onOpen?: () =>
           ) : (
             <>
               <b className={`font-semibold ${read ? "" : "text-text"}`}>{n.actor.name}</b>
-              {n.type.startsWith("group_") ? groupMessage(n, `font-semibold ${read ? "" : "text-text"}`) : message(n)}
+              {n.type.startsWith("group_")
+                ? groupMessage(n, `font-semibold ${read ? "" : "text-text"}`)
+                : n.type.startsWith("event_")
+                  ? eventMessage(n, `font-semibold ${read ? "" : "text-text"}`)
+                  : message(n)}
             </>
           )}
         </p>
@@ -142,6 +162,11 @@ export function NotificationRow({ n, onOpen }: { n: Notification; onOpen?: () =>
         {n.type === "group_invite" && n.pending && n.group && (
           <div onClick={(e) => e.stopPropagation()} className="max-w-[260px]">
             <InviteButtons groupId={n.group.id} />
+          </div>
+        )}
+        {n.type === "event_invite" && n.pending && n.event && (
+          <div onClick={(e) => e.stopPropagation()} className="max-w-[260px]">
+            <InviteRsvp eventId={n.event.id} />
           </div>
         )}
         {n.type === "group_request" && n.pending && n.group && (
