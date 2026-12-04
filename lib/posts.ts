@@ -14,10 +14,13 @@ export const isAudience = (a: unknown): a is Audience => AUDIENCES.includes(a as
 
 export type Photo = { id: string; url: string; width: number; height: number };
 
+export type PostGroup = { id: string; slug: string; name: string; privacy: "public" | "private"; cover: string | null; member: boolean };
+
 export type PostBody = {
   id: string;
   author: UserCard;
   target: UserCard | null;
+  group: PostGroup | null;
   kind: string;
   text: string | null;
   background: string | null;
@@ -40,7 +43,8 @@ export type Post = PostBody & {
   asOf: number;
 };
 
-export const COLUMNS = "p.id, p.author_id, p.target_id, p.kind, p.text, p.background, p.feeling, p.audience, p.shared_post_id, p.created_at, p.edited_at";
+export const COLUMNS =
+  "p.id, p.author_id, p.target_id, p.group_id, p.kind, p.text, p.background, p.feeling, p.audience, p.shared_post_id, p.created_at, p.edited_at";
 
 export const FRIENDS_OF_VIEWER = "(select user_b from friendships where user_a = ?1 union select user_a from friendships where user_b = ?1)";
 
@@ -76,7 +80,8 @@ export async function hydrate(rows: Row[], viewerId: string): Promise<Post[]> {
   const outer = rows.map((r) => r.id as string);
   const ph = placeholders(ids.length);
   const oph = placeholders(outer.length);
-  const [media, tags, reactions, comments, shares, saved, top] = await Promise.all([
+  const groupIds = [...new Set(all.map((r) => r.group_id as string | null).filter((id): id is string => !!id))];
+  const [media, tags, reactions, comments, shares, saved, top, groupRows] = await Promise.all([
     run(
       `select pm.post_id, m.id, m.width, m.height from post_media pm join media m on m.id = pm.media_id
        where pm.post_id in (${ph}) order by pm.post_id, pm.position`,
@@ -88,7 +93,21 @@ export async function hydrate(rows: Row[], viewerId: string): Promise<Post[]> {
     run(`select shared_post_id, count(*) as n from posts where shared_post_id in (${oph}) group by shared_post_id`, outer),
     run(`select post_id from saved where user_id = ? and post_id in (${oph})`, [viewerId, ...outer]),
     topComments(outer, viewerId),
+    groupIds.length
+      ? run(
+          `select g.id, g.slug, g.name, g.privacy, g.cover_id,
+             exists (select 1 from group_members m where m.group_id = g.id and m.user_id = ?) as member
+           from groups g where g.id in (${placeholders(groupIds.length)})`,
+          [viewerId, ...groupIds],
+        )
+      : null,
   ]);
+  const groupsBy = new Map(
+    (groupRows?.rows ?? []).map((g) => [
+      g.id as string,
+      { id: g.id as string, slug: g.slug as string, name: g.name as string, privacy: g.privacy as PostGroup["privacy"], cover: mediaUrl(g.cover_id as string | null), member: Boolean(g.member) },
+    ]),
+  );
   const users = await getUsers([
     ...all.flatMap((r) => [r.author_id as string, r.target_id as string | null]).filter((id): id is string => !!id),
     ...tags.rows.map((t) => t.user_id as string),
@@ -104,6 +123,7 @@ export async function hydrate(rows: Row[], viewerId: string): Promise<Post[]> {
     id: r.id as string,
     author: users.get(r.author_id as string)!,
     target: r.target_id ? (users.get(r.target_id as string) ?? null) : null,
+    group: r.group_id ? (groupsBy.get(r.group_id as string) ?? null) : null,
     kind: r.kind as string,
     text: (r.text as string | null) || null,
     background: (r.background as string | null) || null,
