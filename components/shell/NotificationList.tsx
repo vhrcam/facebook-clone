@@ -12,7 +12,9 @@ import { RequestActions } from "@/components/groups/RequestActions";
 import { RelationshipButtons } from "@/components/profile/RelationshipButtons";
 import type { Notification } from "@/lib/notifications";
 import { fbAgo } from "@/lib/time";
-import { readNotification } from "./notification-actions";
+import { Dropdown } from "@/components/groups/Dropdown";
+import { DotsIcon } from "@/components/icons";
+import { deleteNotification, readNotification, unreadNotification } from "./notification-actions";
 
 const quote = (text: string | null) => (text ? `: "${text.length > 60 ? `${text.slice(0, 60)}…` : text}"` : ".");
 
@@ -115,6 +117,8 @@ function TypeBadge({ n }: { n: Notification }) {
 export function NotificationRow({ n, onOpen }: { n: Notification; onOpen?: () => void }) {
   const router = useRouter();
   const [read, setRead] = useState(n.read);
+  const [removed, setRemoved] = useState(false);
+  if (removed) return null;
   return (
     <div
       role="link"
@@ -125,8 +129,39 @@ export function NotificationRow({ n, onOpen }: { n: Notification; onOpen?: () =>
         onOpen?.();
         router.push(href(n));
       }}
-      className="flex cursor-pointer items-center gap-3 rounded-lg p-2 hover:bg-hover"
+      className="group/row relative flex cursor-pointer items-center gap-3 rounded-lg p-2 hover:bg-hover"
     >
+      <div onClick={(e) => e.stopPropagation()} className="absolute right-8 top-1/2 z-10 -translate-y-1/2 opacity-0 transition-opacity focus-within:opacity-100 group-hover/row:opacity-100">
+        <Dropdown
+          label="Manage notification"
+          button={<DotsIcon width={18} height={18} />}
+          className="grid h-9 w-9 place-items-center rounded-full bg-card text-muted shadow-card hover:bg-hover"
+          items={[
+            read
+              ? {
+                  label: "Mark as unread",
+                  onSelect: () => {
+                    setRead(false);
+                    unreadNotification(n.id);
+                  },
+                }
+              : {
+                  label: "Mark as read",
+                  onSelect: () => {
+                    setRead(true);
+                    readNotification(n.id);
+                  },
+                },
+            {
+              label: "Remove this notification",
+              onSelect: () => {
+                setRemoved(true);
+                deleteNotification(n.id);
+              },
+            },
+          ]}
+        />
+      </div>
       <span className="relative shrink-0">
         <Avatar user={n.actor} size={56} />
         <TypeBadge n={n} />

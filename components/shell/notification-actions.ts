@@ -1,6 +1,6 @@
 "use server";
 
-import { ensureBirthdayNotifications, listNotifications, markAllRead, markRead, markSeen, unseenCount } from "@/lib/notifications";
+import { ensureBirthdayNotifications, listNotifications, markAllRead, markRead, markSeen, markUnread, removeNotification, unseenCount } from "@/lib/notifications";
 import { currentUser } from "@/lib/session";
 
 export async function loadNotifications(unread = false) {
@@ -24,4 +24,14 @@ export async function readNotification(id: string) {
 export async function readAllNotifications() {
   const user = await currentUser();
   await markAllRead(user.id);
+}
+
+export async function unreadNotification(id: string) {
+  const user = await currentUser();
+  await markUnread(user.id, id);
+}
+
+export async function deleteNotification(id: string) {
+  const user = await currentUser();
+  await removeNotification(user.id, id);
 }

@@ -158,3 +158,11 @@ export async function ensureBirthdayNotifications(userId: string) {
     [userId],
   );
 }
+
+export async function markUnread(userId: string, id: string) {
+  await run("update notifications set read_at = null where id = ? and user_id = ?", [id, userId]);
+}
+
+export async function removeNotification(userId: string, id: string) {
+  await run("delete from notifications where id = ? and user_id = ?", [id, userId]);
+}
