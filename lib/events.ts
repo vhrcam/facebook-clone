@@ -25,7 +25,7 @@ export type EventCard = {
   hostId: string;
 };
 
-export type FullEvent = EventCard & { description: string | null; host: UserCard; invitedBy: UserCard | null; createdAt: number };
+export type FullEvent = EventCard & { description: string | null; host: UserCard; invitedBy: UserCard | null; createdAt: number; past: boolean };
 
 const NOW = "strftime('%s', 'now') * 1000";
 
@@ -58,7 +58,8 @@ const toEventCard = (r: Row): EventCard => ({
 
 export async function getEvent(id: string, viewerId: string): Promise<FullEvent | null> {
   const { rows } = await run(
-    `select ${CARD}, e.description, e.created_at, ${CARD_COLUMNS.split(", ").map((c) => `u.${c} as h_${c}`).join(", ")}
+    `select ${CARD}, e.description, e.created_at, coalesce(e.ends_at, e.starts_at) <= ${NOW} as past,
+       ${CARD_COLUMNS.split(", ").map((c) => `u.${c} as h_${c}`).join(", ")}
      from events e join users u on u.id = e.host_id where e.id = ?2 and ${CAN_SEE}`,
     [viewerId, id],
   );
@@ -74,6 +75,7 @@ export async function getEvent(id: string, viewerId: string): Promise<FullEvent 
     ...toEventCard(r),
     description: (r.description as string | null) ?? null,
     createdAt: Number(r.created_at),
+    past: Boolean(r.past),
     host,
     invitedBy: inviter.rows[0] ? toCard(inviter.rows[0]) : null,
   };
