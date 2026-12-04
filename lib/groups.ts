@@ -323,3 +323,22 @@ export async function invitableFriends(userId: string, groupId: string) {
   );
   return rows.map((r) => ({ ...toCard(r), invited: Boolean(r.invited) }));
 }
+
+export async function groupName(slug: string) {
+  const { rows } = await run("select name from groups where slug = ?", [slug]);
+  return (rows[0]?.name as string | undefined) ?? null;
+}
+
+export async function requestCount(groupId: string) {
+  const { rows } = await run("select count(*) as n from group_requests where group_id = ?", [groupId]);
+  return Number(rows[0].n);
+}
+
+export async function inviterOf(groupId: string, userId: string) {
+  const { rows } = await run(
+    `select ${CARD_COLUMNS.split(", ").map((c) => `u.${c}`).join(", ")} from group_invites i join users u on u.id = i.inviter_id
+     where i.group_id = ? and i.user_id = ? order by i.created_at desc limit 1`,
+    [groupId, userId],
+  );
+  return rows[0] ? toCard(rows[0]) : null;
+}
