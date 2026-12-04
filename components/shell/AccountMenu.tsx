@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { signOut } from "@/app/login/actions";
 import { leaveAfter } from "@/components/auth/loadPage";
 import { Avatar } from "@/components/Avatar";
 import { AudienceFriendsIcon, ChevronDown, ChevronLeft, ChevronRight, GearIcon, HelpIcon, LockIcon, LogoutIcon, MoonIcon, ReportIcon } from "@/components/icons";
 import { setTheme } from "./actions";
+import { ReportDialog } from "./ReportDialog";
 import { useDismiss } from "./useDismiss";
 
 type Props = { user: { name: string; username: string; avatar: string | null }; theme: string };
@@ -33,7 +34,8 @@ function Row({ icon, label, sub, chevron, onClick }: { icon: React.ReactNode; la
 
 export function AccountMenu({ user, theme: initialTheme }: Props) {
   const [open, setOpen] = useState(false);
-  const [panel, setPanel] = useState<"main" | "display" | "settings">("main");
+  const [panel, setPanel] = useState<"main" | "display" | "settings" | "help">("main");
+  const [reporting, setReporting] = useState(false);
   const [theme, setLocalTheme] = useState(initialTheme);
   const ref = useRef<HTMLDivElement>(null);
   const close = useCallback(() => {
@@ -41,6 +43,20 @@ export function AccountMenu({ user, theme: initialTheme }: Props) {
     setPanel("main");
   }, []);
   useDismiss(ref, open, close);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "b" && !(e.target as HTMLElement | null)?.closest("input, textarea, [contenteditable=true]")) {
+        e.preventDefault();
+        setReporting(true);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+  const report = () => {
+    close();
+    setReporting(true);
+  };
 
   const choose = (t: "light" | "dark" | "auto") => {
     setLocalTheme(t);
@@ -78,8 +94,8 @@ export function AccountMenu({ user, theme: initialTheme }: Props) {
               </div>
               <div className="mt-3">
                 <Row icon={<GearIcon />} label="Settings & privacy" chevron onClick={() => setPanel("settings")} />
-                <Row icon={<HelpIcon />} label="Help & support" chevron />
-                <Row icon={<ReportIcon />} label="Report a problem" sub="⌘ B" />
+                <Row icon={<HelpIcon />} label="Help & support" chevron onClick={() => setPanel("help")} />
+                <Row icon={<ReportIcon />} label="Report a problem" sub="⌘ B" onClick={report} />
                 <Row icon={<MoonIcon />} label="Display & accessibility" chevron onClick={() => setPanel("display")} />
                 <form action={() => leaveAfter(signOut, "/")}>
                   <button className="flex w-full items-center gap-3 rounded-lg p-2 text-left hover:bg-hover">
@@ -113,6 +129,27 @@ export function AccountMenu({ user, theme: initialTheme }: Props) {
                   <span className="text-[15px] font-medium">{label}</span>
                 </Link>
               ))}
+            </div>
+          ) : panel === "help" ? (
+            <div>
+              <div className="mb-2 flex items-center gap-2">
+                <button onClick={() => setPanel("main")} aria-label="Back" className="grid h-9 w-9 place-items-center rounded-full hover:bg-hover">
+                  <ChevronLeft width={22} height={22} />
+                </button>
+                <h3 className="text-[24px] font-bold">Help & support</h3>
+              </div>
+              {(
+                [
+                  ["/help", "Help Center", <HelpIcon key="h" />],
+                  ["/support", "Support Inbox", <ReportIcon key="s" />],
+                ] as const
+              ).map(([href, label, icon]) => (
+                <Link key={href} href={href} onClick={close} className="flex items-center gap-3 rounded-lg p-2 hover:bg-hover">
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-btn text-text">{icon}</span>
+                  <span className="text-[15px] font-medium">{label}</span>
+                </Link>
+              ))}
+              <Row icon={<ReportIcon />} label="Report a problem" onClick={report} />
             </div>
           ) : (
             <div>
@@ -154,6 +191,7 @@ export function AccountMenu({ user, theme: initialTheme }: Props) {
           )}
         </div>
       )}
+      {reporting && <ReportDialog onClose={() => setReporting(false)} />}
     </div>
   );
 }
