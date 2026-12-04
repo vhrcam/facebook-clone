@@ -1,9 +1,12 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { Avatar } from "@/components/Avatar";
 import { LikeSolid } from "@/components/feed/icons";
+import { formatPrice } from "@/components/marketplace/categories";
+import type { ListingCard } from "@/lib/marketplace";
 import type { Person, Seen, Thread } from "@/lib/messages";
 import { ChatAvatar } from "./ChatAvatar";
 import { chatTitle, eventText, isEvent, stamp } from "./format";
@@ -46,6 +49,28 @@ function Body({ m, mine, first, last, compact, onImage }: { m: Msg; mine: boolea
     >
       {m.text}
     </div>
+  );
+}
+
+function Listing({ listing, compact }: { listing: ListingCard; compact?: boolean }) {
+  return (
+    <Link
+      href={`/marketplace/item/${listing.id}`}
+      className={`mb-1 block overflow-hidden rounded-[18px] border border-line bg-card hover:bg-hover ${compact ? "w-[200px]" : "w-[240px]"}`}
+    >
+      {listing.photo && (
+        <span className="relative block aspect-square w-full bg-wash">
+          <Image src={listing.photo} alt={listing.title} fill sizes="240px" className="object-cover" />
+        </span>
+      )}
+      <span className="block px-3 py-2">
+        <span className="block truncate text-[15px] font-semibold">{listing.title}</span>
+        <span className="block truncate text-[13px] text-muted">
+          {listing.status === "sold" ? "Sold" : formatPrice(listing.price)}
+          {listing.location ? ` · ${listing.location}` : ""}
+        </span>
+      </span>
+    </Link>
   );
 }
 
@@ -196,6 +221,7 @@ export function MessageList({
               {!mine && (last ? <Avatar user={group ? (m.sender ?? other) : other} size={28} /> : <span className="w-7 shrink-0" />)}
               <div className={`flex min-w-0 flex-col ${compact ? "max-w-[75%]" : "max-w-[min(65%,560px)]"} ${mine ? "items-end" : "items-start"}`}>
                 {m.story && <StoryReply message={m} mine={mine} />}
+                {m.listing && <Listing listing={m.listing} compact={compact} />}
                 <Body m={m} mine={mine} first={first} last={last} compact={compact} onImage={toBottom} />
               </div>
             </div>
