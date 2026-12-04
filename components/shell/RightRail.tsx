@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { SponsoredRail } from "@/components/feed/SponsoredRail";
+import { Suspense } from "react";
 import { connection } from "next/server";
 import { Avatar } from "@/components/Avatar";
 import { Mutual } from "@/components/friends/Mutual";
@@ -36,6 +38,9 @@ export async function RightRail() {
   const request = requests[0];
   return (
     <div className="thin-scrollbar h-full overflow-y-auto px-2 pb-4 pt-4">
+      <Suspense>
+        <SponsoredRail />
+      </Suspense>
       {request && (
         <>
           <Heading action={<Link href="/friends/requests" className="rounded-md px-2 py-1 text-[15px] text-link hover:bg-hover">See all</Link>}>
