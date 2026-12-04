@@ -1,13 +1,16 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
-import { Avatar } from "@/components/Avatar";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useMe } from "@/components/feed/me";
 import { CloseIcon, ComposeIcon } from "@/components/icons";
 import { useLive } from "@/components/live/LiveProvider";
 import type { Person } from "@/lib/messages";
+import { startChat } from "./actions";
+import { ChatComposer } from "./ChatComposer";
 import { ChatWindow } from "./ChatWindow";
+import { PeopleResults, ToField, usePeople } from "./PickPeople";
+import { draftForm, type Draft } from "./useConversation";
 
 type Entry = { id: string; min: boolean };
 
@@ -49,19 +52,22 @@ const onResize = (fn: () => void) => {
   return () => window.removeEventListener("resize", fn);
 };
 
-function NewMessage({ right, onClose, onPick }: { right: number; onClose: () => void; onPick: (id: string) => void }) {
+function NewMessage({ right, onClose, onStarted }: { right: number; onClose: () => void; onStarted: (id: string) => void }) {
   const [q, setQ] = useState("");
-  const [people, setPeople] = useState<Person[]>([]);
+  const [picked, setPicked] = useState<Person[]>([]);
+  const people = usePeople(q);
+  const busy = useRef(false);
 
-  useEffect(() => {
-    if (!q.trim()) return;
-    const timer = setTimeout(() => {
-      fetch(`/api/messages?people=${encodeURIComponent(q.trim())}`)
-        .then((r) => (r.ok ? r.json() : null))
-        .then((list) => list && setPeople(list), () => {});
-    }, 150);
-    return () => clearTimeout(timer);
-  }, [q]);
+  const send = async (d: Draft) => {
+    if (!picked.length || busy.current) return;
+    busy.current = true;
+    const started = await startChat(
+      picked.map((p) => p.id),
+      draftForm(d),
+    ).catch(() => null);
+    busy.current = false;
+    if (started) onStarted(started.group ? started.threadId : picked[0].id);
+  };
 
   return (
     <div role="dialog" aria-label="New message" className="fixed bottom-0 z-30 flex h-[455px] w-[328px] flex-col overflow-hidden rounded-t-lg bg-card shadow-menu" style={{ right }}>
@@ -71,27 +77,23 @@ function NewMessage({ right, onClose, onPick }: { right: number; onClose: () => 
           <CloseIcon width={18} height={18} />
         </button>
       </div>
-      <label className="flex shrink-0 items-center gap-2 border-b border-line px-4 py-3 text-[15px]">
-        To:
-        <input
-          autoFocus
-          value={q}
-          aria-label="To"
-          onChange={(e) => {
-            setQ(e.target.value);
-            if (!e.target.value.trim()) setPeople([]);
-          }}
-          className="min-w-0 flex-1 bg-transparent outline-none"
-        />
-      </label>
+      <ToField
+        picked={picked}
+        q={q}
+        onQ={setQ}
+        onRemove={(id) => setPicked((list) => list.filter((p) => p.id !== id))}
+      />
       <div className="thin-scrollbar min-h-0 flex-1 overflow-y-auto p-2">
-        {people.map((p) => (
-          <button key={p.id} type="button" onClick={() => onPick(p.id)} className="flex w-full items-center gap-3 rounded-lg p-2 text-left hover:bg-hover">
-            <Avatar user={p} size={36} online={p.online} />
-            <span className="truncate text-[15px] font-medium">{p.name}</span>
-          </button>
-        ))}
+        <PeopleResults
+          people={people}
+          picked={picked}
+          onPick={(p) => {
+            setPicked((list) => [...list, p]);
+            setQ("");
+          }}
+        />
       </div>
+      {picked.length > 0 && <ChatComposer onSend={send} onTyping={() => {}} compact />}
     </div>
   );
 }
@@ -173,7 +175,7 @@ export function Dock() {
         <NewMessage
           right={EDGE}
           onClose={() => setComposing(false)}
-          onPick={(id) => {
+          onStarted={(id) => {
             setComposing(false);
             open(id, true);
           }}

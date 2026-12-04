@@ -40,6 +40,14 @@ const measure = (file: File) =>
     img.src = url;
   });
 
+export function draftForm(d: Draft) {
+  const form = new FormData();
+  if (d.file) form.set("photo", d.file);
+  else if (d.like) form.set("like", "1");
+  else form.set("text", d.text ?? "");
+  return form;
+}
+
 function upsert(list: Msg[], m: Message) {
   if (list.some((x) => x.id === m.id)) return list;
   const i = list.findIndex((x) => x.status === "sending" && x.senderId === m.senderId && x.kind === m.kind && (x.kind === "photo" || x.text === m.text));
@@ -136,11 +144,8 @@ export function useConversation(chatId: string, meId: string, initial: Conversat
     const photo = d.file ? { id, ...(await measure(d.file)) } : null;
     const kind = d.file ? "photo" : d.like ? "like" : "text";
     setMessages((list) => [...list, { id, threadId: threadId ?? "", senderId: meId, kind, text: d.text ?? null, photo, story: null, sender: null, target: null, listing: null, createdAt: Date.now(), status: "sending" }]);
-    const form = new FormData();
+    const form = draftForm(d);
     form.set("to", threadId ?? chatId);
-    if (d.file) form.set("photo", d.file);
-    else if (d.like) form.set("like", "1");
-    else form.set("text", d.text ?? "");
     const real = await sendMessage(form).catch(() => null);
     if (!real) return setMessages((list) => list.map((x) => (x.id === id ? { ...x, status: "failed" } : x)));
     setConvo((c) => c && (c.threadId ? c : { ...c, threadId: real.threadId }));
