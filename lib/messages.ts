@@ -4,6 +4,7 @@ import type { InValue, Row } from "@libsql/client";
 import { batch, run } from "./db";
 import { areFriends } from "./friends";
 import { isOnline, publish } from "./live";
+import { getListingCard, type ListingCard } from "./marketplace";
 import { mediaUrl } from "./media";
 import type { Photo } from "./posts";
 import { CARD_COLUMNS, toCard, type UserCard } from "./users";
@@ -22,6 +23,7 @@ export type Message = {
   story: StoryRef | null;
   sender: UserCard | null;
   target: UserCard | null;
+  listing: ListingCard | null;
   createdAt: number;
 };
 
@@ -36,7 +38,7 @@ export type Chat = Thread & { threadId: string; last: Message; unread: boolean }
 export type Conversation = Thread & { friends: boolean; messages: Message[]; more: boolean; readAt: number };
 
 const PAGE = 30;
-const MESSAGE = `m.id as mid, m.thread_id, m.sender_id, m.kind, m.text, m.media_id, m.created_at, md.width, md.height,
+const MESSAGE = `m.id as mid, m.thread_id, m.sender_id, m.kind, m.text, m.media_id, m.listing_id, m.created_at, md.width, md.height,
   st.id as story_id, st.author_id as story_author, st.media_id as story_media, st.text as story_text, st.background as story_background,
   st.expires_at > strftime('%s', 'now') * 1000 as story_active,
   su.first_name as s_first, su.last_name as s_last, su.username as s_username, su.avatar_id as s_avatar, su.gender as s_gender,
@@ -77,8 +79,15 @@ const toMessage = (r: Row): Message => ({
     : null,
   sender: cardOf(r, "s", r.sender_id),
   target: cardOf(r, "t", r.target_id),
+  listing: null,
   createdAt: Number(r.created_at),
 });
+
+async function withListings(rows: Row[]) {
+  const ids = [...new Set(rows.map((r) => r.listing_id as string | null).filter((id): id is string => !!id))];
+  const cards = new Map((await Promise.all(ids.map(getListingCard))).filter((c): c is ListingCard => !!c).map((c) => [c.id, c]));
+  return rows.map((r) => ({ ...toMessage(r), listing: cards.get(r.listing_id as string) ?? null }));
+}
 
 const toPerson = (r: Row): Person => ({
   ...toCard(r),
@@ -151,7 +160,7 @@ async function readAt(threadId: string, userId: string) {
 
 async function getMessage(id: string) {
   const { rows } = await run(`select ${MESSAGE} from ${FROM} where m.id = ?`, [id]);
-  return rows[0] ? toMessage(rows[0]) : null;
+  return rows[0] ? (await withListings(rows))[0] : null;
 }
 
 export async function listChats(viewerId: string, opts: { unread?: boolean; groups?: boolean; q?: string; limit?: number } = {}): Promise<Chat[]> {
@@ -221,7 +230,7 @@ export async function olderMessages(threadId: string, before: string | null) {
   }
   args.push(PAGE + 1);
   const { rows } = await run(`select ${MESSAGE} from ${FROM} where ${where} order by m.created_at desc, m.id desc limit ?${args.length}`, args);
-  return { messages: rows.slice(0, PAGE).map(toMessage).reverse(), more: rows.length > PAGE };
+  return { messages: (await withListings(rows.slice(0, PAGE))).reverse(), more: rows.length > PAGE };
 }
 
 export async function conversation(viewerId: string, id: string): Promise<Conversation | null> {
@@ -263,17 +272,26 @@ export async function messageFor(viewerId: string, messageId: string) {
   return members.includes(viewerId) && (otherId || group) ? { message, otherId: otherId ?? null, group } : null;
 }
 
-export async function sendMessage(m: { senderId: string; to: string; kind: MessageKind; text?: string | null; mediaId?: string | null; storyId?: string | null }) {
+export async function sendMessage(m: {
+  senderId: string;
+  to: string;
+  kind: MessageKind;
+  text?: string | null;
+  mediaId?: string | null;
+  storyId?: string | null;
+  listingId?: string | null;
+}) {
   const members = await memberIds(m.to);
   if (members.length && !members.includes(m.senderId)) return null;
   if (!members.length && (m.to === m.senderId || !(await person(m.to)))) return null;
   const threadId = members.length ? m.to : ((await threadWith(m.senderId, m.to)) ?? (await createThread(m.senderId, m.to)));
   const id = randomUUID();
   const at = await nextAt(threadId);
+  const listingId = m.listingId && (await getListingCard(m.listingId)) ? m.listingId : null;
   await batch([
     {
-      sql: "insert into messages (id, thread_id, sender_id, kind, text, media_id, story_id, created_at) values (?, ?, ?, ?, ?, ?, ?, ?)",
-      args: [id, threadId, m.senderId, m.kind, m.text ?? null, m.mediaId ?? null, m.storyId ?? null, at],
+      sql: "insert into messages (id, thread_id, sender_id, kind, text, media_id, story_id, listing_id, created_at) values (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      args: [id, threadId, m.senderId, m.kind, m.text ?? null, m.mediaId ?? null, m.storyId ?? null, listingId, at],
     },
     { sql: "update threads set last_message_at = ? where id = ?", args: [at, threadId] },
     { sql: "update thread_members set last_read_at = ? where thread_id = ? and user_id = ?", args: [at, threadId, m.senderId] },
