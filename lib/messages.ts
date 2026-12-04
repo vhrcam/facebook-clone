@@ -281,6 +281,75 @@ export async function sendMessage(m: { senderId: string; to: string; kind: Messa
   return getMessage(id);
 }
 
+async function addEvent(threadId: string, senderId: string, kind: MessageKind, extra: { text?: string | null; targetId?: string } = {}) {
+  const id = randomUUID();
+  const at = await nextAt(threadId);
+  await batch([
+    {
+      sql: "insert into messages (id, thread_id, sender_id, kind, text, target_id, created_at) values (?, ?, ?, ?, ?, ?, ?)",
+      args: [id, threadId, senderId, kind, extra.text ?? null, extra.targetId ?? null, at],
+    },
+    { sql: "update threads set last_message_at = ? where id = ?", args: [at, threadId] },
+    { sql: "update thread_members set last_read_at = ? where thread_id = ? and user_id = ?", args: [at, threadId, senderId] },
+  ]);
+  return id;
+}
+
+async function announce(threadId: string, messageId: string, senderId: string, also: string[] = []) {
+  publish([...new Set([...(await memberIds(threadId)), ...also])], { type: "message", threadId, messageId, senderId });
+}
+
+async function inGroup(threadId: string, userId: string) {
+  return !!(await threadInfo(threadId))?.group && (await memberIds(threadId)).includes(userId);
+}
+
+export async function createGroupChat(creatorId: string, ids: string[]) {
+  const others = [...new Set(ids)].filter((id) => id !== creatorId);
+  if (others.length < 2) return null;
+  const { rows } = await run(`select count(*) as n from users where id in (${others.map(() => "?").join(", ")})`, others);
+  if (Number(rows[0].n) !== others.length) return null;
+  const id = randomUUID();
+  const at = Date.now();
+  const everyone = [creatorId, ...others];
+  await batch([
+    { sql: "insert into threads (id, created_at, last_message_at, is_group) values (?, ?, ?, 1)", args: [id, at, at] },
+    {
+      sql: `insert into thread_members (thread_id, user_id, last_read_at) values ${everyone.map(() => "(?, ?, ?)").join(", ")}`,
+      args: everyone.flatMap((u) => [id, u, u === creatorId ? at : 0]),
+    },
+  ]);
+  await announce(id, await addEvent(id, creatorId, "created"), creatorId);
+  return id;
+}
+
+export async function renameGroupChat(threadId: string, userId: string, name: string) {
+  if (!(await inGroup(threadId, userId))) return false;
+  const clean = name.trim().slice(0, 100) || null;
+  await run("update threads set name = ? where id = ?", [clean, threadId]);
+  await announce(threadId, await addEvent(threadId, userId, "named", { text: clean }), userId);
+  return true;
+}
+
+export async function addToGroupChat(threadId: string, userId: string, ids: string[]) {
+  if (!(await inGroup(threadId, userId))) return 0;
+  let added = 0;
+  for (const id of new Set(ids)) {
+    const { rowsAffected } = await run("insert or ignore into thread_members (thread_id, user_id, last_read_at) select ?, id, 0 from users where id = ?", [threadId, id]);
+    if (!rowsAffected) continue;
+    await announce(threadId, await addEvent(threadId, userId, "added", { targetId: id }), userId);
+    added++;
+  }
+  return added;
+}
+
+export async function leaveGroupChat(threadId: string, userId: string) {
+  if (!(await inGroup(threadId, userId))) return false;
+  const event = await addEvent(threadId, userId, "left");
+  await run("delete from thread_members where thread_id = ? and user_id = ?", [threadId, userId]);
+  await announce(threadId, event, userId, [userId]);
+  return true;
+}
+
 export async function markRead(threadId: string, userId: string) {
   const at = Date.now();
   const { rowsAffected } = await run(
