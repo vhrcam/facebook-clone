@@ -22,11 +22,10 @@ export type SuggestedGroup = GroupCard & { postsThisWeek: number; friends: UserC
 export type Member = UserCard & { role: string; joinedAt: number; friend: boolean };
 
 const RESERVED = new Set(["feed", "discover", "joins", "create", "notifications", "search"]);
-const WEEK = 7 * 86_400_000;
 
 const COLUMNS = `g.id, g.slug, g.name, g.privacy, g.cover_id, g.description, g.created_at,
   (select count(*) from group_members m where m.group_id = g.id) as members`;
-const weekPosts = (param: string) => `(select count(*) from posts p where p.group_id = g.id and p.created_at > ${param}) as week_posts`;
+const WEEK_POSTS = `(select count(*) from posts p where p.group_id = g.id and p.created_at > strftime('%s', 'now') * 1000 - 604800000) as week_posts`;
 const FRIENDS_OF = "(select user_b from friendships where user_a = ?1 union select user_a from friendships where user_b = ?1)";
 
 const toGroupCard = (r: Row): GroupCard => ({
@@ -45,11 +44,7 @@ export const MEMBERSHIP = `coalesce(
   'none')`;
 
 export async function getGroup(slug: string, viewerId: string): Promise<Group | null> {
-  const { rows } = await run(`select ${COLUMNS}, ${MEMBERSHIP} as membership, ${weekPosts("?2")} from groups g where g.slug = ?3`, [
-    viewerId,
-    Date.now() - WEEK,
-    slug,
-  ]);
+  const { rows } = await run(`select ${COLUMNS}, ${MEMBERSHIP} as membership, ${WEEK_POSTS} from groups g where g.slug = ?2`, [viewerId, slug]);
   const r = rows[0];
   if (!r) return null;
   const membership = r.membership as Membership;
@@ -120,12 +115,12 @@ async function friendMembers(viewerId: string, groupIds: string[], sample = 3) {
 
 export async function suggestedGroups(viewerId: string, limit = 24): Promise<SuggestedGroup[]> {
   const { rows } = await run(
-    `select ${COLUMNS}, ${weekPosts("?2")},
+    `select ${COLUMNS}, ${WEEK_POSTS},
        (select count(*) from group_members m where m.group_id = g.id and m.user_id in ${FRIENDS_OF}) as friend_count
      from groups g
      where not exists (select 1 from group_members m where m.group_id = g.id and m.user_id = ?1)
-     order by friend_count desc, members desc, g.created_at desc limit ?3`,
-    [viewerId, Date.now() - WEEK, limit],
+     order by friend_count desc, members desc, g.created_at desc limit ?2`,
+    [viewerId, limit],
   );
   const friends = await friendMembers(viewerId, rows.map((r) => r.id as string));
   return rows.map((r) => ({
