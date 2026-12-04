@@ -156,6 +156,24 @@ const TABLES = [
     user_id text not null references users(id) on delete cascade,
     listing_id text not null references listings(id) on delete cascade,
     saved_at integer not null, primary key (user_id, listing_id))`,
+
+  `create table if not exists events (
+    id text primary key, host_id text not null references users(id) on delete cascade,
+    name text not null, description text, location text, online integer not null default 0,
+    starts_at integer not null, ends_at integer, privacy text not null default 'public',
+    cover_id text references media(id) on delete set null, created_at integer not null)`,
+  `create index if not exists events_starts on events (starts_at)`,
+  `create index if not exists events_host on events (host_id, starts_at)`,
+  `create table if not exists event_responses (
+    event_id text not null references events(id) on delete cascade,
+    user_id text not null references users(id) on delete cascade,
+    status text not null, responded_at integer not null, primary key (event_id, user_id))`,
+  `create index if not exists event_responses_user on event_responses (user_id)`,
+  `create table if not exists event_invites (
+    event_id text not null references events(id) on delete cascade,
+    user_id text not null references users(id) on delete cascade,
+    inviter_id text not null references users(id) on delete cascade,
+    created_at integer not null, primary key (event_id, user_id))`,
 ];
 
 const COLUMNS: [table: string, column: string, definition: string][] = [
@@ -167,6 +185,7 @@ const COLUMNS: [table: string, column: string, definition: string][] = [
   ["threads", "photo_id", "text references media(id) on delete set null"],
   ["messages", "target_id", "text references users(id) on delete set null"],
   ["messages", "listing_id", "text references listings(id) on delete set null"],
+  ["notifications", "event_id", "text references events(id) on delete cascade"],
 ];
 
 const LATE_INDEXES = [`create index if not exists posts_group on posts (group_id, created_at)`];
