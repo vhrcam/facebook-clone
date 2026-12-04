@@ -2,6 +2,7 @@
 
 import { setAdHidden } from "@/lib/ads";
 import * as comments from "@/lib/comments";
+import { feedPage } from "@/lib/feed";
 import { friendIds, friendsOf } from "@/lib/friends";
 import { groupById, groupMembers, isMember } from "@/lib/groups";
 import { publish } from "@/lib/live";
@@ -204,4 +205,26 @@ export async function hideAd(adId: string, hidden: boolean) {
   const me = await currentUser();
   await setAdHidden(me.id, adId, hidden);
   return true;
+}
+
+export async function profileYears(userId: string) {
+  const me = await currentUser();
+  return posts.postYears(userId, me.id);
+}
+
+export async function manageablePosts() {
+  const me = await currentUser();
+  return (await feedPage({ kind: "profile", userId: me.id }, me.id, null, 60)).posts;
+}
+
+export async function hideFromProfile(postIds: string[]) {
+  const me = await currentUser();
+  await posts.hideFromProfile(me.id, postIds.slice(0, 100));
+  return true;
+}
+
+export async function deletePosts(postIds: string[]) {
+  let deleted = 0;
+  for (const id of postIds.slice(0, 100)) if (await deletePost(id)) deleted++;
+  return deleted;
 }

@@ -157,3 +157,11 @@ export const ZoomOutIcon = (p: P) => (
     <path d="m20 20-4.6-4.6M7.8 10.5h5.4" />
   </svg>
 );
+
+export const SlidersIcon = (p: P) => (
+  <svg {...line(p)}>
+    <path d="M4 7h9M17 7h3M4 17h3M11 17h9" />
+    <circle cx="15" cy="7" r="2" />
+    <circle cx="9" cy="17" r="2" />
+  </svg>
+);
