@@ -43,8 +43,9 @@ export async function refreshPost(id: string) {
 
 export function useLivePost(post: Post): Post & { deleted?: boolean; hidden?: boolean } {
   const patch = useSyncExternalStore(subscribe, () => patches.get(post.id), () => undefined);
+  const current = patch ? { ...post, ...patch } : post;
   useLive<{ type: string; postId: string }>("post", (e) => {
-    if (e.postId === post.id) refreshPost(post.id);
+    if (e.postId === post.id || e.postId === current.shared?.id) refreshPost(post.id);
   });
-  return patch ? { ...post, ...patch } : post;
+  return current;
 }
