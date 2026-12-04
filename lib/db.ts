@@ -185,6 +185,10 @@ const TABLES = [
     user_id text not null references users(id) on delete cascade,
     ad_id text not null references ads(id) on delete cascade,
     hidden_at integer not null, primary key (user_id, ad_id))`,
+  `create table if not exists profile_hidden (
+    user_id text not null references users(id) on delete cascade,
+    post_id text not null references posts(id) on delete cascade,
+    hidden_at integer not null, primary key (user_id, post_id))`,
 ];
 
 const COLUMNS: [table: string, column: string, definition: string][] = [
