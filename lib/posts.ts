@@ -195,6 +195,7 @@ export async function postOwner(postId: string) {
 export type NewPost = {
   authorId: string;
   targetId?: string | null;
+  groupId?: string | null;
   kind?: string;
   text?: string | null;
   background?: string | null;
@@ -216,12 +217,13 @@ export async function createPost(p: NewPost) {
   const id = randomUUID();
   await batch([
     {
-      sql: `insert into posts (id, author_id, target_id, kind, text, background, feeling, audience, shared_post_id, created_at)
-            values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      sql: `insert into posts (id, author_id, target_id, group_id, kind, text, background, feeling, audience, shared_post_id, created_at)
+            values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       args: [
         id,
         p.authorId,
         p.targetId ?? null,
+        p.groupId ?? null,
         p.kind ?? (p.sharedPostId ? "share" : "status"),
         p.text || null,
         p.background || null,
