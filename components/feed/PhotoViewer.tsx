@@ -94,17 +94,21 @@ export function PhotoViewer({ post: initial, start, comments, more, actions }: {
           className={`relative h-full w-full ${zoom > 1 ? "cursor-grab touch-none active:cursor-grabbing" : ""}`}
           onPointerMove={(e) => zoom > 1 && e.buttons === 1 && setPan((p) => ({ x: p.x + e.movementX, y: p.y + e.movementY }))}
         >
-          <Image
-            key={photo.id}
-            src={photo.url}
-            alt={post.text ?? `Photo by ${post.author.name}`}
-            fill
-            priority
-            draggable={false}
-            sizes="(max-width: 768px) 100vw, 75vw"
-            className="object-contain"
-            style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }}
-          />
+          {photo.video ? (
+            <video key={photo.id} src={photo.url} poster={photo.video.poster ?? undefined} controls autoPlay playsInline className="h-full w-full object-contain" />
+          ) : (
+            <Image
+              key={photo.id}
+              src={photo.url}
+              alt={post.text ?? `Photo by ${post.author.name}`}
+              fill
+              priority
+              draggable={false}
+              sizes="(max-width: 768px) 100vw, 75vw"
+              className="object-contain"
+              style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }}
+            />
+          )}
         </div>
         {photos.length > 1 && (
           <>
