@@ -189,6 +189,15 @@ const TABLES = [
     user_id text not null references users(id) on delete cascade,
     post_id text not null references posts(id) on delete cascade,
     hidden_at integer not null, primary key (user_id, post_id))`,
+
+  `create table if not exists friend_lists (
+    id text primary key, owner_id text not null references users(id) on delete cascade,
+    name text not null, kind text not null default 'custom', created_at integer not null)`,
+  `create index if not exists friend_lists_owner on friend_lists (owner_id)`,
+  `create table if not exists friend_list_members (
+    list_id text not null references friend_lists(id) on delete cascade,
+    user_id text not null references users(id) on delete cascade,
+    added_at integer not null, primary key (list_id, user_id))`,
 ];
 
 const COLUMNS: [table: string, column: string, definition: string][] = [
