@@ -33,7 +33,7 @@ const ADS = [
     headline: "The planner that starts when you do",
     domain: "fieldnoteplanners.example",
     cta: "Learn more",
-    photo: 20,
+    photo: 0,
     counts: [415, 32, 12],
   },
   {
