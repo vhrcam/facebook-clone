@@ -8,7 +8,7 @@ import { FLogo } from "@/components/Logo";
 import { Unavailable } from "@/components/shell/Unavailable";
 import type { Comment } from "@/lib/comments";
 import type { Post } from "@/lib/posts";
-import { Discussion } from "./Comments";
+import { CommentGate, Discussion } from "./Comments";
 import { useMe } from "./me";
 import { Counts, PostContent, PostHeader } from "./PostCard";
 import { useLivePost } from "./store";
@@ -81,11 +81,13 @@ export function PostDetail({ post: initial, comments, more, modal }: { post: Pos
   if (post.deleted && !modal && !own) return <Unavailable />;
   const focusBox = () => root.current?.querySelector<HTMLTextAreaElement>('textarea[aria-label="Write a comment..."]')?.focus();
   const body = (
-    <Discussion postId={post.id} postAuthorId={post.author.id} initial={comments} more={more} pinned={modal}>
-      <PostHeader post={post} />
-      <PostContent post={post} />
-      <Counts post={post} onComment={focusBox} />
-    </Discussion>
+    <CommentGate post={post}>
+      <Discussion postId={post.id} postAuthorId={post.author.id} initial={comments} more={more} pinned={modal}>
+        <PostHeader post={post} />
+        <PostContent post={post} />
+        <Counts post={post} onComment={focusBox} />
+      </Discussion>
+    </CommentGate>
   );
   if (modal)
     return (

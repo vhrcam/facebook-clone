@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useRef, useState, type ReactNode } from "react";
+import { createContext, use, useRef, useState, type ReactNode } from "react";
 import { Avatar } from "@/components/Avatar";
 import { CaretDown, CloseIcon, DotsIcon } from "@/components/icons";
 import { useLive } from "@/components/live/LiveProvider";
@@ -17,6 +17,12 @@ import { ReactionButton } from "./ReactionPicker";
 import { refreshPost } from "./store";
 
 export const EMOJI = "😀 😃 😄 😁 😆 😅 😂 🤣 😊 😇 🙂 😉 😍 🥰 😘 😋 😜 🤪 😎 🤩 🥳 😏 😢 😭 😤 😡 🤯 😱 🤔 🙄 😴 🥹 👍 👏 🙌 🙏 💪 ❤️ 🔥 🎉".split(" ");
+
+const Commenting = createContext(true);
+
+export function CommentGate({ post, children }: { post: { group: { member: boolean } | null }; children: ReactNode }) {
+  return <Commenting value={!post.group || post.group.member}>{children}</Commenting>;
+}
 
 export function EmojiPicker({ onPick, className }: { onPick: (emoji: string) => void; className?: string }) {
   return (
@@ -205,6 +211,7 @@ function Bubble({
   onDeleted: () => void;
 }) {
   const me = useMe();
+  const canComment = use(Commenting);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(c.text ?? "");
   const [menu, setMenu] = useState(false);
@@ -341,9 +348,11 @@ function Bubble({
           >
             {mine === "dislike" ? <DislikeSolid width={16} height={16} className="text-text" /> : <DislikeIcon width={16} height={16} />}
           </button>
-          <button type="button" onClick={onReply} className="h-7 rounded-full px-2 font-semibold hover:bg-hover">
-            Reply
-          </button>
+          {canComment && (
+            <button type="button" onClick={onReply} className="h-7 rounded-full px-2 font-semibold hover:bg-hover">
+              Reply
+            </button>
+          )}
         </div>
       </div>
       {confirm && (
@@ -453,6 +462,7 @@ export function Discussion({
   pinned?: boolean;
   children: ReactNode;
 }) {
+  const canComment = use(Commenting);
   const [list, setList] = useState(initial);
   const [more, setMore] = useState(firstMore);
   const [sort, setSort] = useState<CommentSort>("relevant");
@@ -532,7 +542,7 @@ export function Discussion({
       )}
     </div>
   );
-  const box = <CommentBox postId={postId} onAdded={added} />;
+  const box = canComment && <CommentBox postId={postId} onAdded={added} />;
 
   if (pinned)
     return (
@@ -541,14 +551,14 @@ export function Discussion({
           {children}
           {comments}
         </div>
-        <div className="shrink-0 px-4 py-3 shadow-[0_-1px_0_var(--line)]">{box}</div>
+        {box && <div className="shrink-0 px-4 py-3 shadow-[0_-1px_0_var(--line)]">{box}</div>}
       </>
     );
   return (
     <>
       {children}
       {comments}
-      <div className="px-4 pb-3">{box}</div>
+      {box && <div className="px-4 pb-3">{box}</div>}
     </>
   );
 }

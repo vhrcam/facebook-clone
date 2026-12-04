@@ -10,7 +10,7 @@ import { NameLink } from "@/components/NameLink";
 import { AudienceFriendsIcon, CloseIcon, GlobeIcon, LockIcon } from "@/components/icons";
 import type { Audience, Post, PostBody, PostGroup } from "@/lib/posts";
 import { hidePost, reactToPost } from "./actions";
-import { CommentThread } from "./Comments";
+import { CommentGate, CommentThread } from "./Comments";
 import { fbFull, fbTime } from "@/lib/time";
 import type { UserCard } from "@/lib/users";
 import { backgroundOf } from "./backgrounds";
@@ -403,7 +403,9 @@ export function PostCard({ post: initial, hideable, inGroup }: { post: Post; hid
       <PostHeader post={post} onHide={hideable ? hide : undefined} inGroup={inGroup} />
       <PostContent post={post} />
       <Counts post={post} />
-      <Preview post={post} />
+      <CommentGate post={post}>
+        <Preview post={post} />
+      </CommentGate>
     </article>
   );
 }

@@ -9,7 +9,7 @@ import { FLogo } from "@/components/Logo";
 import { ExpandIcon } from "@/components/messenger/icons";
 import type { Comment } from "@/lib/comments";
 import type { Post } from "@/lib/posts";
-import { Discussion } from "./Comments";
+import { CommentGate, Discussion } from "./Comments";
 import { ZoomInIcon, ZoomOutIcon } from "./icons";
 import { Counts, PostHeader, PostText } from "./PostCard";
 import { useLivePost } from "./store";
@@ -121,11 +121,13 @@ export function PhotoViewer({ post: initial, start, comments, more, actions }: {
         <aside className="flex h-full w-[360px] shrink-0 flex-col bg-card max-md:h-1/2 max-md:w-full">
           <div className="flex h-14 shrink-0 items-center justify-end border-b border-line px-4">{actions}</div>
           <div ref={root} className="contents">
-            <Discussion postId={post.id} postAuthorId={post.author.id} initial={comments} more={more} pinned>
-              <PostHeader post={post} />
-              {post.text && <PostText text={post.text} className="px-4 pb-3" />}
-              <Counts post={post} onComment={() => root.current?.querySelector<HTMLTextAreaElement>('textarea[aria-label="Write a comment..."]')?.focus()} />
-            </Discussion>
+            <CommentGate post={post}>
+              <Discussion postId={post.id} postAuthorId={post.author.id} initial={comments} more={more} pinned>
+                <PostHeader post={post} />
+                {post.text && <PostText text={post.text} className="px-4 pb-3" />}
+                <Counts post={post} onComment={() => root.current?.querySelector<HTMLTextAreaElement>('textarea[aria-label="Write a comment..."]')?.focus()} />
+              </Discussion>
+            </CommentGate>
           </div>
         </aside>
       )}
