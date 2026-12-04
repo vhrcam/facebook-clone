@@ -4,6 +4,7 @@ import type { Row } from "@libsql/client";
 import { CATEGORIES, CONDITIONS } from "@/components/marketplace/categories";
 import { run } from "./db";
 import { mediaUrl } from "./media";
+import { shortPlace } from "./places";
 import { CARD_COLUMNS, toCard, type UserCard } from "./users";
 
 export type ListingCard = { id: string; title: string; price: number; location: string | null; photo: string | null; status: string; sellerId: string; createdAt: number };
@@ -154,4 +155,10 @@ export async function saveListing(userId: string, listingId: string, saved: bool
 export async function listingTitle(id: string) {
   const { rows } = await run("select title from listings where id = ?", [id]);
   return (rows[0]?.title as string | undefined) ?? null;
+}
+
+export async function cityOf(userId: string) {
+  const { rows } = await run("select city from users where id = ?", [userId]);
+  const city = rows[0]?.city as string | null | undefined;
+  return city ? shortPlace(city) : null;
 }
