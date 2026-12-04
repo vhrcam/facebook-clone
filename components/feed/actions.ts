@@ -1,5 +1,6 @@
 "use server";
 
+import { setAdHidden } from "@/lib/ads";
 import * as comments from "@/lib/comments";
 import { friendIds, friendsOf } from "@/lib/friends";
 import { groupById, groupMembers, isMember } from "@/lib/groups";
@@ -197,4 +198,10 @@ export async function loadReactors(postId: string) {
   const me = await currentUser();
   if (!(await canSee(postId, me.id))) return [];
   return reactors(postId);
+}
+
+export async function hideAd(adId: string, hidden: boolean) {
+  const me = await currentUser();
+  await setAdHidden(me.id, adId, hidden);
+  return true;
 }
