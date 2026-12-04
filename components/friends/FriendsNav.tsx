@@ -27,9 +27,9 @@ function Nav({ path }: { path: string }) {
     <nav className="p-2">
       <div className="flex items-center justify-between px-2 pb-2 pt-3">
         <h1 className="text-[24px] font-bold">Friends</h1>
-        <button aria-label="Settings" className="grid h-9 w-9 place-items-center rounded-full bg-btn hover:bg-press">
+        <Link href="/settings" aria-label="Settings" className="grid h-9 w-9 place-items-center rounded-full bg-btn hover:bg-press">
           <GearIcon width={20} height={20} />
-        </button>
+        </Link>
       </div>
       {ITEMS.map(({ href, label, icon, arrow }) => {
         const active = path === href;
