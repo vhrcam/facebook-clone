@@ -174,6 +174,17 @@ const TABLES = [
     user_id text not null references users(id) on delete cascade,
     inviter_id text not null references users(id) on delete cascade,
     created_at integer not null, primary key (event_id, user_id))`,
+
+  `create table if not exists ads (
+    id text primary key, advertiser text not null, color text not null, text text not null,
+    headline text not null, domain text not null, cta text not null,
+    media_id text references media(id) on delete set null,
+    likes integer not null default 0, comments integer not null default 0, shares integer not null default 0,
+    created_at integer not null)`,
+  `create table if not exists hidden_ads (
+    user_id text not null references users(id) on delete cascade,
+    ad_id text not null references ads(id) on delete cascade,
+    hidden_at integer not null, primary key (user_id, ad_id))`,
 ];
 
 const COLUMNS: [table: string, column: string, definition: string][] = [
