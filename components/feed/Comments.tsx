@@ -138,7 +138,7 @@ export function CommentBox({
           />
           <div className={`relative flex items-center ${open ? "justify-between px-1.5 pb-1" : "pr-1.5"}`}>
             <div className="flex items-center">
-              <button type="button" className={`${tool} ${open ? "" : "@max-[300px]:hidden"}`} title="Comment with an avatar sticker">
+              <button type="button" className={`${tool} ${open ? "" : "@max-[420px]:hidden"}`} title="Comment with an avatar sticker">
                 <AvatarStickerIcon width={16} height={16} />
               </button>
               <button type="button" className={tool} title="Insert an emoji" onMouseDown={(e) => e.preventDefault()} onClick={() => setEmoji(!emoji)}>
@@ -147,10 +147,10 @@ export function CommentBox({
               <button type="button" className={tool} title="Attach a photo" onClick={() => file.current?.click()}>
                 <CameraOutline width={16} height={16} />
               </button>
-              <button type="button" className={tool} title="Comment with a GIF">
+              <button type="button" className={`${tool} ${open ? "" : "@max-[420px]:hidden"}`} title="Comment with a GIF">
                 <GifIcon width={16} height={16} />
               </button>
-              <button type="button" className={`${tool} ${open ? "" : "@max-[300px]:hidden"}`} title="Comment with a sticker">
+              <button type="button" className={`${tool} ${open ? "" : "@max-[420px]:hidden"}`} title="Comment with a sticker">
                 <StickerIcon width={16} height={16} />
               </button>
               {emoji && <EmojiPicker onPick={insert} className="bottom-full left-0 mb-1" />}
