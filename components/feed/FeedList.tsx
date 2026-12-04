@@ -22,6 +22,7 @@ const query = (source: FeedSource, cursor: string) => {
     if (source.media) params.set("media", source.media);
   }
   if (source.kind === "group") params.set("group", source.groupId);
+  if (source.kind === "feeds") params.set("filter", source.filter);
   return `/api/feed?${params}`;
 };
 
@@ -37,6 +38,7 @@ const fits = (source: FeedSource, p: Post) => {
     );
   if (source.kind === "group") return p.group?.id === source.groupId;
   if (source.kind === "videos") return p.photos.some((x) => x.video);
+  if (source.kind === "feeds") return source.filter === "all" || (source.filter === "friends" ? !p.group : source.filter === "groups" && !!p.group);
   return source.kind === "groups" && !!p.group;
 };
 
@@ -106,7 +108,7 @@ export function FeedList({
   }, [load]);
 
   const cards = shown.flatMap((post, i) => {
-    const card = <PostCard key={post.id} post={post} hideable={source.kind === "home" || source.kind === "groups"} inGroup={source.kind === "group"} />;
+    const card = <PostCard key={post.id} post={post} hideable={source.kind === "home" || source.kind === "groups" || source.kind === "feeds"} inGroup={source.kind === "group"} />;
     const ad = ads.length && i % 6 === 3 ? ads[Math.floor(i / 6) % ads.length] : null;
     return ad ? [card, <AdCard key={`ad-${i}`} ad={ad} />] : [card];
   });

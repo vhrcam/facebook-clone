@@ -11,7 +11,13 @@ export type FeedSource =
   | { kind: "search"; q: string; media?: "photo" | "video" }
   | { kind: "group"; groupId: string }
   | { kind: "groups" }
-  | { kind: "videos" };
+  | { kind: "videos" }
+  | { kind: "feeds"; filter: "all" | "favorites" | "friends" | "groups" };
+
+const MY_GROUPS = "p.group_id in (select group_id from group_members where user_id = ?1)";
+const MINE_AND_FRIENDS = `(p.group_id is null and (p.author_id = ?1 or p.target_id = ?1 or p.author_id in ${FRIENDS_OF_VIEWER}))`;
+const NOT_HIDDEN = "p.id not in (select post_id from hidden_posts where user_id = ?1)";
+const CLOSE_FRIENDS = "(select m.user_id from friend_list_members m join friend_lists l on l.id = m.list_id where l.owner_id = ?1 and l.kind = 'close')";
 
 const hasMedia = (video: boolean) =>
   `exists (select 1 from post_media pm join media m on m.id = pm.media_id where pm.post_id = p.id and m.duration is ${video ? "not " : ""}null)`;
@@ -55,6 +61,10 @@ export function parseSource(params: URLSearchParams): FeedSource {
     return { kind, q: params.get("q") ?? "", ...(media === "photo" || media === "video" ? { media } : {}) };
   }
   if (kind === "videos") return { kind };
+  if (kind === "feeds") {
+    const filter = params.get("filter");
+    return { kind, filter: filter === "favorites" || filter === "friends" || filter === "groups" ? filter : "all" };
+  }
   if (kind === "group") return { kind, groupId: params.get("group") ?? "" };
   if (kind === "groups") return { kind };
   return { kind: "home" };
@@ -64,10 +74,12 @@ export async function feedPage(source: FeedSource, viewerId: string, cursor: str
   const args: InValue[] = [viewerId];
   const arg = (v: InValue) => `?${args.push(v)}`;
   let where = `${VISIBLE} and p.kind != 'reel'`;
-  if (source.kind === "home") {
-    where += ` and (p.group_id in (select group_id from group_members where user_id = ?1)
-        or (p.group_id is null and (p.author_id = ?1 or p.target_id = ?1 or p.author_id in ${FRIENDS_OF_VIEWER})))
-      and p.id not in (select post_id from hidden_posts where user_id = ?1)`;
+  if (source.kind === "home" || (source.kind === "feeds" && source.filter === "all")) {
+    where += ` and (${MY_GROUPS} or ${MINE_AND_FRIENDS}) and ${NOT_HIDDEN}`;
+  } else if (source.kind === "feeds") {
+    if (source.filter === "friends") where += ` and ${MINE_AND_FRIENDS} and ${NOT_HIDDEN}`;
+    if (source.filter === "groups") where += ` and ${MY_GROUPS} and ${NOT_HIDDEN}`;
+    if (source.filter === "favorites") where += ` and p.author_id in ${CLOSE_FRIENDS} and (p.group_id is null or ${MY_GROUPS}) and ${NOT_HIDDEN}`;
   } else if (source.kind === "profile") {
     const user = arg(source.userId);
     where += ` and p.group_id is null and (p.author_id = ${user} or p.target_id = ${user} or exists (select 1 from post_tags pt where pt.post_id = p.id and pt.user_id = ${user}))
@@ -80,8 +92,7 @@ export async function feedPage(source: FeedSource, viewerId: string, cursor: str
   } else if (source.kind === "videos") {
     where += ` and ${hasMedia(true)}`;
   } else if (source.kind === "groups") {
-    where += ` and p.group_id in (select group_id from group_members where user_id = ?1)
-      and p.id not in (select post_id from hidden_posts where user_id = ?1)`;
+    where += ` and ${MY_GROUPS} and ${NOT_HIDDEN}`;
   } else {
     const q = source.q.trim();
     if (!q) return { posts: [], next: null };
