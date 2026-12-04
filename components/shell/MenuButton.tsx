@@ -35,9 +35,9 @@ const Flag = () => (
   </svg>
 );
 
-type Item = { label: string; desc: string; href: string; icon: ReactNode };
+export type MenuItem = { label: string; desc: string; href: string; icon: ReactNode };
 
-const SECTIONS: [string, Item[]][] = [
+export const SECTIONS: [string, MenuItem[]][] = [
   [
     "Social",
     [
@@ -84,18 +84,18 @@ const SECTIONS: [string, Item[]][] = [
   ],
 ];
 
-const CREATE: [string, ReactNode, string | null][] = [
+export const CREATE: [string, ReactNode, string | null][] = [
   ["Post", <ComposeIcon key="p" {...glyph} />, null],
   ["Story", <BookmarkIcon key="s" {...glyph} />, "/stories/create"],
   ["Reel", <VideoIcon key="r" {...glyph} />, "/reels/create"],
   ["Life update", <Flag key="l" />, null],
 ];
-const CREATE_MORE: [string, ReactNode, string][] = [
+export const CREATE_MORE: [string, ReactNode, string][] = [
   ["Page", <Flag key="pg" />, "/pages/create"],
   ["Ad", <PlusIcon key="ad" {...glyph} />, "/ads/create"],
   ["Group", <FriendsIcon key="g" filled {...glyph} />, "/groups/create"],
   ["Event", <CakeIcon key="e" {...glyph} />, "/events/create"],
-  ["Marketplace listing", <MarketplaceIcon key="m" filled {...glyph} />, "/marketplace/create"],
+  ["Marketplace listing", <MarketplaceIcon key="m" filled {...glyph} />, "/marketplace/create/item"],
   ["Fundraiser", <HeartIcon key="f" {...glyph} />, "/fundraisers/create"],
 ];
 
@@ -107,11 +107,11 @@ export function MenuButton({ className }: { className: string }) {
   const close = useCallback(() => setOpen(false), []);
   useDismiss(ref, open, close);
 
-  const match = (item: Item) => !q.trim() || `${item.label} ${item.desc}`.toLowerCase().includes(q.trim().toLowerCase());
+  const match = (item: MenuItem) => !q.trim() || `${item.label} ${item.desc}`.toLowerCase().includes(q.trim().toLowerCase());
   const create = (label: string, href: string | null) => {
     close();
     if (href) router.push(href);
-    else if (label === "Post") window.dispatchEvent(new Event("fb:compose"));
+    else if (label === "Post" || label === "Life update") window.dispatchEvent(new Event("fb:compose"));
   };
 
   return (
