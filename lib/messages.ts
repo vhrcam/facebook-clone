@@ -183,7 +183,7 @@ export async function listChats(viewerId: string, opts: { unread?: boolean; grou
      join messages m on m.id = (select x.id from messages x where x.thread_id = t.id order by x.created_at desc, x.id desc limit 1)
      ${EXTRA}
      where me.user_id = ?1 ${where}
-     order by t.last_message_at desc limit ?${args.length}`,
+     order by m.created_at desc, m.id desc limit ?${args.length}`,
     args,
   );
   const people = await peopleIn(
