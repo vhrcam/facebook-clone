@@ -1,13 +1,31 @@
-import type { Message, Person } from "@/lib/messages";
+import type { Message, Person, Thread } from "@/lib/messages";
 
 const MIN = 60_000;
 const DAY = 86_400_000;
 
-export function preview(m: Message, meId: string, other: { firstName: string }) {
+export function chatTitle(t: Pick<Thread, "group" | "name" | "people">) {
+  if (t.name) return t.name;
+  return t.group ? t.people.map((p) => p.firstName).join(", ") : (t.people[0]?.name ?? "");
+}
+
+export function eventText(m: Message, meId: string) {
+  const who = m.senderId === meId ? "You" : (m.sender?.firstName ?? "Someone");
+  if (m.kind === "created") return `${who} created the group.`;
+  if (m.kind === "named") return m.text ? `${who} named the group ${m.text}.` : `${who} removed the group name.`;
+  if (m.kind === "added") return `${who} added ${m.target?.id === meId ? "you" : (m.target?.firstName ?? "someone")} to the group.`;
+  if (m.kind === "left") return `${who} left the group.`;
+  if (m.kind === "icon") return `${who} changed the group photo.`;
+  return null;
+}
+
+export function preview(m: Message, meId: string, other: { firstName: string }, group = false) {
+  const event = eventText(m, meId);
+  if (event) return event;
   const mine = m.senderId === meId;
-  if (m.kind === "photo") return mine ? "You sent a photo." : `${other.firstName} sent a photo.`;
+  const name = mine ? "You" : group ? (m.sender?.firstName ?? other.firstName) : other.firstName;
+  if (m.kind === "photo") return `${name} sent a photo.`;
   const body = m.kind === "like" ? "👍" : (m.text ?? "");
-  return mine ? `You: ${body}` : body;
+  return mine || group ? `${name}: ${body}` : body;
 }
 
 export function presence(p: Person, now = Date.now()) {
