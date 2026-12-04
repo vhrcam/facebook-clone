@@ -22,7 +22,7 @@ export async function GET(req: Request) {
     const people = (await searchUsers(q, 10)).filter((u) => u.id !== me.id);
     return Response.json(people.map((u) => ({ ...u, online: isOnline(u.id), activeAt: null })));
   }
-  const [chats, unread] = await Promise.all([listChats(me.id, { unread: p.get("filter") === "unread" }), unreadCount(me.id)]);
+  const [chats, unread] = await Promise.all([listChats(me.id, { unread: p.get("filter") === "unread", groups: p.get("filter") === "groups" }), unreadCount(me.id)]);
   return Response.json({ chats, unread });
 }
 

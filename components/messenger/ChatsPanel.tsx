@@ -7,7 +7,8 @@ import { ComposeIcon, DotsIcon, SearchIcon } from "@/components/icons";
 import { useLive } from "@/components/live/LiveProvider";
 import type { Chat, Person } from "@/lib/messages";
 import { fbAgo } from "@/lib/time";
-import { preview } from "./format";
+import { ChatAvatar } from "./ChatAvatar";
+import { chatTitle, preview } from "./format";
 import { ExpandIcon, RequestsIcon } from "./icons";
 
 type Filter = "all" | "unread" | "groups" | "communities";
@@ -20,7 +21,7 @@ const FILTERS: [Filter, string][] = [
 ];
 
 const fetchChats = (f: Filter): Promise<Chat[] | null> =>
-  f === "groups" || f === "communities"
+  f === "communities"
     ? Promise.resolve([])
     : fetch(`/api/messages?filter=${f}`)
         .then((r) => (r.ok ? r.json() : null))
@@ -30,21 +31,27 @@ const round = "grid h-9 w-9 place-items-center rounded-full text-icon hover:bg-h
 
 function ChatRow({ chat, meId, active, onOpen }: { chat: Chat; meId: string; active: boolean; onOpen: () => void }) {
   const { other, last, unread } = chat;
-  const seen = last.senderId === meId && chat.seenAt >= last.createdAt;
+  const seenBy = last.senderId === meId ? chat.people.filter((p) => chat.seen.some((s) => s.userId === p.id && s.at >= last.createdAt)) : [];
   return (
     <button type="button" onClick={onOpen} className={`flex w-full items-center gap-3 rounded-lg p-2 text-left ${active ? "bg-blue-wash" : "hover:bg-hover"}`}>
-      <Avatar user={other} size={56} online={other.online} />
+      <ChatAvatar chat={chat} size={56} />
       <div className="min-w-0 flex-1">
-        <div className={`truncate text-[15px] ${unread ? "font-semibold" : "font-medium"}`}>{other.name}</div>
+        <div className={`truncate text-[15px] ${unread ? "font-semibold" : "font-medium"}`}>{chatTitle(chat)}</div>
         <div className={`flex text-[13px] ${unread ? "font-semibold text-text" : "text-muted"}`}>
-          <span className="truncate">{preview(last, meId, other)}</span>
+          <span className="truncate">{preview(last, meId, other, chat.group)}</span>
           <span className="shrink-0 whitespace-pre" suppressHydrationWarning>
             {` · ${fbAgo(last.createdAt)}`}
           </span>
         </div>
       </div>
       {unread && <span className="h-3 w-3 shrink-0 rounded-full bg-blue" />}
-      {seen && <Avatar user={other} size={14} />}
+      {seenBy.length > 0 && (
+        <span className="flex shrink-0 -space-x-1">
+          {seenBy.slice(0, 3).map((p) => (
+            <Avatar key={p.id} user={p} size={14} />
+          ))}
+        </span>
+      )}
     </button>
   );
 }
@@ -86,7 +93,7 @@ export function ChatsPanel({
   initial?: Chat[];
   activeId?: string;
   menu?: boolean;
-  onOpen: (userId: string, threadId?: string) => void;
+  onOpen: (userId: string, threadId?: string, group?: boolean) => void;
   onNew: () => void;
 }) {
   const [filter, setFilter] = useState<Filter>("all");
@@ -116,9 +123,10 @@ export function ChatsPanel({
 
   useLive("message", () => load(filter));
   useLive("seen", () => load(filter));
-  useLive<{ type: string; userId: string; online: boolean }>("presence", (e) =>
-    setChats((list) => list?.map((c) => (c.other.id === e.userId ? { ...c, other: { ...c.other, online: e.online, activeAt: Date.now() } } : c)) ?? null),
-  );
+  useLive<{ type: string; userId: string; online: boolean }>("presence", (e) => {
+    const flip = (p: Person) => (p.id === e.userId ? { ...p, online: e.online, activeAt: Date.now() } : p);
+    setChats((list) => list?.map((c) => ({ ...c, other: flip(c.other), people: c.people.map(flip) })) ?? null);
+  });
 
   const searching = !!q.trim();
 
@@ -196,11 +204,11 @@ export function ChatsPanel({
                   chat={c}
                   meId={meId}
                   active={activeId === c.threadId || activeId === c.other.id}
-                  onOpen={() => onOpen(c.other.id, c.threadId)}
+                  onOpen={() => onOpen(c.other.id, c.threadId, c.group)}
                 />
               ))
             ) : (
-              <p className="py-6 text-center text-[15px] text-muted">{filter === "unread" ? "No unread chats" : "No chats"}</p>
+              <p className="py-6 text-center text-[15px] text-muted">{filter === "unread" ? "No unread chats" : filter === "groups" ? "No group chats" : "No chats"}</p>
             )}
           </>
         )}

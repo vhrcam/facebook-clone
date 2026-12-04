@@ -120,7 +120,8 @@ export function Dock() {
   useEffect(() => {
     const onOpen = (e: Event) => {
       e.preventDefault();
-      open((e as CustomEvent<{ userId: string }>).detail.userId, true);
+      const { userId, threadId } = (e as CustomEvent<{ userId?: string; threadId?: string }>).detail;
+      if (threadId ?? userId) open((threadId ?? userId)!, true);
     };
     const onNew = (e: Event) => {
       e.preventDefault();
