@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useMe } from "@/components/feed/me";
 import { BellIcon, SearchIcon } from "@/components/icons";
@@ -8,6 +9,7 @@ import type { Conversation } from "@/lib/messages";
 import { ChatComposer } from "./ChatComposer";
 import { ChatAvatar } from "./ChatAvatar";
 import { chatTitle, presence } from "./format";
+import { GroupDialogs, GroupInfo, type GroupDialog } from "./GroupSettings";
 import { InfoIcon, PhoneIcon, ProfileIcon, VideoCallIcon } from "./icons";
 import { GroupIntro, Intro, MessageList } from "./MessageList";
 import { useConversation, usePageVisible } from "./useConversation";
@@ -29,7 +31,9 @@ export function ConversationView({ initial }: { initial: Conversation }) {
   const me = useMe();
   const visible = usePageVisible();
   const { convo, messages, typing, send, ping, loadOlder } = useConversation(initial.group ? initial.threadId! : initial.other.id, me.id, initial, visible);
+  const router = useRouter();
   const [info, setInfo] = useState(false);
+  const [dialog, setDialog] = useState<GroupDialog>(null);
   const c = convo ?? initial;
   const other = c.other;
   const title = chatTitle(c);
@@ -95,7 +99,8 @@ export function ConversationView({ initial }: { initial: Conversation }) {
             <ChatAvatar chat={c} size={72} />
             <div className="mt-3 text-[17px] font-semibold">{title}</div>
             {status && <div className="text-[13px] text-muted">{status}</div>}
-            <div className="mt-4 flex gap-6 text-[13px]">
+            {c.group && <GroupInfo convo={c} onOpen={setDialog} />}
+            <div className={`mt-4 flex gap-6 text-[13px] ${c.group ? "hidden" : ""}`}>
               <Link href={`/${other.username}`} className="flex flex-col items-center gap-1">
                 <span className="grid h-9 w-9 place-items-center rounded-full bg-btn hover:bg-press">
                   <ProfileIcon />
@@ -118,6 +123,7 @@ export function ConversationView({ initial }: { initial: Conversation }) {
           </div>
         </aside>
       )}
+      <GroupDialogs convo={c} open={dialog} onClose={() => setDialog(null)} onLeft={() => router.push("/messages")} />
     </div>
   );
 }

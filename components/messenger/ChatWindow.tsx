@@ -9,6 +9,7 @@ import { useDismiss } from "@/components/shell/useDismiss";
 import { ChatComposer } from "./ChatComposer";
 import { ChatAvatar } from "./ChatAvatar";
 import { chatTitle, presence } from "./format";
+import { GroupDialogs, type GroupDialog } from "./GroupSettings";
 import { MinimizeIcon, PhoneIcon, VideoCallIcon } from "./icons";
 import { GroupIntro, Intro, MessageList } from "./MessageList";
 import { useConversation, usePageVisible } from "./useConversation";
@@ -32,6 +33,7 @@ export function ChatWindow({ chatId, minimized, right, bottom, focus, onMinimize
   const visible = usePageVisible();
   const { convo, messages, typing, unread, send, ping, loadOlder } = useConversation(chatId, me.id, null, !minimized && visible);
   const [menu, setMenu] = useState(false);
+  const [dialog, setDialog] = useState<GroupDialog>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const closeMenu = useCallback(() => setMenu(false), []);
   useDismiss(menuRef, menu, closeMenu);
@@ -86,7 +88,27 @@ export function ChatWindow({ chatId, minimized, right, bottom, focus, onMinimize
               <Link href={`/messages/t/${convo.threadId ?? chatId}`} onClick={closeMenu} className={item}>
                 Open in Messenger
               </Link>
-              {!convo.group && (
+              {convo.group ? (
+                (
+                  [
+                    ["rename", "Change chat name"],
+                    ["add", "Add people"],
+                    ["leave", "Leave group"],
+                  ] as const
+                ).map(([d, label]) => (
+                  <button
+                    key={d}
+                    type="button"
+                    onClick={() => {
+                      closeMenu();
+                      setDialog(d);
+                    }}
+                    className={`${item} w-full text-left`}
+                  >
+                    {label}
+                  </button>
+                ))
+              ) : (
                 <Link href={`/${other.username}`} onClick={closeMenu} className={item}>
                   View profile
                 </Link>
@@ -126,6 +148,7 @@ export function ChatWindow({ chatId, minimized, right, bottom, focus, onMinimize
         </div>
       )}
       <ChatComposer onSend={send} onTyping={ping} autoFocus={focus} compact />
+      {convo && <GroupDialogs convo={convo} open={dialog} onClose={() => setDialog(null)} onLeft={onClose} />}
     </div>
   );
 }
