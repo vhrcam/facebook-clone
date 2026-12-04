@@ -72,7 +72,7 @@ export function PostMenu({ post, onHide }: { post: Post; onHide?: () => void }) 
           {own && (
             <>
               <Item icon={<PencilIcon />} title="Edit post" onClick={run(() => setEdit("text"))} />
-              <Item icon={<GlobeIcon />} title="Edit audience" onClick={run(() => setEdit("audience"))} />
+              {!post.group && <Item icon={<GlobeIcon />} title="Edit audience" onClick={run(() => setEdit("audience"))} />}
             </>
           )}
           {!own && onHide && <Item icon={<HideIcon />} title="Hide post" hint="See fewer posts like this." onClick={run(onHide)} />}
