@@ -36,7 +36,7 @@ export async function refreshPost(id: string) {
   const fresh = res?.ok ? await res.json().catch(() => null) : null;
   const again = refreshing.get(id);
   refreshing.delete(id);
-  if (fresh) patchPost(id, fresh);
+  if (fresh) patchPost(id, { deleted: false, ...fresh });
   else if (res?.status === 404) patchPost(id, { deleted: true });
   if (again) refreshPost(id);
 }
