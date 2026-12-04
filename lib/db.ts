@@ -201,6 +201,8 @@ const COLUMNS: [table: string, column: string, definition: string][] = [
   ["messages", "target_id", "text references users(id) on delete set null"],
   ["messages", "listing_id", "text references listings(id) on delete set null"],
   ["notifications", "event_id", "text references events(id) on delete cascade"],
+  ["media", "duration", "integer"],
+  ["media", "poster_id", "text references media(id) on delete set null"],
 ];
 
 const LATE_INDEXES = [`create index if not exists posts_group on posts (group_id, created_at)`];
