@@ -135,8 +135,12 @@ export function Dock() {
     };
   }, [open]);
 
-  useLive<{ type: string; senderId: string }>("message", (e) => {
-    if (e.senderId !== me.id && !hidden && !read(key).some((c) => c.id === e.senderId)) open(e.senderId, false);
+  useLive<{ type: string; threadId: string; messageId: string; senderId: string }>("message", async (e) => {
+    if (e.senderId === me.id || hidden || read(key).some((c) => c.id === e.threadId)) return;
+    const res = await fetch(`/api/messages?message=${e.messageId}`).catch(() => null);
+    const data: { group: boolean } | null = res?.ok ? await res.json().catch(() => null) : null;
+    const id = data?.group ? e.threadId : e.senderId;
+    if (data && !read(key).some((c) => c.id === id)) open(id, false);
   });
 
   if (hidden) return null;
@@ -154,7 +158,7 @@ export function Dock() {
         return (
           <ChatWindow
             key={c.id}
-            userId={c.id}
+            chatId={c.id}
             minimized={j >= 0}
             right={EDGE + k * (WIDTH + GAP)}
             bottom={76 + j * 60}

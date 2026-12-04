@@ -17,7 +17,7 @@ const hbtn = "grid h-8 w-8 shrink-0 place-items-center rounded-full text-purple 
 const item = "block rounded-md px-2 py-2 text-[15px] font-medium hover:bg-hover";
 
 type Props = {
-  userId: string;
+  chatId: string;
   minimized: boolean;
   right: number;
   bottom: number;
@@ -27,10 +27,10 @@ type Props = {
   onClose: () => void;
 };
 
-export function ChatWindow({ userId, minimized, right, bottom, focus, onMinimize, onExpand, onClose }: Props) {
+export function ChatWindow({ chatId, minimized, right, bottom, focus, onMinimize, onExpand, onClose }: Props) {
   const me = useMe();
   const visible = usePageVisible();
-  const { convo, messages, typing, unread, send, ping, loadOlder } = useConversation(userId, me.id, null, !minimized && visible);
+  const { convo, messages, typing, unread, send, ping, loadOlder } = useConversation(chatId, me.id, null, !minimized && visible);
   const [menu, setMenu] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const closeMenu = useCallback(() => setMenu(false), []);
@@ -83,7 +83,7 @@ export function ChatWindow({ userId, minimized, right, bottom, focus, onMinimize
           </button>
           {menu && other && (
             <div className="animate-pop absolute left-2 top-12 z-10 w-[240px] rounded-lg bg-card p-2 shadow-menu">
-              <Link href={`/messages/t/${convo.threadId ?? userId}`} onClick={closeMenu} className={item}>
+              <Link href={`/messages/t/${convo.threadId ?? chatId}`} onClick={closeMenu} className={item}>
                 Open in Messenger
               </Link>
               {!convo.group && (
