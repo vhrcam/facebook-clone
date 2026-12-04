@@ -139,6 +139,11 @@ async function createThread(a: string, b: string) {
   return id;
 }
 
+async function nextAt(threadId: string) {
+  const { rows } = await run("select last_message_at from threads where id = ?", [threadId]);
+  return Math.max(Date.now(), Number(rows[0]?.last_message_at ?? 0) + 1);
+}
+
 async function readAt(threadId: string, userId: string) {
   const { rows } = await run("select last_read_at from thread_members where thread_id = ? and user_id = ?", [threadId, userId]);
   return Number(rows[0]?.last_read_at ?? 0);
@@ -263,7 +268,7 @@ export async function sendMessage(m: { senderId: string; to: string; kind: Messa
   if (!members.length && (m.to === m.senderId || !(await person(m.to)))) return null;
   const threadId = members.length ? m.to : ((await threadWith(m.senderId, m.to)) ?? (await createThread(m.senderId, m.to)));
   const id = randomUUID();
-  const at = Date.now();
+  const at = await nextAt(threadId);
   await batch([
     {
       sql: "insert into messages (id, thread_id, sender_id, kind, text, media_id, story_id, created_at) values (?, ?, ?, ?, ?, ?, ?, ?)",
