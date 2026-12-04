@@ -281,6 +281,12 @@ export async function postYears(userId: string, viewerId: string) {
   return rows.map((r) => Number(r.y));
 }
 
+export async function hideFromProfile(userId: string, postIds: string[]) {
+  const at = Date.now();
+  for (const id of postIds)
+    await run(`insert or ignore into profile_hidden (user_id, post_id, hidden_at) select ?2, p.id, ?3 from posts p where p.id = ?1 and ${ON_PROFILE}`, [id, userId, at]);
+}
+
 export async function setSaved(postId: string, userId: string, saved: boolean) {
   if (saved) await run("insert or ignore into saved (user_id, post_id, saved_at) values (?, ?, ?)", [userId, postId, Date.now()]);
   else await run("delete from saved where user_id = ? and post_id = ?", [userId, postId]);

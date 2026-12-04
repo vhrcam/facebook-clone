@@ -62,7 +62,8 @@ export async function feedPage(source: FeedSource, viewerId: string, cursor: str
       and p.id not in (select post_id from hidden_posts where user_id = ?1)`;
   } else if (source.kind === "profile") {
     const user = arg(source.userId);
-    where += ` and p.group_id is null and (p.author_id = ${user} or p.target_id = ${user} or exists (select 1 from post_tags pt where pt.post_id = p.id and pt.user_id = ${user}))`;
+    where += ` and p.group_id is null and (p.author_id = ${user} or p.target_id = ${user} or exists (select 1 from post_tags pt where pt.post_id = p.id and pt.user_id = ${user}))
+      and p.id not in (select post_id from profile_hidden where user_id = ${user})`;
     if (source.year) where += ` and strftime('%Y', p.created_at / 1000, 'unixepoch', 'localtime') = ${arg(String(source.year))}`;
     if (source.by) where += ` and p.author_id ${source.by === "you" ? "=" : "!="} ${user}`;
     if (source.privacy && source.userId === viewerId) where += ` and p.audience = ${arg(source.privacy)}`;
