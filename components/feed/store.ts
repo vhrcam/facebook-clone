@@ -6,7 +6,7 @@ import type { Post } from "@/lib/posts";
 
 export type PostPatch = Partial<Post> & { deleted?: boolean; hidden?: boolean };
 
-const patches = new Map<string, PostPatch>();
+const patches = new Map<string, PostPatch[]>();
 const listeners = new Set<() => void>();
 const refreshing = new Map<string, boolean>();
 const NONE: Post[] = [];
@@ -18,7 +18,8 @@ const subscribe = (fn: () => void) => {
 };
 
 export function patchPost(id: string, patch: PostPatch) {
-  patches.set(id, { ...patches.get(id), ...patch });
+  const kept = (patches.get(id) ?? []).filter((p) => !patch.asOf || p.asOf! > patch.asOf);
+  patches.set(id, [...kept, { asOf: Date.now(), ...patch }].sort((a, b) => a.asOf! - b.asOf!));
   listeners.forEach((fn) => fn());
 }
 
@@ -42,8 +43,8 @@ export async function refreshPost(id: string) {
 }
 
 export function useLivePost(post: Post): Post & { deleted?: boolean; hidden?: boolean } {
-  const patch = useSyncExternalStore(subscribe, () => patches.get(post.id), () => undefined);
-  const current = patch ? { ...post, ...patch } : post;
+  const list = useSyncExternalStore(subscribe, () => patches.get(post.id), () => undefined);
+  const current = (list ?? []).reduce<Post & PostPatch>((p, patch) => (patch.asOf! >= post.asOf ? { ...p, ...patch } : p), post);
   useLive<{ type: string; postId: string }>("post", (e) => {
     if (e.postId === post.id || e.postId === current.shared?.id) refreshPost(post.id);
   });

@@ -37,6 +37,7 @@ export type Post = PostBody & {
   shares: number;
   saved: boolean;
   top: Comment | null;
+  asOf: number;
 };
 
 export const COLUMNS = "p.id, p.author_id, p.target_id, p.kind, p.text, p.background, p.feeling, p.audience, p.shared_post_id, p.created_at, p.edited_at";
@@ -61,6 +62,7 @@ function group<T>(rows: Row[], key: string, map: (r: Row) => T) {
 
 export async function hydrate(rows: Row[], viewerId: string): Promise<Post[]> {
   if (!rows.length) return [];
+  const asOf = Number((await run("select cast(unixepoch('subsec') * 1000 as integer) as t")).rows[0].t);
   const sharedIds = [...new Set(rows.map((r) => r.shared_post_id as string | null).filter((id): id is string => !!id))];
   const sharedRows = sharedIds.length
     ? (await run(`select ${COLUMNS} from posts p where p.id in (${numbered(sharedIds.length, 2)}) and ${VISIBLE}`, [viewerId, ...sharedIds])).rows
@@ -121,6 +123,7 @@ export async function hydrate(rows: Row[], viewerId: string): Promise<Post[]> {
       shares: shareCount.get(r.id as string) ?? 0,
       saved: savedSet.has(r.id as string),
       top: top.get(r.id as string) ?? null,
+      asOf,
     };
   });
 }
