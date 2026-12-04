@@ -77,7 +77,12 @@ export async function GroupHeader({ slug }: { slug: string }) {
             <GroupActions key={group.membership} id={group.id} name={group.name} membership={group.membership} />
           </div>
           <div className="border-t border-divider" />
-          <GroupTabs slug={group.slug} canSee={group.canSee} admin={admin} requests={requests} />
+          <GroupTabs
+            group={{ id: group.id, slug: group.slug, name: group.name, description: group.description, privacy: group.privacy }}
+            canSee={group.canSee}
+            admin={admin}
+            requests={requests}
+          />
         </div>
       </div>
     </div>

@@ -65,8 +65,9 @@ export async function editGroup(groupId: string, form: FormData) {
   const name = form.has("name") ? String(form.get("name")).trim().slice(0, 75) : undefined;
   if (name === "") return "Give your group a name.";
   const description = form.has("description") ? String(form.get("description")).trim().slice(0, 1000) || null : undefined;
-  const privacyValue = form.get("privacy");
-  const privacy = privacyValue === "public" || privacyValue === "private" ? privacyValue : undefined;
+  const current = await groups.groupById(groupId);
+  const privacy = form.get("privacy") === "private" ? "private" : undefined;
+  if (form.get("privacy") === "public" && current?.privacy === "private") return "Private groups can't be changed to public.";
   await groups.updateGroup(groupId, { name, description, privacy });
   refresh();
   return null;

@@ -6,6 +6,7 @@ import { CaretDown, DotsIcon, PlusIcon } from "@/components/icons";
 import type { Membership } from "@/lib/groups";
 import { Confirm } from "./Confirm";
 import { Dropdown } from "./Dropdown";
+import { EditGroup } from "./EditGroup";
 import { GroupsIcon } from "./icons";
 import { InviteDialog } from "./InviteDialog";
 
@@ -96,22 +97,27 @@ export function GroupActions({ id, name, membership: initial }: { id: string; na
   );
 }
 
-export function GroupMore() {
+export function GroupMore({ group }: { group: { id: string; name: string; description: string | null; privacy: string; admin: boolean } }) {
   const [copied, setCopied] = useState(false);
+  const [editing, setEditing] = useState(false);
   return (
-    <Dropdown
-      label="More"
-      button={<DotsIcon width={16} height={16} />}
-      className="grid h-9 w-12 place-items-center rounded-md bg-btn hover:bg-press"
-      items={[
-        {
-          label: copied ? "Link copied" : "Copy link",
-          onSelect: () => {
-            navigator.clipboard?.writeText(window.location.href.split("?")[0]);
-            setCopied(true);
+    <>
+      <Dropdown
+        label="More"
+        button={<DotsIcon width={16} height={16} />}
+        className="grid h-9 w-12 place-items-center rounded-md bg-btn hover:bg-press"
+        items={[
+          {
+            label: copied ? "Link copied" : "Copy link",
+            onSelect: () => {
+              navigator.clipboard?.writeText(window.location.href.split("?")[0]);
+              setCopied(true);
+            },
           },
-        },
-      ]}
-    />
+          ...(group.admin ? [{ label: "Edit group", onSelect: () => setEditing(true) }] : []),
+        ]}
+      />
+      {editing && <EditGroup group={group} onClose={() => setEditing(false)} />}
+    </>
   );
 }

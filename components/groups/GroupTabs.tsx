@@ -4,7 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { GroupMore } from "./GroupActions";
 
-export function GroupTabs({ slug, canSee, admin, requests }: { slug: string; canSee: boolean; admin: boolean; requests: number }) {
+export function GroupTabs({ group, canSee, admin, requests }: { group: { id: string; slug: string; name: string; description: string | null; privacy: string }; canSee: boolean; admin: boolean; requests: number }) {
+  const slug = group.slug;
   const path = usePathname();
   const base = `/groups/${slug}`;
   const tabs: [string, string][] = [
@@ -35,7 +36,7 @@ export function GroupTabs({ slug, canSee, admin, requests }: { slug: string; can
           );
         })}
       </nav>
-      <GroupMore />
+      <GroupMore group={{ ...group, admin }} />
     </div>
   );
 }
