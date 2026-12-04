@@ -121,7 +121,7 @@ export function useConversation(otherId: string, meId: string, initial: Conversa
     const id = `tmp-${++seq.current}`;
     const photo = d.file ? { id, ...(await measure(d.file)) } : null;
     const kind = d.file ? "photo" : d.like ? "like" : "text";
-    setMessages((list) => [...list, { id, threadId: threadId ?? "", senderId: meId, kind, text: d.text ?? null, photo, story: null, createdAt: Date.now(), status: "sending" }]);
+    setMessages((list) => [...list, { id, threadId: threadId ?? "", senderId: meId, kind, text: d.text ?? null, photo, story: null, sender: null, target: null, createdAt: Date.now(), status: "sending" }]);
     const form = new FormData();
     form.set("to", threadId ?? otherId);
     if (d.file) form.set("photo", d.file);

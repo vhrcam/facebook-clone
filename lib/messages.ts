@@ -8,7 +8,7 @@ import { mediaUrl } from "./media";
 import type { Photo } from "./posts";
 import { CARD_COLUMNS, toCard, type UserCard } from "./users";
 
-export type MessageKind = "text" | "like" | "photo";
+export type MessageKind = "text" | "like" | "photo" | "created" | "named" | "added" | "left" | "icon";
 
 export type StoryRef = { id: string; authorId: string; photo: string | null; text: string | null; background: string | null; active: boolean };
 
@@ -20,30 +20,43 @@ export type Message = {
   text: string | null;
   photo: Photo | null;
   story: StoryRef | null;
+  sender: UserCard | null;
+  target: UserCard | null;
   createdAt: number;
 };
 
 export type Person = UserCard & { online: boolean; activeAt: number | null };
 
-export type Chat = { threadId: string; other: Person; last: Message; unread: boolean; seenAt: number };
+export type Seen = { userId: string; at: number };
 
-export type Conversation = {
-  threadId: string | null;
-  other: Person;
-  friends: boolean;
-  messages: Message[];
-  more: boolean;
-  seenAt: number;
-  readAt: number;
-};
+export type Thread = { threadId: string | null; group: boolean; name: string | null; photo: string | null; people: Person[]; other: Person; seen: Seen[]; seenAt: number };
+
+export type Chat = Thread & { threadId: string; last: Message; unread: boolean };
+
+export type Conversation = Thread & { friends: boolean; messages: Message[]; more: boolean; readAt: number };
 
 const PAGE = 30;
 const MESSAGE = `m.id as mid, m.thread_id, m.sender_id, m.kind, m.text, m.media_id, m.created_at, md.width, md.height,
   st.id as story_id, st.author_id as story_author, st.media_id as story_media, st.text as story_text, st.background as story_background,
-  st.expires_at > strftime('%s', 'now') * 1000 as story_active`;
-const EXTRA = "left join media md on md.id = m.media_id left join stories st on st.id = m.story_id";
+  st.expires_at > strftime('%s', 'now') * 1000 as story_active,
+  su.first_name as s_first, su.last_name as s_last, su.username as s_username, su.avatar_id as s_avatar, su.gender as s_gender,
+  m.target_id, tu.first_name as t_first, tu.last_name as t_last, tu.username as t_username, tu.avatar_id as t_avatar, tu.gender as t_gender`;
+const EXTRA = `left join media md on md.id = m.media_id left join stories st on st.id = m.story_id
+  left join users su on su.id = m.sender_id left join users tu on tu.id = m.target_id`;
 const FROM = `messages m ${EXTRA}`;
 const USER = `${CARD_COLUMNS.split(", ").map((c) => `u.${c}`).join(", ")}, u.last_active_at`;
+
+const cardOf = (r: Row, p: "s" | "t", id: unknown): UserCard | null =>
+  id && r[`${p}_first`] != null
+    ? {
+        id: id as string,
+        name: `${r[`${p}_first`]} ${r[`${p}_last`]}`,
+        firstName: r[`${p}_first`] as string,
+        username: r[`${p}_username`] as string,
+        avatar: mediaUrl(r[`${p}_avatar`] as string | null),
+        gender: r[`${p}_gender`] as string,
+      }
+    : null;
 
 const toMessage = (r: Row): Message => ({
   id: r.mid as string,
@@ -62,6 +75,8 @@ const toMessage = (r: Row): Message => ({
         active: Boolean(r.story_active),
       }
     : null,
+  sender: cardOf(r, "s", r.sender_id),
+  target: cardOf(r, "t", r.target_id),
   createdAt: Number(r.created_at),
 });
 
@@ -81,9 +96,33 @@ export async function memberIds(threadId: string) {
   return rows.map((r) => r.user_id as string);
 }
 
+async function threadInfo(id: string) {
+  const { rows } = await run("select is_group, name, photo_id from threads where id = ?", [id]);
+  const r = rows[0];
+  return r ? { group: Boolean(r.is_group), name: (r.name as string | null) ?? null, photo: mediaUrl(r.photo_id as string | null) } : null;
+}
+
+async function peopleIn(threadIds: string[], viewerId: string) {
+  const out = new Map<string, { people: Person[]; seen: Seen[] }>();
+  if (!threadIds.length) return out;
+  const { rows } = await run(
+    `select tm.thread_id, tm.last_read_at, ${USER} from thread_members tm join users u on u.id = tm.user_id
+     where tm.thread_id in (${threadIds.map(() => "?").join(", ")}) and tm.user_id != ? order by u.first_name, u.last_name`,
+    [...threadIds, viewerId],
+  );
+  for (const r of rows) {
+    const entry = out.get(r.thread_id as string) ?? { people: [], seen: [] };
+    entry.people.push(toPerson(r));
+    entry.seen.push({ userId: r.id as string, at: Number(r.last_read_at) });
+    out.set(r.thread_id as string, entry);
+  }
+  return out;
+}
+
 export async function threadWith(a: string, b: string) {
   const { rows } = await run(
     `select x.thread_id from thread_members x join thread_members y on y.thread_id = x.thread_id and y.user_id = ?2
+     join threads t on t.id = x.thread_id and t.is_group = 0
      where x.user_id = ?1 and (select count(*) from thread_members z where z.thread_id = x.thread_id) = 2 limit 1`,
     [a, b],
   );
@@ -110,37 +149,51 @@ async function getMessage(id: string) {
   return rows[0] ? toMessage(rows[0]) : null;
 }
 
-export async function listChats(viewerId: string, opts: { unread?: boolean; q?: string; limit?: number } = {}): Promise<Chat[]> {
+export async function listChats(viewerId: string, opts: { unread?: boolean; groups?: boolean; q?: string; limit?: number } = {}): Promise<Chat[]> {
   const args: InValue[] = [viewerId];
   let where = "";
   if (opts.unread) where += " and m.sender_id != ?1 and m.created_at > me.last_read_at";
+  if (opts.groups) where += " and t.is_group = 1";
   const q = opts.q?.trim().toLowerCase();
   if (q) {
     args.push(`%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`);
-    where += ` and lower(u.first_name || ' ' || u.last_name) like ?${args.length} escape '\\'`;
+    const like = `?${args.length}`;
+    where += ` and (lower(coalesce(t.name, '')) like ${like} escape '\\' or exists (select 1 from thread_members o join users u on u.id = o.user_id
+      where o.thread_id = t.id and o.user_id != ?1 and lower(u.first_name || ' ' || u.last_name) like ${like} escape '\\'))`;
   }
   args.push(opts.limit ?? 50);
   const { rows } = await run(
-    `select ${MESSAGE}, me.last_read_at as my_read, o.last_read_at as their_read, ${USER}
+    `select ${MESSAGE}, me.last_read_at as my_read, t.is_group, t.name as thread_name, t.photo_id as thread_photo
      from thread_members me
      join threads t on t.id = me.thread_id
-     join thread_members o on o.thread_id = t.id and o.user_id != me.user_id
-     join users u on u.id = o.user_id
      join messages m on m.id = (select x.id from messages x where x.thread_id = t.id order by x.created_at desc, x.id desc limit 1)
      ${EXTRA}
      where me.user_id = ?1 ${where}
      order by t.last_message_at desc limit ?${args.length}`,
     args,
   );
-  return rows.map((r) => {
+  const people = await peopleIn(
+    rows.map((r) => r.thread_id as string),
+    viewerId,
+  );
+  return rows.flatMap((r) => {
     const last = toMessage(r);
-    return {
-      threadId: last.threadId,
-      other: toPerson(r),
-      last,
-      unread: last.senderId !== viewerId && last.createdAt > Number(r.my_read),
-      seenAt: Number(r.their_read),
-    };
+    const p = people.get(last.threadId);
+    if (!p?.people.length) return [];
+    return [
+      {
+        threadId: last.threadId,
+        group: Boolean(r.is_group),
+        name: (r.thread_name as string | null) ?? null,
+        photo: mediaUrl(r.thread_photo as string | null),
+        people: p.people,
+        other: p.people[0],
+        seen: p.seen,
+        seenAt: Math.max(0, ...p.seen.map((x) => x.at)),
+        last,
+        unread: last.senderId !== viewerId && last.createdAt > Number(r.my_read),
+      },
+    ];
   });
 }
 
@@ -167,20 +220,33 @@ export async function olderMessages(threadId: string, before: string | null) {
 }
 
 export async function conversation(viewerId: string, id: string): Promise<Conversation | null> {
-  const members = await memberIds(id);
-  if (members.length && !members.includes(viewerId)) return null;
-  const threadId = members.length ? id : await threadWith(viewerId, id);
-  const otherId = members.length ? members.find((m) => m !== viewerId) : id;
-  if (!otherId || otherId === viewerId) return null;
-  const other = await person(otherId);
-  if (!other) return null;
-  const [page, seenAt, mine, friends] = await Promise.all([
+  const thread = await threadInfo(id);
+  if (thread && !(await memberIds(id)).includes(viewerId)) return null;
+  if (!thread && id === viewerId) return null;
+  const threadId = thread ? id : await threadWith(viewerId, id);
+  const [found, page, mine] = await Promise.all([
+    threadId ? peopleIn([threadId], viewerId) : null,
     threadId ? olderMessages(threadId, null) : { messages: [], more: false },
-    threadId ? readAt(threadId, otherId) : 0,
     threadId ? readAt(threadId, viewerId) : 0,
-    areFriends(viewerId, otherId),
   ]);
-  return { threadId, other, friends, ...page, seenAt, readAt: mine };
+  const solo = threadId ? null : await person(id);
+  const people = solo ? [solo] : (found?.get(threadId!)?.people ?? []);
+  const seen = found?.get(threadId!)?.seen ?? [];
+  if (!people.length) return null;
+  const group = !!thread?.group;
+  return {
+    threadId,
+    group,
+    name: thread?.name ?? null,
+    photo: thread?.photo ?? null,
+    people,
+    other: people[0],
+    seen,
+    seenAt: Math.max(0, ...seen.map((x) => x.at)),
+    friends: !group && (await areFriends(viewerId, people[0].id)),
+    ...page,
+    readAt: mine,
+  };
 }
 
 export async function messageFor(viewerId: string, messageId: string) {
