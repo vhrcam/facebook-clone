@@ -19,7 +19,9 @@ import { announcePost, patchPost } from "./store";
 export type Start = "text" | "photo" | "feeling" | "tags" | "audience";
 export type PostPlace = Pick<PostGroup, "id" | "name" | "privacy">;
 type View = "main" | "audience" | "feeling" | "tags";
-type Draft = { key: string; file?: File; id?: string; url: string; width: number; height: number };
+type Draft = { key: string; file?: File; id?: string; url: string; width: number; height: number; video?: { duration: number; poster: string | null } };
+
+const MB = 1024 * 1024;
 
 const AUDIENCES: { value: Audience; label: string; hint: string }[] = [
   { value: "public", label: "Public", hint: "Anyone on or off Facebook" },
@@ -32,6 +34,15 @@ const label = (a: string) => AUDIENCES.find((x) => x.value === a)?.label ?? "Fri
 const measure = (file: File) =>
   new Promise<Draft>((resolve) => {
     const url = URL.createObjectURL(file);
+    if (file.type.startsWith("video/")) {
+      const v = document.createElement("video");
+      const done = () => resolve({ key: url, file, url, width: v.videoWidth || 16, height: v.videoHeight || 9, video: { duration: Math.round((v.duration || 0) * 1000), poster: null } });
+      v.preload = "metadata";
+      v.onloadedmetadata = done;
+      v.onerror = done;
+      v.src = url;
+      return;
+    }
     const img = new Image();
     img.onload = () => resolve({ key: url, file, url, width: img.naturalWidth || 1, height: img.naturalHeight || 1 });
     img.onerror = () => resolve({ key: url, file, url, width: 1, height: 1 });
@@ -66,7 +77,7 @@ export function CreatePost({
   const [palette, setPalette] = useState(!!post?.background);
   const [feeling, setFeeling] = useState<string | null>(post?.feeling ?? null);
   const [tags, setTags] = useState<UserCard[]>(post?.tags ?? []);
-  const [photos, setPhotos] = useState<Draft[]>(post?.photos.map((p) => ({ key: p.id, id: p.id, url: p.url, width: p.width, height: p.height })) ?? []);
+  const [photos, setPhotos] = useState<Draft[]>(post?.photos.map((p) => ({ key: p.id, id: p.id, url: p.url, width: p.width, height: p.height, video: p.video })) ?? []);
   const [photoBox, setPhotoBox] = useState(start === "photo" || !!post?.photos.length);
   const [emoji, setEmoji] = useState(false);
   const [friends, setFriends] = useState<UserCard[] | null>(null);
@@ -92,7 +103,10 @@ export function CreatePost({
   }, [text, bg, big, view]);
 
   const addFiles = async (list: FileList | null) => {
-    const picked = [...(list ?? [])].filter((f) => f.type.startsWith("image/")).slice(0, 10 - photos.length);
+    const files = [...(list ?? [])].filter((f) => f.type.startsWith("image/") || f.type.startsWith("video/"));
+    const fits = files.filter((f) => f.size <= (f.type.startsWith("video/") ? 100 : 10) * MB);
+    if (fits.length < files.length) setError("Videos can be up to 100 MB and photos up to 10 MB.");
+    const picked = fits.slice(0, 10 - photos.length);
     const drafts = await Promise.all(picked.map(measure));
     setPhotos((p) => [...p, ...drafts]);
     setPhotoBox(true);
@@ -388,7 +402,7 @@ export function CreatePost({
             </button>
             {photos.length ? (
               <div className="relative overflow-hidden rounded-lg">
-                <PhotoGrid photos={photos.map((p) => ({ id: p.key, url: p.url, width: p.width, height: p.height }))} />
+                <PhotoGrid photos={photos.map((p) => ({ id: p.key, url: p.url, width: p.width, height: p.height, video: p.video }))} />
                 <button type="button" onClick={() => file.current?.click()} className="absolute top-2 left-2 flex h-9 items-center gap-2 rounded-md bg-card px-3 text-[15px] font-semibold shadow-card hover:bg-wash">
                   <PhotoAddIcon width={16} height={16} />
                   Add photos/videos
@@ -414,7 +428,7 @@ export function CreatePost({
             )}
           </div>
         )}
-        <input ref={file} type="file" accept="image/*" multiple hidden onChange={(e) => addFiles(e.target.files).then(() => (e.target.value = ""))} />
+        <input ref={file} type="file" accept="image/*,video/*" multiple hidden onChange={(e) => addFiles(e.target.files).then(() => (e.target.value = ""))} />
       </div>
 
       <div className="mx-4 mt-3 flex h-[58px] shrink-0 items-center justify-between rounded-lg border border-line px-4">
