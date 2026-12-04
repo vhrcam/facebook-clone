@@ -198,6 +198,9 @@ const TABLES = [
     list_id text not null references friend_lists(id) on delete cascade,
     user_id text not null references users(id) on delete cascade,
     added_at integer not null, primary key (list_id, user_id))`,
+  `create table if not exists problem_reports (
+    id text primary key, user_id text not null references users(id) on delete cascade,
+    text text not null, page text, created_at integer not null)`,
 ];
 
 const COLUMNS: [table: string, column: string, definition: string][] = [
