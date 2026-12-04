@@ -126,6 +126,7 @@ function ShareDialog({ post, onClose, onDone }: { post: Post; onClose: () => voi
 export function ShareButton({ post, className, children }: { post: Post; className: string; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  if ((post.shared ?? post).group?.privacy === "private") return null;
   return (
     <>
       <button type="button" aria-label="Share" onClick={() => setOpen(true)} className={className}>

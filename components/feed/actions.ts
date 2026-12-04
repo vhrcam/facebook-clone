@@ -2,7 +2,7 @@
 
 import * as comments from "@/lib/comments";
 import { friendIds, friendsOf } from "@/lib/friends";
-import { isMember } from "@/lib/groups";
+import { groupById, isMember } from "@/lib/groups";
 import { publish } from "@/lib/live";
 import { saveUpload } from "@/lib/media";
 import { notify, unnotify } from "@/lib/notifications";
@@ -173,6 +173,7 @@ export async function sharePost(postId: string, text: string, audience: string) 
   const originalId = (await postOwner(postId))?.sharedPostId ?? postId;
   const original = await postOwner(originalId);
   if (!original || !(await canSee(originalId, me.id))) return null;
+  if (original.groupId && (await groupById(original.groupId))?.privacy === "private") return null;
   const id = await posts.createPost({ authorId: me.id, text: text.trim().slice(0, 63206) || null, audience, sharedPostId: originalId });
   await notify({ userId: original.authorId, actorId: me.id, type: "share", postId: id });
   await signal(originalId);
