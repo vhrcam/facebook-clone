@@ -19,7 +19,8 @@ export type NotificationType =
   | "relationship_accept"
   | "group_invite"
   | "group_request"
-  | "group_approved";
+  | "group_approved"
+  | "group_post";
 
 type Target = { userId: string; actorId: string; type: NotificationType; postId?: string | null; commentId?: string | null; groupId?: string | null };
 
