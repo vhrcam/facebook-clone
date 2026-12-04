@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Avatar } from "@/components/Avatar";
 import { CaretDown, CheckInColor, CloseIcon, DotsIcon, FeelingColor, LifeUpdateColor, PhotoColor, TagPeopleColor } from "@/components/icons";
-import type { Audience, Post } from "@/lib/posts";
+import type { Audience, Post, PostGroup } from "@/lib/posts";
 import type { UserCard } from "@/lib/users";
 import { createPost, editPost, tagSuggestions } from "./actions";
 import { BACKGROUND_MAX, BACKGROUNDS, backgroundOf } from "./backgrounds";
@@ -17,6 +17,7 @@ import { AudienceIcon } from "./PostCard";
 import { announcePost, patchPost } from "./store";
 
 export type Start = "text" | "photo" | "feeling" | "tags" | "audience";
+export type PostPlace = Pick<PostGroup, "id" | "name" | "privacy">;
 type View = "main" | "audience" | "feeling" | "tags";
 type Draft = { key: string; file?: File; id?: string; url: string; width: number; height: number };
 
@@ -41,8 +42,21 @@ function Radio({ on }: { on: boolean }) {
   return <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 ${on ? "border-blue" : "border-muted"}`}>{on && <span className="h-3 w-3 rounded-full bg-blue" />}</span>;
 }
 
-export function CreatePost({ start = "text", target, post, onClose }: { start?: Start; target?: UserCard | null; post?: Post; onClose: () => void }) {
+export function CreatePost({
+  start = "text",
+  target,
+  group,
+  post,
+  onClose,
+}: {
+  start?: Start;
+  target?: UserCard | null;
+  group?: PostPlace | null;
+  post?: Post;
+  onClose: () => void;
+}) {
   const me = useMe();
+  const place = group ?? post?.group ?? null;
   const [view, setView] = useState<View>(start === "text" || start === "photo" ? "main" : start);
   const [text, setText] = useState(post?.text ?? "");
   const [audience, setAudience] = useState<Audience>(post?.audience ?? (target ? "friends" : ((me.defaultAudience as Audience) ?? "friends")));
@@ -94,6 +108,7 @@ export function CreatePost({ start = "text", target, post, onClose }: { start?: 
     if (bg) form.set("background", bg.key);
     if (feeling) form.set("feeling", feeling);
     if (target) form.set("targetId", target.id);
+    if (group) form.set("groupId", group.id);
     if (setDefault) form.set("setDefault", "1");
     tags.forEach((t) => form.append("tags", t.id));
     photos.forEach((p) => (p.file ? form.append("photos", p.file) : form.append("keep", p.id!)));
@@ -247,7 +262,13 @@ export function CreatePost({ start = "text", target, post, onClose }: { start?: 
     );
   }
 
-  const placeholder = target ? `Write something to ${target.firstName}...` : `What's on your mind, ${me.firstName}?`;
+  const placeholder = place
+    ? place.privacy === "public"
+      ? "Create a public post..."
+      : "Write something..."
+    : target
+      ? `Write something to ${target.firstName}...`
+      : `What's on your mind, ${me.firstName}?`;
   const tool = "grid h-9 w-9 place-items-center rounded-full hover:bg-hover";
 
   return (
@@ -257,10 +278,10 @@ export function CreatePost({ start = "text", target, post, onClose }: { start?: 
         <div className="min-w-0">
           <div className="text-[15px] leading-5">
             <span className="font-semibold">{me.name}</span>
-            {target && (
+            {(target || place) && (
               <>
                 <span className="mx-1 text-[11px] text-muted">▶</span>
-                <span className="font-semibold">{target.name}</span>
+                <span className="font-semibold">{(target ?? place)!.name}</span>
               </>
             )}
             {(feeling || tags.length > 0) && (
@@ -283,18 +304,20 @@ export function CreatePost({ start = "text", target, post, onClose }: { start?: 
               </>
             )}
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              setPending(audience);
-              setView("audience");
-            }}
-            className="mt-1 flex h-6 items-center gap-1 rounded-md bg-btn px-2 text-[13px] font-semibold hover:bg-press"
-          >
-            <AudienceIcon audience={audience} />
-            {label(audience)}
-            <CaretDown width={14} height={14} />
-          </button>
+          {!place && (
+            <button
+              type="button"
+              onClick={() => {
+                setPending(audience);
+                setView("audience");
+              }}
+              className="mt-1 flex h-6 items-center gap-1 rounded-md bg-btn px-2 text-[13px] font-semibold hover:bg-press"
+            >
+              <AudienceIcon audience={audience} />
+              {label(audience)}
+              <CaretDown width={14} height={14} />
+            </button>
+          )}
         </div>
       </div>
 

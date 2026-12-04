@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 import { Avatar } from "@/components/Avatar";
 import { FeelingColor, LifeUpdateColor, LiveVideoColor, PhotoColor, TagPeopleColor } from "@/components/icons";
 import type { UserCard } from "@/lib/users";
-import { CreatePost, type Start } from "./CreatePost";
+import { CreatePost, type PostPlace, type Start } from "./CreatePost";
 import { useMe } from "./me";
 
 function Labeled({ icon, label, onClick }: { icon: ReactNode; label: string; onClick?: () => void }) {
@@ -16,10 +16,26 @@ function Labeled({ icon, label, onClick }: { icon: ReactNode; label: string; onC
   );
 }
 
-export function ComposerCard({ target, profile, className = "mb-4" }: { target: UserCard | null; profile?: boolean; className?: string }) {
+export function ComposerCard({
+  target,
+  group,
+  profile,
+  className = "mb-4",
+}: {
+  target: UserCard | null;
+  group?: PostPlace | null;
+  profile?: boolean;
+  className?: string;
+}) {
   const me = useMe();
   const [open, setOpen] = useState<Start | null>(null);
-  const prompt = target ? `Write something to ${target.firstName}...` : profile ? "What's on your mind?" : `What's on your mind, ${me.firstName}?`;
+  const prompt = group
+    ? "Write something..."
+    : target
+      ? `Write something to ${target.firstName}...`
+      : profile
+        ? "What's on your mind?"
+        : `What's on your mind, ${me.firstName}?`;
   const icon = "grid h-10 w-10 shrink-0 place-items-center rounded-full hover:bg-hover";
 
   return (
@@ -29,7 +45,7 @@ export function ComposerCard({ target, profile, className = "mb-4" }: { target: 
         <button type="button" onClick={() => setOpen("text")} className="h-10 min-w-0 flex-1 truncate rounded-full bg-input px-3 text-left text-[17px] text-muted hover:bg-press">
           {prompt}
         </button>
-        {!profile && !target && (
+        {!profile && !target && !group && (
           <>
             <button type="button" title="Live video" className={icon}>
               <LiveVideoColor width={24} height={24} />
@@ -43,9 +59,9 @@ export function ComposerCard({ target, profile, className = "mb-4" }: { target: 
           </>
         )}
       </div>
-      {(profile || target) && (
+      {(profile || target || group) && (
         <div className="mt-3 flex gap-1 border-t border-line pt-2">
-          {target ? (
+          {target || group ? (
             <>
               <Labeled icon={<PhotoColor width={24} height={24} />} label="Photo/video" onClick={() => setOpen("photo")} />
               <Labeled icon={<TagPeopleColor width={24} height={24} />} label="Tag people" onClick={() => setOpen("tags")} />
@@ -60,7 +76,7 @@ export function ComposerCard({ target, profile, className = "mb-4" }: { target: 
           )}
         </div>
       )}
-      {open && <CreatePost start={open} target={target} onClose={() => setOpen(null)} />}
+      {open && <CreatePost start={open} target={target} group={group} onClose={() => setOpen(null)} />}
     </div>
   );
 }
