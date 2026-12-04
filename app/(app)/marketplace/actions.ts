@@ -17,7 +17,7 @@ export async function messageSeller(listingId: string, text: string) {
   const listing = await market.getListingCard(listingId);
   if (!listing || listing.sellerId === me.id) return null;
   const clean = text.trim().slice(0, 2000) || "Hi, is this available?";
-  const sent = await sendMessage({ senderId: me.id, to: listing.sellerId, kind: "text", text: clean });
+  const sent = await sendMessage({ senderId: me.id, to: listing.sellerId, kind: "text", text: clean, listingId });
   return sent ? listing.sellerId : null;
 }
 
