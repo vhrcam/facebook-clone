@@ -44,9 +44,13 @@ export const COLUMNS = "p.id, p.author_id, p.target_id, p.kind, p.text, p.backgr
 
 export const FRIENDS_OF_VIEWER = "(select user_b from friendships where user_a = ?1 union select user_a from friendships where user_b = ?1)";
 
-export const VISIBLE = `(p.author_id = ?1 or p.target_id = ?1 or p.audience = 'public'
+const groupOpenTo = (viewer: string) => `exists (select 1 from groups g where g.id = p.group_id
+  and (g.privacy = 'public' or exists (select 1 from group_members m where m.group_id = g.id and m.user_id = ${viewer})))`;
+
+export const VISIBLE = `(case when p.group_id is not null then ${groupOpenTo("?1")}
+  else (p.author_id = ?1 or p.target_id = ?1 or p.audience = 'public'
   or (p.audience = 'friends' and (p.author_id in ${FRIENDS_OF_VIEWER} or p.target_id in ${FRIENDS_OF_VIEWER}
-    or exists (select 1 from post_tags t where t.post_id = p.id and t.user_id = ?1))))`;
+    or exists (select 1 from post_tags t where t.post_id = p.id and t.user_id = ?1)))) end)`;
 
 export const numbered = (n: number, from: number) => Array.from({ length: n }, (_, i) => `?${i + from}`).join(", ");
 
@@ -149,11 +153,12 @@ export async function canSee(postId: string, viewerId: string) {
 export async function postAudience(postId: string) {
   const { rows } = await run(
     `select u.id from users u join posts p on p.id = ?
-     where p.author_id = u.id or p.target_id = u.id or p.audience = 'public'
+     where case when p.group_id is not null then ${groupOpenTo("u.id")}
+       else (p.author_id = u.id or p.target_id = u.id or p.audience = 'public'
        or (p.audience = 'friends' and (
          exists (select 1 from friendships f where (f.user_a = u.id and f.user_b in (p.author_id, p.target_id))
            or (f.user_b = u.id and f.user_a in (p.author_id, p.target_id)))
-         or exists (select 1 from post_tags t where t.post_id = p.id and t.user_id = u.id)))`,
+         or exists (select 1 from post_tags t where t.post_id = p.id and t.user_id = u.id)))) end`,
     [postId],
   );
   return rows.map((r) => r.id as string);
