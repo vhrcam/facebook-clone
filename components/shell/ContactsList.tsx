@@ -1,8 +1,10 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { CloseIcon, DotsIcon, SearchIcon } from "@/components/icons";
 import { Avatar } from "@/components/Avatar";
+import { Dropdown } from "@/components/groups/Dropdown";
 import { useLive } from "@/components/live/LiveProvider";
 
 type Friend = { id: string; name: string; username: string; avatar: string | null };
@@ -10,6 +12,7 @@ type Friend = { id: string; name: string; username: string; avatar: string | nul
 export const openChat = (userId: string) => window.dispatchEvent(new CustomEvent("open-chat", { detail: { userId } }));
 
 export function ContactsList({ friends, online: initial }: { friends: Friend[]; online: string[] }) {
+  const router = useRouter();
   const [online, setOnline] = useState(() => new Set(initial));
   useLive<{ type: string; userId: string; online: boolean }>("presence", (e) =>
     setOnline((prev) => {
@@ -49,9 +52,15 @@ export function ContactsList({ friends, online: initial }: { friends: Friend[]; 
           >
             {search === null ? <SearchIcon width={16} height={16} /> : <CloseIcon width={14} height={14} />}
           </button>
-          <button aria-label="Options" className="grid h-8 w-8 place-items-center rounded-full hover:bg-hover">
-            <DotsIcon width={16} height={16} />
-          </button>
+          <Dropdown
+            label="Options"
+            button={<DotsIcon width={16} height={16} />}
+            className="grid h-8 w-8 place-items-center rounded-full hover:bg-hover"
+            items={[
+              { label: "New message", onSelect: () => router.push("/messages/new") },
+              { label: "See all in Messenger", onSelect: () => router.push("/messages") },
+            ]}
+          />
         </span>
       </div>
       <ul>
