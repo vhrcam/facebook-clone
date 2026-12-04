@@ -139,6 +139,23 @@ const TABLES = [
     user_id text not null references users(id) on delete cascade,
     inviter_id text not null references users(id) on delete cascade,
     created_at integer not null, primary key (group_id, user_id))`,
+
+  `create table if not exists listings (
+    id text primary key, seller_id text not null references users(id) on delete cascade,
+    title text not null, price integer not null default 0, category text not null,
+    condition text not null default 'used_good', description text, location text,
+    status text not null default 'active', created_at integer not null, updated_at integer)`,
+  `create index if not exists listings_created on listings (created_at)`,
+  `create index if not exists listings_seller on listings (seller_id, created_at)`,
+  `create index if not exists listings_category on listings (category, created_at)`,
+  `create table if not exists listing_photos (
+    listing_id text not null references listings(id) on delete cascade,
+    media_id text not null references media(id) on delete cascade,
+    position integer not null, primary key (listing_id, position))`,
+  `create table if not exists saved_listings (
+    user_id text not null references users(id) on delete cascade,
+    listing_id text not null references listings(id) on delete cascade,
+    saved_at integer not null, primary key (user_id, listing_id))`,
 ];
 
 const COLUMNS: [table: string, column: string, definition: string][] = [
@@ -149,6 +166,7 @@ const COLUMNS: [table: string, column: string, definition: string][] = [
   ["threads", "name", "text"],
   ["threads", "photo_id", "text references media(id) on delete set null"],
   ["messages", "target_id", "text references users(id) on delete set null"],
+  ["messages", "listing_id", "text references listings(id) on delete set null"],
 ];
 
 const LATE_INDEXES = [`create index if not exists posts_group on posts (group_id, created_at)`];
