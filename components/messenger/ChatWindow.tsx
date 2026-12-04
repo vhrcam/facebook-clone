@@ -10,7 +10,7 @@ import { useDismiss } from "@/components/shell/useDismiss";
 import { ChatComposer } from "./ChatComposer";
 import { presence } from "./format";
 import { MinimizeIcon, PhoneIcon, VideoCallIcon } from "./icons";
-import { Intro, MessageList } from "./MessageList";
+import { GroupIntro, Intro, MessageList } from "./MessageList";
 import { useConversation, usePageVisible } from "./useConversation";
 
 const hbtn = "grid h-8 w-8 shrink-0 place-items-center rounded-full text-purple hover:bg-hover";
@@ -108,11 +108,12 @@ export function ChatWindow({ userId, minimized, right, bottom, focus, onMinimize
         <MessageList
           messages={messages}
           meId={me.id}
-          other={convo.other}
+          people={convo.people}
+          group={convo.group}
           typing={typing}
-          seenAt={convo.seenAt}
+          seen={convo.seen}
           more={convo.more}
-          intro={<Intro other={convo.other} friends={convo.friends} />}
+          intro={convo.group ? <GroupIntro chat={convo} /> : <Intro other={convo.other} friends={convo.friends} />}
           compact
           onTop={loadOlder}
         />

@@ -18,6 +18,8 @@ export function eventText(m: Message, meId: string) {
   return null;
 }
 
+export const isEvent = (m: Message) => m.kind !== "text" && m.kind !== "like" && m.kind !== "photo";
+
 export function preview(m: Message, meId: string, other: { firstName: string }, group = false) {
   const event = eventText(m, meId);
   if (event) return event;

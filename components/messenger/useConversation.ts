@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useLive } from "@/components/live/LiveProvider";
 import type { Conversation, Message } from "@/lib/messages";
 import { markRead, sendMessage } from "./actions";
+import { isEvent } from "./format";
 
 export type Msg = Message & { status?: "sending" | "failed" };
 export type Draft = { text?: string; like?: boolean; file?: File };
@@ -45,17 +46,17 @@ function upsert(list: Msg[], m: Message) {
   return i < 0 ? [...list, m] : list.map((x, j) => (j === i ? m : x));
 }
 
-export function useConversation(otherId: string, meId: string, initial: Conversation | null, active: boolean) {
+export function useConversation(chatId: string, meId: string, initial: Conversation | null, active: boolean) {
   const [convo, setConvo] = useState(initial);
   const [messages, setMessages] = useState<Msg[]>(initial?.messages ?? []);
-  const [typing, setTyping] = useState(false);
-  const typingTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const [typing, setTyping] = useState<string[]>([]);
+  const typingTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
   const lastPing = useRef(0);
   const seq = useRef(0);
   const loadingOlder = useRef(false);
   const loaded = useRef(false);
   const threadId = convo?.threadId ?? null;
-  const unread = convo ? messages.filter((m) => m.senderId === otherId && m.createdAt > convo.readAt).length : 0;
+  const unread = convo ? messages.filter((m) => m.senderId !== meId && !m.status && m.createdAt > convo.readAt).length : 0;
 
   useEffect(() => {
     if (initial && !loaded.current) {
@@ -63,7 +64,7 @@ export function useConversation(otherId: string, meId: string, initial: Conversa
       return;
     }
     let live = true;
-    getJSON(`/api/messages?with=${otherId}`).then((c: Conversation | null) => {
+    getJSON(`/api/messages?with=${chatId}`).then((c: Conversation | null) => {
       if (!live || !c) return;
       setConvo(c);
       setMessages(c.messages);
@@ -71,44 +72,57 @@ export function useConversation(otherId: string, meId: string, initial: Conversa
     return () => {
       live = false;
     };
-  }, [initial, otherId]);
+  }, [initial, chatId]);
 
   useEffect(() => {
     if (!active || !unread || !threadId) return;
     markRead(threadId).then(() => setConvo((c) => c && { ...c, readAt: Date.now() }), () => {});
   }, [active, unread, threadId]);
 
-  useEffect(() => () => clearTimeout(typingTimer.current), []);
+  useEffect(() => {
+    const timers = typingTimers.current;
+    return () => timers.forEach(clearTimeout);
+  }, []);
+
+  const setTyper = (userId: string, on: boolean) => {
+    clearTimeout(typingTimers.current.get(userId));
+    if (on) typingTimers.current.set(userId, setTimeout(() => setTyper(userId, false), 8000));
+    setTyping((list) => (on ? (list.includes(userId) ? list : [...list, userId]) : list.filter((id) => id !== userId)));
+  };
 
   useLive<MessageEvent>("message", async (e) => {
-    const ours = e.threadId === threadId || (!threadId && (e.senderId === otherId || e.senderId === meId));
+    const ours = e.threadId === threadId || (!threadId && (e.senderId === chatId || e.senderId === meId));
     if (!ours) return;
-    const data: { message: Message; otherId: string } | null = await getJSON(`/api/messages?message=${e.messageId}`);
-    if (!data || data.otherId !== otherId) return;
+    const data: { message: Message; otherId: string | null; group: boolean } | null = await getJSON(`/api/messages?message=${e.messageId}`);
+    if (!data || (threadId ? data.message.threadId !== threadId : data.group || data.otherId !== chatId)) return;
     setConvo((c) => c && (c.threadId ? c : { ...c, threadId: data.message.threadId }));
-    if (e.senderId === otherId) {
-      clearTimeout(typingTimer.current);
-      setTyping(false);
-    }
+    if (e.senderId !== meId) setTyper(e.senderId, false);
     setMessages((list) => upsert(list, data.message));
+    if (isEvent(data.message))
+      getJSON(`/api/messages?with=${data.message.threadId}`).then(
+        (fresh: Conversation | null) =>
+          fresh && setConvo((c) => c && { ...c, name: fresh.name, photo: fresh.photo, people: fresh.people, other: fresh.other, seen: fresh.seen, seenAt: fresh.seenAt }),
+      );
   });
 
   useLive<TypingEvent>("typing", (e) => {
-    if (e.threadId !== threadId || e.userId !== otherId) return;
-    clearTimeout(typingTimer.current);
-    setTyping(e.typing);
-    if (e.typing) typingTimer.current = setTimeout(() => setTyping(false), 8000);
+    if (e.threadId === threadId && e.userId !== meId) setTyper(e.userId, e.typing);
   });
 
   useLive<SeenEvent>("seen", (e) => {
     if (e.threadId !== threadId) return;
-    if (e.userId === otherId) setConvo((c) => c && { ...c, seenAt: e.at });
-    if (e.userId === meId) setConvo((c) => c && { ...c, readAt: Math.max(c.readAt, e.at) });
+    if (e.userId === meId) return setConvo((c) => c && { ...c, readAt: Math.max(c.readAt, e.at) });
+    setConvo((c) => {
+      if (!c) return c;
+      const seen = [...c.seen.filter((x) => x.userId !== e.userId), { userId: e.userId, at: e.at }];
+      return { ...c, seen, seenAt: Math.max(...seen.map((x) => x.at)) };
+    });
   });
 
   useLive<PresenceEvent>("presence", (e) => {
-    if (e.userId !== otherId) return;
-    setConvo((c) => c && { ...c, other: { ...c.other, online: e.online, activeAt: e.online ? c.other.activeAt : Date.now() } });
+    const flip = <P extends { id: string; online: boolean; activeAt: number | null }>(p: P) =>
+      p.id === e.userId ? { ...p, online: e.online, activeAt: e.online ? p.activeAt : Date.now() } : p;
+    setConvo((c) => c && { ...c, other: flip(c.other), people: c.people.map(flip) });
   });
 
   const ping = (on: boolean) => {
@@ -123,7 +137,7 @@ export function useConversation(otherId: string, meId: string, initial: Conversa
     const kind = d.file ? "photo" : d.like ? "like" : "text";
     setMessages((list) => [...list, { id, threadId: threadId ?? "", senderId: meId, kind, text: d.text ?? null, photo, story: null, sender: null, target: null, createdAt: Date.now(), status: "sending" }]);
     const form = new FormData();
-    form.set("to", threadId ?? otherId);
+    form.set("to", threadId ?? chatId);
     if (d.file) form.set("photo", d.file);
     else if (d.like) form.set("like", "1");
     else form.set("text", d.text ?? "");

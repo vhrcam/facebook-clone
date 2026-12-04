@@ -9,7 +9,7 @@ import type { Conversation } from "@/lib/messages";
 import { ChatComposer } from "./ChatComposer";
 import { presence } from "./format";
 import { InfoIcon, PhoneIcon, ProfileIcon, VideoCallIcon } from "./icons";
-import { Intro, MessageList } from "./MessageList";
+import { GroupIntro, Intro, MessageList } from "./MessageList";
 import { useConversation, usePageVisible } from "./useConversation";
 
 const hbtn = "grid h-9 w-9 place-items-center rounded-full text-purple hover:bg-hover";
@@ -28,7 +28,7 @@ export function ConversationSkeleton() {
 export function ConversationView({ initial }: { initial: Conversation }) {
   const me = useMe();
   const visible = usePageVisible();
-  const { convo, messages, typing, send, ping, loadOlder } = useConversation(initial.other.id, me.id, initial, visible);
+  const { convo, messages, typing, send, ping, loadOlder } = useConversation(initial.group ? initial.threadId! : initial.other.id, me.id, initial, visible);
   const [info, setInfo] = useState(false);
   const c = convo ?? initial;
   const other = c.other;
@@ -67,11 +67,12 @@ export function ConversationView({ initial }: { initial: Conversation }) {
         <MessageList
           messages={messages}
           meId={me.id}
-          other={other}
+          people={c.people}
+          group={c.group}
           typing={typing}
-          seenAt={c.seenAt}
+          seen={c.seen}
           more={c.more}
-          intro={<Intro other={other} friends={c.friends} size={72} />}
+          intro={c.group ? <GroupIntro chat={c} size={72} /> : <Intro other={other} friends={c.friends} size={72} />}
           onTop={loadOlder}
         />
         <ChatComposer key={other.id} onSend={send} onTyping={ping} autoFocus />

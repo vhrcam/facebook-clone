@@ -4,8 +4,9 @@ import Link from "next/link";
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { Avatar } from "@/components/Avatar";
 import { LikeSolid } from "@/components/feed/icons";
-import type { Person } from "@/lib/messages";
-import { stamp } from "./format";
+import type { Person, Seen, Thread } from "@/lib/messages";
+import { ChatAvatar } from "./ChatAvatar";
+import { chatTitle, eventText, isEvent, stamp } from "./format";
 import { SendingIcon, SentIcon } from "./icons";
 import { StoryReply } from "./StoryReply";
 import type { Msg } from "./useConversation";
@@ -75,12 +76,23 @@ export function Intro({ other, friends, size = 60 }: { other: Person; friends: b
   );
 }
 
+export function GroupIntro({ chat, size = 60 }: { chat: Pick<Thread, "group" | "name" | "photo" | "people">; size?: number }) {
+  return (
+    <div className="flex flex-col items-center px-4 pt-6 pb-4 text-center">
+      <ChatAvatar chat={chat} size={size} online={false} />
+      <div className="mt-2 text-[17px] font-semibold">{chatTitle(chat)}</div>
+      <div className="text-[13px] text-muted">{chat.people.length + 1} members</div>
+    </div>
+  );
+}
+
 export function MessageList({
   messages,
   meId,
-  other,
+  people,
+  group,
   typing,
-  seenAt,
+  seen,
   more,
   intro,
   compact,
@@ -88,14 +100,17 @@ export function MessageList({
 }: {
   messages: Msg[];
   meId: string;
-  other: Person;
-  typing: boolean;
-  seenAt: number;
+  people: Person[];
+  group: boolean;
+  typing: string[];
+  seen: Seen[];
   more: boolean;
   intro: ReactNode;
   compact?: boolean;
   onTop: () => void;
 }) {
+  const other = people[0];
+  const seenAt = group ? 0 : (seen.find((x) => x.userId === other?.id)?.at ?? 0);
   const box = useRef<HTMLDivElement>(null);
   const stick = useRef(true);
   const height = useRef(0);
@@ -121,6 +136,14 @@ export function MessageList({
   const trailing = messages.slice(run);
   const seenIndex = trailing.findLastIndex((m) => !m.status && m.createdAt <= seenAt);
   const lastMine = trailing[trailing.length - 1];
+  const heads = new Map<number, Person[]>();
+  if (group)
+    for (const p of people) {
+      const at = seen.find((x) => x.userId === p.id)?.at ?? 0;
+      const i = messages.findLastIndex((m) => !m.status && m.createdAt <= at);
+      if (i >= 0 && messages[i].senderId !== p.id) heads.set(i, [...(heads.get(i) ?? []), p]);
+    }
+  const typers = typing.map((id) => people.find((p) => p.id === id)).filter((p): p is Person => !!p);
 
   return (
     <div
@@ -139,20 +162,38 @@ export function MessageList({
         const next = messages[i + 1];
         const mine = m.senderId === meId;
         const time = !prev || m.createdAt - prev.createdAt > GAP;
-        const first = time || !!m.story || prev.senderId !== m.senderId || m.createdAt - prev.createdAt > GROUP;
-        const last = !next || !!next.story || next.senderId !== m.senderId || next.createdAt - m.createdAt > GROUP;
+        const first = time || !!m.story || isEvent(prev) || prev.senderId !== m.senderId || m.createdAt - prev.createdAt > GROUP;
+        const last = !next || !!next.story || isEvent(next) || next.senderId !== m.senderId || next.createdAt - m.createdAt > GROUP;
         const t = i - run;
-        const seenHere = mine && t >= 0 && t === seenIndex;
-        const statusHere = mine && m === lastMine && t !== seenIndex;
+        const seenHere = !group && mine && t >= 0 && t === seenIndex;
+        const statusHere = mine && (group ? i === messages.length - 1 && !heads.has(i) : m === lastMine && t !== seenIndex);
+        const seenBy = heads.get(i);
+        const stampRow = time && (
+          <div className="py-3 text-center text-[12px] font-medium text-muted" suppressHydrationWarning>
+            {stamp(m.createdAt)}
+          </div>
+        );
+        const headRow = seenBy && (
+          <div className="mt-0.5 flex justify-end gap-0.5" title={`Seen by ${seenBy.map((p) => p.name).join(", ")}`}>
+            {seenBy.map((p) => (
+              <Avatar key={p.id} user={p} size={14} />
+            ))}
+          </div>
+        );
+        if (isEvent(m))
+          return (
+            <div key={m.id}>
+              {stampRow}
+              <div className="px-4 py-2 text-center text-[12px] text-muted">{eventText(m, meId)}</div>
+              {headRow}
+            </div>
+          );
         return (
           <div key={m.id}>
-            {time && (
-              <div className="py-3 text-center text-[12px] font-medium text-muted" suppressHydrationWarning>
-                {stamp(m.createdAt)}
-              </div>
-            )}
-            <div className={`flex items-end gap-2 ${mine ? "justify-end" : ""} ${first && !time ? "mt-2" : "mt-0.5"}`}>
-              {!mine && (last ? <Avatar user={other} size={28} /> : <span className="w-7 shrink-0" />)}
+            {stampRow}
+            {group && !mine && first && <div className={`mt-2 ml-9 px-3 text-[12px] text-muted`}>{m.sender?.firstName ?? ""}</div>}
+            <div className={`flex items-end gap-2 ${mine ? "justify-end" : ""} ${first && !time && !(group && !mine) ? "mt-2" : "mt-0.5"}`}>
+              {!mine && (last ? <Avatar user={group ? (m.sender ?? other) : other} size={28} /> : <span className="w-7 shrink-0" />)}
               <div className={`flex min-w-0 flex-col ${compact ? "max-w-[75%]" : "max-w-[min(65%,560px)]"} ${mine ? "items-end" : "items-start"}`}>
                 {m.story && <StoryReply message={m} mine={mine} />}
                 <Body m={m} mine={mine} first={first} last={last} compact={compact} onImage={toBottom} />
@@ -163,6 +204,7 @@ export function MessageList({
                 <Avatar user={other} size={14} />
               </div>
             )}
+            {headRow}
             {statusHere && (
               <div className="mt-0.5 flex justify-end text-muted">
                 {m.status === "failed" ? (
@@ -181,7 +223,9 @@ export function MessageList({
           </div>
         );
       })}
-      {typing && <Typing other={other} />}
+      {typers.map((p) => (
+        <Typing key={p.id} other={p} />
+      ))}
     </div>
   );
 }
