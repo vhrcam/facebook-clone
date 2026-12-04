@@ -19,7 +19,8 @@ export async function feedPage(source: FeedSource, viewerId: string, cursor: str
   const arg = (v: InValue) => `?${args.push(v)}`;
   let where = VISIBLE;
   if (source.kind === "home") {
-    where += ` and (p.author_id = ?1 or p.target_id = ?1 or p.author_id in ${FRIENDS_OF_VIEWER})
+    where += ` and (p.group_id in (select group_id from group_members where user_id = ?1)
+        or (p.group_id is null and (p.author_id = ?1 or p.target_id = ?1 or p.author_id in ${FRIENDS_OF_VIEWER})))
       and p.id not in (select post_id from hidden_posts where user_id = ?1)`;
   } else if (source.kind === "profile") {
     const user = arg(source.userId);
