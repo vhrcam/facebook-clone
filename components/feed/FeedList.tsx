@@ -11,7 +11,12 @@ import { useNewPosts } from "./store";
 
 const query = (source: FeedSource, cursor: string) => {
   const params = new URLSearchParams({ kind: source.kind, cursor });
-  if (source.kind === "profile") params.set("user", source.userId);
+  if (source.kind === "profile") {
+    params.set("user", source.userId);
+    if (source.year) params.set("year", String(source.year));
+    if (source.by) params.set("by", source.by);
+    if (source.privacy) params.set("privacy", source.privacy);
+  }
   if (source.kind === "search") params.set("q", source.q);
   if (source.kind === "group") params.set("group", source.groupId);
   return `/api/feed?${params}`;
@@ -19,7 +24,14 @@ const query = (source: FeedSource, cursor: string) => {
 
 const fits = (source: FeedSource, p: Post) => {
   if (source.kind === "home") return true;
-  if (source.kind === "profile") return !p.group && (p.author.id === source.userId || p.target?.id === source.userId);
+  if (source.kind === "profile")
+    return (
+      !p.group &&
+      (p.author.id === source.userId || p.target?.id === source.userId) &&
+      (!source.year || new Date(p.createdAt).getFullYear() === source.year) &&
+      source.by !== "others" &&
+      (!source.privacy || p.audience === source.privacy)
+    );
   if (source.kind === "group") return p.group?.id === source.groupId;
   return source.kind === "groups" && !!p.group;
 };

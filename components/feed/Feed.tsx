@@ -14,6 +14,7 @@ export async function Feed({ source }: { source: FeedSource }) {
   return (
     <MeProvider me={{ id: me.id, name: me.name, firstName: me.firstName, username: me.username, avatar: me.avatar, defaultAudience: me.defaultAudience }}>
       <FeedList
+        key={source.kind === "profile" ? `${JSON.stringify(source)}:${posts.map((p) => p.id).join()}` : undefined}
         source={source}
         initial={posts}
         next={next}

@@ -1,11 +1,13 @@
 import "server-only";
 import type { InValue } from "@libsql/client";
 import { run } from "./db";
-import { COLUMNS, FRIENDS_OF_VIEWER, hydrate, VISIBLE } from "./posts";
+import { COLUMNS, FRIENDS_OF_VIEWER, hydrate, isAudience, VISIBLE, type Audience } from "./posts";
+
+export type ProfileFilters = { year?: number; by?: "you" | "others"; privacy?: Audience };
 
 export type FeedSource =
   | { kind: "home" }
-  | { kind: "profile"; userId: string }
+  | ({ kind: "profile"; userId: string } & ProfileFilters)
   | { kind: "search"; q: string }
   | { kind: "group"; groupId: string }
   | { kind: "groups" };
@@ -24,9 +26,26 @@ const score = (epoch: string) => `(
   + (case when p.group_id is null then 2 else 0 end)
   - (${epoch} - p.created_at) / ${6 * HOUR}.0)`;
 
+function profileFilters(get: (key: string) => string | null | undefined): ProfileFilters {
+  const year = Number(get("year"));
+  const by = get("by");
+  const privacy = get("privacy");
+  return {
+    ...(year >= 1970 && year <= 9999 ? { year } : {}),
+    ...(by === "you" || by === "others" ? { by } : {}),
+    ...(isAudience(privacy) ? { privacy } : {}),
+  };
+}
+
+export const profileSource = (userId: string, params: Record<string, string | string[] | undefined>): { kind: "profile"; userId: string } & ProfileFilters => ({
+  kind: "profile",
+  userId,
+  ...profileFilters((key) => [params[key]].flat()[0]),
+});
+
 export function parseSource(params: URLSearchParams): FeedSource {
   const kind = params.get("kind");
-  if (kind === "profile") return { kind, userId: params.get("user") ?? "" };
+  if (kind === "profile") return { kind, userId: params.get("user") ?? "", ...profileFilters((key) => params.get(key)) };
   if (kind === "search") return { kind, q: params.get("q") ?? "" };
   if (kind === "group") return { kind, groupId: params.get("group") ?? "" };
   if (kind === "groups") return { kind };
@@ -44,6 +63,9 @@ export async function feedPage(source: FeedSource, viewerId: string, cursor: str
   } else if (source.kind === "profile") {
     const user = arg(source.userId);
     where += ` and p.group_id is null and (p.author_id = ${user} or p.target_id = ${user} or exists (select 1 from post_tags pt where pt.post_id = p.id and pt.user_id = ${user}))`;
+    if (source.year) where += ` and strftime('%Y', p.created_at / 1000, 'unixepoch', 'localtime') = ${arg(String(source.year))}`;
+    if (source.by) where += ` and p.author_id ${source.by === "you" ? "=" : "!="} ${user}`;
+    if (source.privacy && source.userId === viewerId) where += ` and p.audience = ${arg(source.privacy)}`;
   } else if (source.kind === "group") {
     where += ` and p.group_id = ${arg(source.groupId)}`;
   } else if (source.kind === "groups") {

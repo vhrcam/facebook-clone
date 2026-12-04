@@ -270,6 +270,17 @@ export async function deletePost(id: string, userId: string) {
   return rowsAffected > 0;
 }
 
+const ON_PROFILE = `(p.author_id = ?2 or p.target_id = ?2 or exists (select 1 from post_tags t where t.post_id = p.id and t.user_id = ?2))`;
+
+export async function postYears(userId: string, viewerId: string) {
+  const { rows } = await run(
+    `select distinct strftime('%Y', p.created_at / 1000, 'unixepoch', 'localtime') as y from posts p
+     where p.group_id is null and ${ON_PROFILE} and ${VISIBLE} order by y desc`,
+    [viewerId, userId],
+  );
+  return rows.map((r) => Number(r.y));
+}
+
 export async function setSaved(postId: string, userId: string, saved: boolean) {
   if (saved) await run("insert or ignore into saved (user_id, post_id, saved_at) values (?, ?, ?)", [userId, postId, Date.now()]);
   else await run("delete from saved where user_id = ? and post_id = ?", [userId, postId]);
