@@ -50,8 +50,8 @@ function SearchGroups() {
   );
 }
 
-export function GroupsNav({ joined, now }: { joined: NavGroup[]; now: number }) {
-  return <Nav path={usePathname() ?? ""} joined={joined} now={now} search={<SearchGroups />} />;
+export function GroupsNav({ joined }: { joined: NavGroup[] }) {
+  return <Nav path={usePathname() ?? ""} joined={joined} search={<SearchGroups />} />;
 }
 
 export function GroupsNavPlaceholder() {
@@ -59,7 +59,6 @@ export function GroupsNavPlaceholder() {
     <Nav
       path=""
       joined={null}
-      now={0}
       search={
         <div className={searchBox}>
           <SearchIcon width={16} height={16} className="text-muted" />
@@ -70,7 +69,7 @@ export function GroupsNavPlaceholder() {
   );
 }
 
-function Nav({ path, joined, now, search }: { path: string; joined: NavGroup[] | null; now: number; search: ReactNode }) {
+function Nav({ path, joined, search }: { path: string; joined: NavGroup[] | null; search: ReactNode }) {
   return (
     <nav className="p-2">
       <div className="flex items-center justify-between px-2 pb-2 pt-3">
@@ -114,7 +113,7 @@ function Nav({ path, joined, now, search }: { path: string; joined: NavGroup[] |
           ))
         : joined.map((g) => {
             const active = path === `/groups/${g.slug}` || path.startsWith(`/groups/${g.slug}/`);
-            const seen = g.lastPostAt ? `Last active ${longAgo(g.lastPostAt, now)}` : g.visitedAt ? `You last visited ${longAgo(g.visitedAt, now)}` : null;
+            const seen = g.lastPostAt ? `Last active ${longAgo(g.lastPostAt)}` : g.visitedAt ? `You last visited ${longAgo(g.visitedAt)}` : null;
             return (
               <Link key={g.id} href={`/groups/${g.slug}`} className={`flex items-center gap-3 rounded-lg p-2 ${active ? "bg-hover" : "hover:bg-hover"}`}>
                 <GroupThumb cover={g.cover} name={g.name} size={60} />

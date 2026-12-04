@@ -49,7 +49,7 @@ export function DiscoverCard({ group }: { group: SuggestedGroup }) {
   );
 }
 
-export function JoinedCard({ group, now }: { group: JoinedGroup; now: number }) {
+export function JoinedCard({ group }: { group: JoinedGroup }) {
   return (
     <div className="rounded-lg bg-card p-4 shadow-card">
       <div className="flex items-center gap-3">
@@ -61,7 +61,7 @@ export function JoinedCard({ group, now }: { group: JoinedGroup; now: number }) 
             {group.name}
           </Link>
           <p className="mt-1 text-[13px] text-muted">
-            {group.visitedAt ? `You last visited ${longAgo(group.visitedAt, now)}` : `You joined ${longAgo(group.joinedAt, now)}`}
+            {group.visitedAt ? `You last visited ${longAgo(group.visitedAt)}` : `You joined ${longAgo(group.joinedAt)}`}
           </p>
         </div>
       </div>

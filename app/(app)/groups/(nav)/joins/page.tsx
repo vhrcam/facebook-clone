@@ -14,7 +14,6 @@ async function Joined() {
   const me = await currentUser();
   const groups = await joinedGroups(me.id);
   await connection();
-  const now = Date.now();
   if (!groups.length)
     return (
       <div className="flex flex-col items-center py-20 text-center">
@@ -33,7 +32,7 @@ async function Joined() {
           <h2 className="mb-4 text-[20px] font-bold">Groups you manage</h2>
           <div className={grid}>
             {managed.map((g) => (
-              <JoinedCard key={g.id} group={g} now={now} />
+              <JoinedCard key={g.id} group={g} />
             ))}
           </div>
         </section>
@@ -43,7 +42,7 @@ async function Joined() {
           <h2 className="mb-4 text-[20px] font-bold">All groups you&apos;ve joined ({others.length})</h2>
           <div className={grid}>
             {others.map((g) => (
-              <JoinedCard key={g.id} group={g} now={now} />
+              <JoinedCard key={g.id} group={g} />
             ))}
           </div>
         </section>
