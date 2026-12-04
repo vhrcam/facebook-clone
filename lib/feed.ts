@@ -12,6 +12,18 @@ export type FeedSource =
 
 export const PAGE_SIZE = 5;
 
+const HOUR = 3_600_000;
+
+const score = (epoch: string) => `(
+  min((select count(*) from reactions r where r.post_id = p.id)
+    + 2 * (select count(*) from comments c where c.post_id = p.id)
+    + 3 * (select count(*) from posts s where s.shared_post_id = p.id), 40) * 0.25
+  + min((select count(*) from reactions r join posts q on q.id = r.post_id where r.user_id = ?1 and q.author_id = p.author_id and q.id != p.id)
+    + (select count(*) from comments c join posts q on q.id = c.post_id where c.author_id = ?1 and q.author_id = p.author_id and q.id != p.id), 20) * 0.3
+  + (case when p.author_id = ?1 and ${epoch} - p.created_at < ${24 * HOUR} then 4 else 0 end)
+  + (case when p.group_id is null then 2 else 0 end)
+  - (${epoch} - p.created_at) / ${6 * HOUR}.0)`;
+
 export function parseSource(params: URLSearchParams): FeedSource {
   const kind = params.get("kind");
   if (kind === "profile") return { kind, userId: params.get("user") ?? "" };
@@ -41,6 +53,15 @@ export async function feedPage(source: FeedSource, viewerId: string, cursor: str
     const q = source.q.trim();
     if (!q) return { posts: [], next: null };
     where += ` and p.text like ${arg(`%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`)} escape '\\'`;
+  }
+  if (source.kind === "home") {
+    const [epoch, offset] = cursor?.startsWith("r") ? cursor.slice(1).split("_").map(Number) : [Number((await run("select cast(unixepoch('subsec') * 1000 as integer) as t")).rows[0].t), 0];
+    const { rows } = await run(
+      `select ${COLUMNS}, ${score(arg(epoch))} as score from posts p where ${where} and p.created_at <= ?${args.length}
+       order by score desc, p.id desc limit ${arg(limit + 1)} offset ${arg(offset)}`,
+      args,
+    );
+    return { posts: await hydrate(rows.slice(0, limit), viewerId), next: rows.length > limit ? `r${epoch}_${offset + limit}` : null };
   }
   const [at, id] = cursor?.split("_") ?? [];
   if (at && id) {
