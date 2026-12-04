@@ -1,6 +1,7 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { redirect } from "next/navigation";
 import * as market from "@/lib/marketplace";
 import { saveUpload } from "@/lib/media";
 import { sendMessage } from "@/lib/messages";
@@ -33,6 +34,12 @@ export async function deleteListing(listingId: string) {
   const ok = await market.removeListing(listingId, me.id);
   refresh();
   return ok;
+}
+
+export async function deleteListingAndLeave(listingId: string) {
+  const me = await currentUser();
+  await market.removeListing(listingId, me.id);
+  redirect("/marketplace/you/selling");
 }
 
 export async function createListing(form: FormData) {

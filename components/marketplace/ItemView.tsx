@@ -2,9 +2,8 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
-import { deleteListing, markListing, messageSeller, toggleSavedListing } from "@/app/(app)/marketplace/actions";
+import { deleteListingAndLeave, markListing, messageSeller, toggleSavedListing } from "@/app/(app)/marketplace/actions";
 import { Avatar } from "@/components/Avatar";
 import { Confirm } from "@/components/groups/Confirm";
 import { BookmarkIcon, ChevronLeft, ChevronRight, MessengerIcon, PinIcon } from "@/components/icons";
@@ -56,7 +55,6 @@ function Photos({ listing }: { listing: Listing }) {
 }
 
 function SellerTools({ listing }: { listing: Listing }) {
-  const router = useRouter();
   const [status, setStatus] = useState(listing.status);
   const [deleting, setDeleting] = useState(false);
   const [pending, start] = useTransition();
@@ -84,12 +82,7 @@ function SellerTools({ listing }: { listing: Listing }) {
           action="Delete"
           pending={pending}
           onClose={() => setDeleting(false)}
-          onConfirm={() =>
-            start(async () => {
-              await deleteListing(listing.id);
-              router.replace("/marketplace/you/selling");
-            })
-          }
+          onConfirm={() => start(() => deleteListingAndLeave(listing.id))}
         />
       )}
     </div>
