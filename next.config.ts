@@ -5,7 +5,7 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   images: { unoptimized: true },
   serverExternalPackages: ["sharp"],
-  experimental: { serverActions: { bodySizeLimit: "40mb" } },
+  experimental: { serverActions: { bodySizeLimit: "110mb" } },
   turbopack: {
     rules: {
       "*.css": {
