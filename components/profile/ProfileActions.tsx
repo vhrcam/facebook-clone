@@ -70,6 +70,7 @@ export function OwnActions({ edit }: { edit: React.ReactNode }) {
 
 export function ProfileActions({ userId, rel: initial, firstName }: { userId: string; rel: Rel; firstName: string }) {
   const [rel, setRel] = useState(initial);
+  const [suggesting, setSuggesting] = useState(false);
   const [pending, start] = useTransition();
   const run = (fn: (id: string) => Promise<void>, next: Rel) =>
     start(async () => {
@@ -118,8 +119,15 @@ export function ProfileActions({ userId, rel: initial, firstName }: { userId: st
         />
       )}
       {message}
-      <button aria-label="More" className={`${gray} px-3`}>
-        <ChevronDown width={16} height={16} />
+      <button
+        onClick={() => {
+          setSuggesting(!suggesting);
+          togglePymk();
+        }}
+        aria-label={suggesting ? "Hide people you may know" : "Show people you may know"}
+        className={`${gray} px-3`}
+      >
+        <ChevronDown width={16} height={16} className={suggesting ? "rotate-180" : ""} />
       </button>
     </div>
   );

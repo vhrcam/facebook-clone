@@ -9,10 +9,20 @@ import { ChevronLeft, ChevronRight, CloseIcon, PersonAddIcon } from "@/component
 
 type Item = { user: { id: string; name: string; username: string; avatar: string | null }; mutual: { count: number; users: { id: string; name: string; avatar: string | null }[] } };
 
-export function PeopleYouMayKnow({ items: initial, togglable, className = "mb-4" }: { items: Item[]; togglable?: boolean; className?: string }) {
+export function PeopleYouMayKnow({
+  items: initial,
+  togglable,
+  startHidden = false,
+  className = "mb-4",
+}: {
+  items: Item[];
+  togglable?: boolean;
+  startHidden?: boolean;
+  className?: string;
+}) {
   const [items, setItems] = useState(initial);
   const [sent, setSent] = useState<Set<string>>(new Set());
-  const [hidden, setHidden] = useState(false);
+  const [hidden, setHidden] = useState(startHidden);
   const [edges, setEdges] = useState({ left: false, right: true });
   const strip = useRef<HTMLDivElement>(null);
 

@@ -12,7 +12,7 @@ import { ProfileTabs } from "./ProfileTabs";
 
 export async function ProfileHeader({ username }: { username: string }) {
   const { viewer, profile, own, rel, count, mutual, friends, story } = await loadProfile(username);
-  const people = own ? await suggestions(viewer.id, 12) : [];
+  const people = await suggestions(viewer.id, 12);
   return (
     <div className="relative bg-card shadow-card">
       {profile.cover && (
@@ -79,7 +79,7 @@ export async function ProfileHeader({ username }: { username: string }) {
               )}
             </div>
           </div>
-          {own && <PeopleYouMayKnow items={people} togglable />}
+          <PeopleYouMayKnow items={people} togglable startHidden={!own} />
           <div className="border-t border-divider" />
           <ProfileTabs username={profile.username} own={own} />
         </div>
