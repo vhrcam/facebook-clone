@@ -157,7 +157,10 @@ export async function hidePost(postId: string, hidden: boolean) {
 
 export async function deletePost(postId: string) {
   const me = await currentUser();
-  return posts.deletePost(postId, me.id);
+  const audience = await postAudience(postId);
+  const deleted = await posts.deletePost(postId, me.id);
+  if (deleted) publish(audience, { type: "post", postId });
+  return deleted;
 }
 
 export async function sharePost(postId: string, text: string, audience: string) {
