@@ -12,7 +12,7 @@ async function Thread({ params }: { params: Promise<{ threadId: string }> }) {
   if (!convo) notFound();
   return (
     <MeProvider me={{ id: me.id, name: me.name, firstName: me.firstName, username: me.username, avatar: me.avatar, defaultAudience: me.defaultAudience }}>
-      <ConversationView key={convo.other.id} initial={convo} />
+      <ConversationView key={convo.threadId ?? convo.other.id} initial={convo} />
     </MeProvider>
   );
 }

@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import { useCallback, useRef, useState } from "react";
-import { Avatar } from "@/components/Avatar";
 import { useMe } from "@/components/feed/me";
 import { ChevronDown, CloseIcon } from "@/components/icons";
 import { Badge } from "@/components/shell/Badge";
 import { useDismiss } from "@/components/shell/useDismiss";
 import { ChatComposer } from "./ChatComposer";
-import { presence } from "./format";
+import { ChatAvatar } from "./ChatAvatar";
+import { chatTitle, presence } from "./format";
 import { MinimizeIcon, PhoneIcon, VideoCallIcon } from "./icons";
 import { GroupIntro, Intro, MessageList } from "./MessageList";
 import { useConversation, usePageVisible } from "./useConversation";
@@ -36,12 +36,13 @@ export function ChatWindow({ userId, minimized, right, bottom, focus, onMinimize
   const closeMenu = useCallback(() => setMenu(false), []);
   useDismiss(menuRef, menu, closeMenu);
   const other = convo?.other;
+  const title = convo ? chatTitle(convo) : "";
 
   if (minimized)
     return (
       <div className="group fixed z-30" style={{ right: 16, bottom }}>
-        <button type="button" onClick={onExpand} aria-label={other ? `Open chat with ${other.name}` : "Open chat"} className="relative block rounded-full shadow-[0_2px_8px_var(--shadow-strong)]">
-          {other ? <Avatar user={other} size={48} online={other.online} /> : <span className="block h-12 w-12 rounded-full bg-btn" />}
+        <button type="button" onClick={onExpand} aria-label={convo ? `Open chat with ${title}` : "Open chat"} className="relative block rounded-full shadow-[0_2px_8px_var(--shadow-strong)]">
+          {convo ? <ChatAvatar chat={convo} size={48} /> : <span className="block h-12 w-12 rounded-full bg-btn" />}
           <Badge count={unread} className="-right-1 -top-1" />
         </button>
         <button
@@ -52,29 +53,29 @@ export function ChatWindow({ userId, minimized, right, bottom, focus, onMinimize
         >
           <CloseIcon width={10} height={10} />
         </button>
-        {other && (
+        {convo && (
           <span className="pointer-events-none absolute right-full top-1/2 mr-3 hidden -translate-y-1/2 whitespace-nowrap rounded-lg bg-card px-3 py-2 text-[15px] font-medium shadow-menu group-hover:block">
-            {other.name}
+            {title}
           </span>
         )}
       </div>
     );
 
-  const status = other ? presence(other) : null;
+  const status = !convo ? null : convo.group ? (convo.people.some((p) => p.online) ? "Active now" : null) : presence(convo.other);
   return (
     <div
       role="dialog"
-      aria-label={other ? `Chat with ${other.name}` : "Chat"}
+      aria-label={convo ? `Chat with ${title}` : "Chat"}
       className="fixed bottom-0 z-30 flex h-[455px] w-[328px] flex-col overflow-hidden rounded-t-lg bg-card shadow-menu"
       style={{ right }}
     >
       <div className="relative flex h-12 shrink-0 items-center gap-0.5 px-1.5 shadow-[0_1px_2px_var(--shadow)]">
         <div ref={menuRef} className="min-w-0 flex-1">
           <button type="button" onClick={() => setMenu(!menu)} className="flex max-w-full items-center gap-2 rounded-md p-1 text-left hover:bg-hover">
-            {other ? <Avatar user={other} size={32} online={other.online} /> : <span className="h-8 w-8 shrink-0 rounded-full bg-btn" />}
+            {convo ? <ChatAvatar chat={convo} size={32} /> : <span className="h-8 w-8 shrink-0 rounded-full bg-btn" />}
             <span className="min-w-0">
               <span className="flex items-center gap-1 text-[15px] font-semibold leading-5">
-                <span className="truncate">{other?.name ?? ""}</span>
+                <span className="truncate">{title}</span>
                 <ChevronDown width={12} height={12} className="shrink-0 text-purple" />
               </span>
               {status && <span className="block text-[12px] leading-4 text-muted">{status}</span>}
@@ -85,9 +86,11 @@ export function ChatWindow({ userId, minimized, right, bottom, focus, onMinimize
               <Link href={`/messages/t/${convo.threadId ?? userId}`} onClick={closeMenu} className={item}>
                 Open in Messenger
               </Link>
-              <Link href={`/${other.username}`} onClick={closeMenu} className={item}>
-                View profile
-              </Link>
+              {!convo.group && (
+                <Link href={`/${other.username}`} onClick={closeMenu} className={item}>
+                  View profile
+                </Link>
+              )}
             </div>
           )}
         </div>

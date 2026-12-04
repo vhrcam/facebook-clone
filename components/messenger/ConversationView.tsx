@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Avatar } from "@/components/Avatar";
 import { useMe } from "@/components/feed/me";
 import { BellIcon, SearchIcon } from "@/components/icons";
 import type { Conversation } from "@/lib/messages";
 import { ChatComposer } from "./ChatComposer";
-import { presence } from "./format";
+import { ChatAvatar } from "./ChatAvatar";
+import { chatTitle, presence } from "./format";
 import { InfoIcon, PhoneIcon, ProfileIcon, VideoCallIcon } from "./icons";
 import { GroupIntro, Intro, MessageList } from "./MessageList";
 import { useConversation, usePageVisible } from "./useConversation";
@@ -32,19 +32,31 @@ export function ConversationView({ initial }: { initial: Conversation }) {
   const [info, setInfo] = useState(false);
   const c = convo ?? initial;
   const other = c.other;
-  const status = presence(other);
+  const title = chatTitle(c);
+  const status = c.group ? (c.people.some((p) => p.online) ? "Active now" : null) : presence(other);
+  const who = (
+    <>
+      <ChatAvatar chat={c} size={40} />
+      <span className="min-w-0">
+        <span className="block truncate text-[17px] font-semibold leading-5">{title}</span>
+        {status && <span className="block text-[13px] text-muted">{status}</span>}
+      </span>
+    </>
+  );
 
   return (
     <div className="flex min-w-0 flex-1 gap-4">
       <section className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-lg bg-card shadow-card">
         <div className="flex h-16 shrink-0 items-center gap-2 px-2 shadow-[0_1px_2px_var(--shadow)]">
-          <Link href={`/${other.username}`} className="flex min-w-0 items-center gap-2 rounded-md p-1.5 hover:bg-hover">
-            <Avatar user={other} size={40} online={other.online} />
-            <span className="min-w-0">
-              <span className="block truncate text-[17px] font-semibold leading-5">{other.name}</span>
-              {status && <span className="block text-[13px] text-muted">{status}</span>}
-            </span>
-          </Link>
+          {c.group ? (
+            <button type="button" onClick={() => setInfo(!info)} className="flex min-w-0 items-center gap-2 rounded-md p-1.5 text-left hover:bg-hover">
+              {who}
+            </button>
+          ) : (
+            <Link href={`/${other.username}`} className="flex min-w-0 items-center gap-2 rounded-md p-1.5 hover:bg-hover">
+              {who}
+            </Link>
+          )}
           <div className="ml-auto flex">
             <button type="button" className={hbtn} aria-label="Start a voice call" title="Start a voice call">
               <PhoneIcon />
@@ -75,13 +87,13 @@ export function ConversationView({ initial }: { initial: Conversation }) {
           intro={c.group ? <GroupIntro chat={c} size={72} /> : <Intro other={other} friends={c.friends} size={72} />}
           onTop={loadOlder}
         />
-        <ChatComposer key={other.id} onSend={send} onTyping={ping} autoFocus />
+        <ChatComposer key={c.threadId ?? other.id} onSend={send} onTyping={ping} autoFocus />
       </section>
       {info && (
         <aside className="hidden w-[300px] shrink-0 overflow-y-auto rounded-lg bg-card p-4 shadow-card lg:block">
           <div className="flex flex-col items-center pt-4 text-center">
-            <Avatar user={other} size={72} online={other.online} />
-            <div className="mt-3 text-[17px] font-semibold">{other.name}</div>
+            <ChatAvatar chat={c} size={72} />
+            <div className="mt-3 text-[17px] font-semibold">{title}</div>
             {status && <div className="text-[13px] text-muted">{status}</div>}
             <div className="mt-4 flex gap-6 text-[13px]">
               <Link href={`/${other.username}`} className="flex flex-col items-center gap-1">
