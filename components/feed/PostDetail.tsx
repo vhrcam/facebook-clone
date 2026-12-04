@@ -5,9 +5,11 @@ import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, type ReactNode } from "react";
 import { CloseIcon } from "@/components/icons";
 import { FLogo } from "@/components/Logo";
+import { Unavailable } from "@/components/shell/Unavailable";
 import type { Comment } from "@/lib/comments";
 import type { Post } from "@/lib/posts";
 import { Discussion } from "./Comments";
+import { useMe } from "./me";
 import { Counts, PostContent, PostHeader } from "./PostCard";
 import { useLivePost } from "./store";
 
@@ -69,11 +71,14 @@ export function PostDetail({ post: initial, comments, more, modal }: { post: Pos
   const post = useLivePost(initial);
   const router = useRouter();
   const root = useRef<HTMLDivElement>(null);
+  const me = useMe();
+  const own = post.author.id === me.id || post.target?.id === me.id;
   useEffect(() => {
     if (!post.deleted) return;
     if (modal) router.back();
-    else router.replace("/");
-  }, [post.deleted, modal, router]);
+    else if (own) router.replace("/");
+  }, [post.deleted, modal, own, router]);
+  if (post.deleted && !modal && !own) return <Unavailable />;
   const focusBox = () => root.current?.querySelector<HTMLTextAreaElement>('textarea[aria-label="Write a comment..."]')?.focus();
   const body = (
     <Discussion postId={post.id} postAuthorId={post.author.id} initial={comments} more={more} pinned={modal}>
