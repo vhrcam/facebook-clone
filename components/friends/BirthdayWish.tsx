@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { postBirthdayWish } from "@/app/(app)/events/birthdays/actions";
+import { postBirthdayWish } from "@/app/(app)/events/(nav)/birthdays/actions";
 
 export function BirthdayWish({ friendId, firstName }: { friendId: string; firstName: string }) {
   const [text, setText] = useState("");

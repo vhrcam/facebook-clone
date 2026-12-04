@@ -107,11 +107,11 @@ async function Birthdays() {
 
 export default function BirthdaysPage() {
   return (
-    <main className="mx-auto max-w-[680px] px-2 py-4">
+    <div className="mx-auto max-w-[680px] px-2 py-4">
       <h1 className="mb-4 px-2 text-[24px] font-bold">Birthdays</h1>
       <Suspense fallback={<section className={`${card} h-48`} />}>
         <Birthdays />
       </Suspense>
-    </main>
+    </div>
   );
 }
