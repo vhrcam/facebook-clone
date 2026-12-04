@@ -13,6 +13,5 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     return Response.json(await listComments(id, me.id, { sort: p.get("sort") === "newest" ? "newest" : "relevant", limit }));
   }
   const post = await getPost(id, me.id);
-  if (!post) return Response.json(null, { status: 404 });
-  return Response.json({ reactions: post.reactions, comments: post.comments, shares: post.shares, top: post.top });
+  return Response.json(post, { status: post ? 200 : 404 });
 }

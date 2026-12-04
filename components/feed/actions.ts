@@ -132,7 +132,10 @@ export async function editPost(postId: string, form: FormData) {
   const current = await posts.getPost(postId, me.id);
   if (!current || current.author.id !== me.id) return null;
   const draft = await readDraft(form, me.id, current.photos.map((p) => p.id));
-  if (!draft || !(await posts.updatePost(postId, me.id, draft))) return null;
+  if (!draft) return null;
+  const audience = await postAudience(postId);
+  if (!(await posts.updatePost(postId, me.id, draft))) return null;
+  publish([...new Set([...audience, ...(await postAudience(postId))])], { type: "post", postId });
   const before = new Set(current.tags.map((t) => t.id));
   for (const userId of draft.tagIds) if (!before.has(userId)) await notify({ userId, actorId: me.id, type: "tag", postId });
   for (const userId of before) if (!draft.tagIds.includes(userId)) await unnotify({ userId, actorId: me.id, type: "tag", postId });
