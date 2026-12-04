@@ -2,7 +2,7 @@
 
 import * as comments from "@/lib/comments";
 import { friendIds, friendsOf } from "@/lib/friends";
-import { groupById, isMember } from "@/lib/groups";
+import { groupById, groupMembers, isMember } from "@/lib/groups";
 import { publish } from "@/lib/live";
 import { saveUpload } from "@/lib/media";
 import { notify, unnotify } from "@/lib/notifications";
@@ -94,9 +94,15 @@ export async function reactToComment(commentId: string, type: CommentReaction | 
   return (await commentReactions([commentId], me.id)).get(commentId)!;
 }
 
-export async function tagSuggestions() {
+async function privateMembers(groupId: string | null | undefined, viewerId: string) {
+  if (!groupId || (await groupById(groupId))?.privacy !== "private") return null;
+  return new Set((await groupMembers(groupId, viewerId)).map((m) => m.id));
+}
+
+export async function tagSuggestions(groupId?: string) {
   const me = await currentUser();
-  return friendsOf(me.id);
+  const [friends, members] = await Promise.all([friendsOf(me.id), privateMembers(groupId, me.id)]);
+  return members ? friends.filter((f) => members.has(f.id)) : friends;
 }
 
 async function readDraft(form: FormData, userId: string, existing: string[] = []) {
@@ -124,6 +130,8 @@ export async function createPost(form: FormData) {
   if (targetId && targetId !== me.id && !(await friendIds(me.id)).includes(targetId)) return null;
   const draft = await readDraft(form, me.id);
   if (!draft) return null;
+  const members = await privateMembers(groupId, me.id);
+  if (members) draft.tagIds = draft.tagIds.filter((id) => members.has(id));
   const id = await posts.createPost({ authorId: me.id, targetId: targetId === me.id ? null : targetId, groupId, ...draft });
   if (form.get("setDefault") === "1" && !groupId) await posts.setDefaultAudience(me.id, draft.audience);
   for (const userId of draft.tagIds) await notify({ userId, actorId: me.id, type: "tag", postId: id });
@@ -137,6 +145,8 @@ export async function editPost(postId: string, form: FormData) {
   if (!current || current.author.id !== me.id) return null;
   const draft = await readDraft(form, me.id, current.photos.map((p) => p.id));
   if (!draft) return null;
+  const members = await privateMembers(current.group?.id, me.id);
+  if (members) draft.tagIds = draft.tagIds.filter((id) => members.has(id));
   const audience = await postAudience(postId);
   if (!(await posts.updatePost(postId, me.id, draft))) return null;
   publish([...new Set([...audience, ...(await postAudience(postId))])], { type: "post", postId });

@@ -81,8 +81,8 @@ export function CreatePost({
   const ready = (!!text.trim() || photos.length > 0 || !!feeling || tags.length > 0) && !busy;
 
   useEffect(() => {
-    if (view === "tags" && !friends) tagSuggestions().then(setFriends, () => setFriends([]));
-  }, [view, friends]);
+    if (view === "tags" && !friends) tagSuggestions(place?.id).then(setFriends, () => setFriends([]));
+  }, [view, friends, place?.id]);
 
   useEffect(() => {
     const el = area.current;
