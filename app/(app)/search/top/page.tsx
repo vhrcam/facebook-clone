@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { Feed } from "@/components/feed/Feed";
 import { FeedSkeleton } from "@/components/feed/FeedList";
+import { GroupResults } from "@/components/groups/GroupResults";
 import { PeopleResults, ResultsSkeleton } from "@/components/search/PeopleResults";
 
 type Props = { searchParams: Promise<{ q?: string }> };
@@ -11,6 +12,9 @@ async function Results({ searchParams }: Props) {
     <>
       <Suspense fallback={<ResultsSkeleton />}>
         <PeopleResults q={q} limit={5} seeAll />
+      </Suspense>
+      <Suspense fallback={<ResultsSkeleton />}>
+        <GroupResults q={q} limit={3} seeAll />
       </Suspense>
       <Suspense fallback={<FeedSkeleton />}>
         <Feed source={{ kind: "search", q }} />
