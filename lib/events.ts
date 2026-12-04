@@ -201,3 +201,14 @@ export async function cancelEvent(hostId: string, eventId: string) {
   const { rowsAffected } = await run("delete from events where id = ? and host_id = ?", [eventId, hostId]);
   return rowsAffected > 0;
 }
+
+export async function searchEvents(q: string, viewerId: string, limit = 30) {
+  const like = `%${q.trim().toLowerCase()}%`;
+  const { rows } = await run(
+    `select ${CARD} from events e
+     where (lower(e.name) like ?2 or lower(coalesce(e.description, '')) like ?2 or lower(coalesce(e.location, '')) like ?2) and ${CAN_SEE}
+     order by coalesce(e.ends_at, e.starts_at) > ${NOW} desc, e.starts_at limit ?3`,
+    [viewerId, like, limit],
+  );
+  return rows.map(toEventCard);
+}
