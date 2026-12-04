@@ -12,7 +12,7 @@ export type Audience = "public" | "friends" | "only_me";
 export const AUDIENCES: Audience[] = ["public", "friends", "only_me"];
 export const isAudience = (a: unknown): a is Audience => AUDIENCES.includes(a as Audience);
 
-export type Photo = { id: string; url: string; width: number; height: number };
+export type Photo = { id: string; url: string; width: number; height: number; video?: { duration: number; poster: string | null } };
 
 export type PostGroup = { id: string; slug: string; name: string; privacy: "public" | "private"; cover: string | null; member: boolean; admin: boolean };
 
@@ -83,7 +83,7 @@ export async function hydrate(rows: Row[], viewerId: string): Promise<Post[]> {
   const groupIds = [...new Set(all.map((r) => r.group_id as string | null).filter((id): id is string => !!id))];
   const [media, tags, reactions, comments, shares, saved, top, groupRows] = await Promise.all([
     run(
-      `select pm.post_id, m.id, m.width, m.height from post_media pm join media m on m.id = pm.media_id
+      `select pm.post_id, m.id, m.width, m.height, m.duration, m.poster_id from post_media pm join media m on m.id = pm.media_id
        where pm.post_id in (${ph}) order by pm.post_id, pm.position`,
       ids,
     ),
@@ -112,7 +112,13 @@ export async function hydrate(rows: Row[], viewerId: string): Promise<Post[]> {
     ...all.flatMap((r) => [r.author_id as string, r.target_id as string | null]).filter((id): id is string => !!id),
     ...tags.rows.map((t) => t.user_id as string),
   ]);
-  const photos = group(media.rows, "post_id", (r) => ({ id: r.id as string, url: mediaUrl(r.id as string)!, width: Number(r.width), height: Number(r.height) }));
+  const photos = group(media.rows, "post_id", (r) => ({
+    id: r.id as string,
+    url: mediaUrl(r.id as string)!,
+    width: Number(r.width),
+    height: Number(r.height),
+    ...(r.duration != null && { video: { duration: Number(r.duration), poster: mediaUrl(r.poster_id as string | null) } }),
+  }));
   const tagsBy = group(tags.rows.filter((r) => users.has(r.user_id as string)), "post_id", (r) => users.get(r.user_id as string)!);
   const count = (res: typeof comments, key: string) => new Map(res.rows.map((r) => [r[key] as string, Number(r.n)]));
   const commentCount = count(comments, "post_id");
@@ -321,7 +327,7 @@ export async function profilePhotos(userId: string, viewerId: string, limit = 60
   const { rows } = await run(
     `select m.id, m.width, m.height, p.id as post_id from posts p
      join post_media pm on pm.post_id = p.id join media m on m.id = pm.media_id
-     where p.author_id = ?2 and p.group_id is null and ${VISIBLE} order by p.created_at desc, pm.position limit ?3`,
+     where p.author_id = ?2 and p.group_id is null and m.duration is null and ${VISIBLE} order by p.created_at desc, pm.position limit ?3`,
     [viewerId, userId, limit],
   );
   return rows.map((r) => ({ id: r.id as string, url: mediaUrl(r.id as string)!, width: Number(r.width), height: Number(r.height), postId: r.post_id as string }));
