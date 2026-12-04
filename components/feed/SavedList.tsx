@@ -16,7 +16,8 @@ import { ShareButton } from "./Share";
 function Thumb({ post }: { post: Post }) {
   const photo = post.photos[0] ?? post.shared?.photos[0];
   const bg = backgroundOf(post.background ?? post.shared?.background);
-  if (photo) return <Image src={photo.url} alt="" fill sizes="144px" className="object-cover" />;
+  const src = photo && (photo.video ? photo.video.poster : photo.url);
+  if (src) return <Image src={src} alt="" fill sizes="144px" className="object-cover" />;
   if (bg)
     return (
       <span className="grid h-full w-full place-items-center p-3 text-center text-[13px] font-bold" style={{ background: bg.bg, color: bg.color }}>

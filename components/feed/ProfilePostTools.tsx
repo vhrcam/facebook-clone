@@ -94,10 +94,11 @@ function Filters({ userId, own, firstName, current, onClose }: { userId: string;
 
 function Thumb({ post }: { post: Post }) {
   const photo = post.photos[0] ?? post.shared?.photos[0];
-  if (photo)
+  const src = photo && (photo.video ? photo.video.poster : photo.url);
+  if (src)
     return (
       <span className="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-wash">
-        <Image src={photo.url} alt="" fill sizes="64px" className="object-cover" />
+        <Image src={src} alt="" fill sizes="64px" className="object-cover" />
       </span>
     );
   return (
