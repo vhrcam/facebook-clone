@@ -1,21 +1,30 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { CSSProperties } from "react";
+import { PlayIcon } from "@/components/stories/icons";
 import type { Photo } from "@/lib/posts";
+import { VideoPlayer } from "./VideoPlayer";
 
 const SIZES = "(max-width: 700px) 100vw, 680px";
 
 type TileProps = { photo: Photo; href?: string; className?: string; more?: number; style?: CSSProperties };
 
 function Tile({ photo, href, className, more, style }: TileProps) {
-  const cls = `relative block overflow-hidden bg-wash ${className ?? ""}`;
+  const cls = `relative block overflow-hidden ${photo.video ? "bg-black" : "bg-wash"} ${className ?? ""}`;
+  const src = photo.video ? photo.video.poster : photo.url;
   const inner = (
     <>
-      {href ? (
-        <Image src={photo.url} alt="" fill sizes={SIZES} className="object-cover" />
-      ) : (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={photo.url} alt="" className="absolute inset-0 h-full w-full object-cover" />
+      {src &&
+        (href ? (
+          <Image src={src} alt="" fill sizes={SIZES} className="object-cover" />
+        ) : (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={src} alt="" className="absolute inset-0 h-full w-full object-cover" />
+        ))}
+      {photo.video && !more && (
+        <span className="absolute top-1/2 left-1/2 grid h-12 w-12 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-black/50 text-white">
+          <PlayIcon width={24} height={24} />
+        </span>
       )}
       {!!more && <span className="absolute inset-0 grid place-items-center bg-black/40 text-[32px] font-semibold text-white">+{more}</span>}
     </>
@@ -35,6 +44,8 @@ export function PhotoGrid({ photos, link }: { photos: Photo[]; link?: boolean })
   const [a, b, c, d, e] = photos;
   const to = (p: Photo) => (link ? `/photo/${p.id}` : undefined);
   const wide = (p: Photo) => p.width > p.height * 1.1;
+
+  if (photos.length === 1 && a.video) return <VideoPlayer src={a.url} poster={a.video.poster} duration={a.video.duration} width={a.width} height={a.height} />;
 
   if (photos.length === 1) {
     return <Tile photo={a} href={to(a)} className="w-full" style={{ aspectRatio: Math.min(2, Math.max(0.8, a.width / a.height)) }} />;
