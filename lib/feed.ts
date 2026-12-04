@@ -8,9 +8,13 @@ export type ProfileFilters = { year?: number; by?: "you" | "others"; privacy?: A
 export type FeedSource =
   | { kind: "home" }
   | ({ kind: "profile"; userId: string } & ProfileFilters)
-  | { kind: "search"; q: string }
+  | { kind: "search"; q: string; media?: "photo" | "video" }
   | { kind: "group"; groupId: string }
-  | { kind: "groups" };
+  | { kind: "groups" }
+  | { kind: "videos" };
+
+const hasMedia = (video: boolean) =>
+  `exists (select 1 from post_media pm join media m on m.id = pm.media_id where pm.post_id = p.id and m.duration is ${video ? "not " : ""}null)`;
 
 export const PAGE_SIZE = 5;
 
@@ -46,7 +50,11 @@ export const profileSource = (userId: string, params: Record<string, string | st
 export function parseSource(params: URLSearchParams): FeedSource {
   const kind = params.get("kind");
   if (kind === "profile") return { kind, userId: params.get("user") ?? "", ...profileFilters((key) => params.get(key)) };
-  if (kind === "search") return { kind, q: params.get("q") ?? "" };
+  if (kind === "search") {
+    const media = params.get("media");
+    return { kind, q: params.get("q") ?? "", ...(media === "photo" || media === "video" ? { media } : {}) };
+  }
+  if (kind === "videos") return { kind };
   if (kind === "group") return { kind, groupId: params.get("group") ?? "" };
   if (kind === "groups") return { kind };
   return { kind: "home" };
@@ -55,7 +63,7 @@ export function parseSource(params: URLSearchParams): FeedSource {
 export async function feedPage(source: FeedSource, viewerId: string, cursor: string | null, limit = PAGE_SIZE) {
   const args: InValue[] = [viewerId];
   const arg = (v: InValue) => `?${args.push(v)}`;
-  let where = VISIBLE;
+  let where = `${VISIBLE} and p.kind != 'reel'`;
   if (source.kind === "home") {
     where += ` and (p.group_id in (select group_id from group_members where user_id = ?1)
         or (p.group_id is null and (p.author_id = ?1 or p.target_id = ?1 or p.author_id in ${FRIENDS_OF_VIEWER})))
@@ -69,6 +77,8 @@ export async function feedPage(source: FeedSource, viewerId: string, cursor: str
     if (source.privacy && source.userId === viewerId) where += ` and p.audience = ${arg(source.privacy)}`;
   } else if (source.kind === "group") {
     where += ` and p.group_id = ${arg(source.groupId)}`;
+  } else if (source.kind === "videos") {
+    where += ` and ${hasMedia(true)}`;
   } else if (source.kind === "groups") {
     where += ` and p.group_id in (select group_id from group_members where user_id = ?1)
       and p.id not in (select post_id from hidden_posts where user_id = ?1)`;
@@ -76,6 +86,7 @@ export async function feedPage(source: FeedSource, viewerId: string, cursor: str
     const q = source.q.trim();
     if (!q) return { posts: [], next: null };
     where += ` and p.text like ${arg(`%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`)} escape '\\'`;
+    if (source.media) where += ` and ${hasMedia(source.media === "video")}`;
   }
   if (source.kind === "home") {
     const [epoch, offset] = cursor?.startsWith("r") ? cursor.slice(1).split("_").map(Number) : [Number((await run("select cast(unixepoch('subsec') * 1000 as integer) as t")).rows[0].t), 0];

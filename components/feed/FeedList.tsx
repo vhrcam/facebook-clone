@@ -17,7 +17,10 @@ const query = (source: FeedSource, cursor: string) => {
     if (source.by) params.set("by", source.by);
     if (source.privacy) params.set("privacy", source.privacy);
   }
-  if (source.kind === "search") params.set("q", source.q);
+  if (source.kind === "search") {
+    params.set("q", source.q);
+    if (source.media) params.set("media", source.media);
+  }
   if (source.kind === "group") params.set("group", source.groupId);
   return `/api/feed?${params}`;
 };
@@ -33,6 +36,7 @@ const fits = (source: FeedSource, p: Post) => {
       (!source.privacy || p.audience === source.privacy)
     );
   if (source.kind === "group") return p.group?.id === source.groupId;
+  if (source.kind === "videos") return p.photos.some((x) => x.video);
   return source.kind === "groups" && !!p.group;
 };
 
