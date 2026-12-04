@@ -16,23 +16,28 @@ export type NotificationType =
   | "share"
   | "birthday"
   | "relationship_request"
-  | "relationship_accept";
+  | "relationship_accept"
+  | "group_invite"
+  | "group_request"
+  | "group_approved";
 
-type Target = { userId: string; actorId: string; type: NotificationType; postId?: string | null; commentId?: string | null };
+type Target = { userId: string; actorId: string; type: NotificationType; postId?: string | null; commentId?: string | null; groupId?: string | null };
 
-const MATCH = "user_id = ? and actor_id = ? and type = ? and coalesce(post_id, '') = ? and coalesce(comment_id, '') = ?";
-const matchArgs = (t: Target) => [t.userId, t.actorId, t.type, t.postId ?? "", t.commentId ?? ""];
+const MATCH =
+  "user_id = ? and actor_id = ? and type = ? and coalesce(post_id, '') = ? and coalesce(comment_id, '') = ? and coalesce(group_id, '') = ?";
+const matchArgs = (t: Target) => [t.userId, t.actorId, t.type, t.postId ?? "", t.commentId ?? "", t.groupId ?? ""];
 
 export async function notify(t: Target) {
   if (t.userId === t.actorId) return;
   await run(`delete from notifications where ${MATCH}`, matchArgs(t));
-  await run("insert into notifications (id, user_id, actor_id, type, post_id, comment_id, created_at) values (?, ?, ?, ?, ?, ?, ?)", [
+  await run("insert into notifications (id, user_id, actor_id, type, post_id, comment_id, group_id, created_at) values (?, ?, ?, ?, ?, ?, ?, ?)", [
     randomUUID(),
     t.userId,
     t.actorId,
     t.type,
     t.postId ?? null,
     t.commentId ?? null,
+    t.groupId ?? null,
     Date.now(),
   ]);
   publish(t.userId, { type: "notification" });
@@ -53,6 +58,7 @@ export type Notification = {
   postOwner: UserCard | null;
   commentText: string | null;
   reaction: string | null;
+  group: { id: string; name: string; slug: string } | null;
   at: number;
   read: boolean;
   pending: boolean;
@@ -66,9 +72,12 @@ export async function listNotifications(userId: string, opts: { unread?: boolean
        o.first_name as o_first, o.last_name as o_last, o.username as o_username, o.avatar_id as o_avatar, o.gender as o_gender,
        c.text as comment_text,
        coalesce(cr.type, r.type) as reaction,
+       g.id as group_id, g.name as group_name, g.slug as group_slug,
        case when n.type = 'relationship_request'
          then exists(select 1 from users x join users me on me.id = n.user_id where x.id = n.actor_id and x.partner_id = me.id
            and not (me.partner_id is x.id and me.relationship is x.relationship))
+         when n.type = 'group_request' then exists(select 1 from group_requests gr where gr.group_id = n.group_id and gr.user_id = n.actor_id)
+         when n.type = 'group_invite' then exists(select 1 from group_invites gi where gi.group_id = n.group_id and gi.user_id = n.user_id)
          else exists(select 1 from friend_requests fr where fr.from_id = n.actor_id and fr.to_id = n.user_id) end as pending
      from notifications n
      join users a on a.id = n.actor_id
@@ -77,6 +86,7 @@ export async function listNotifications(userId: string, opts: { unread?: boolean
      left join comments c on c.id = n.comment_id
      left join comment_reactions cr on n.type = 'comment_reaction' and cr.comment_id = n.comment_id and cr.user_id = n.actor_id
      left join reactions r on n.type = 'post_reaction' and r.post_id = n.post_id and r.user_id = n.actor_id
+     left join groups g on g.id = n.group_id
      where n.user_id = ? ${opts.unread ? "and n.read_at is null" : ""}
      order by n.created_at desc limit ?`,
     [userId, opts.limit ?? 30],
@@ -93,6 +103,7 @@ export async function listNotifications(userId: string, opts: { unread?: boolean
       : null,
     commentText: (r.comment_text as string | null) ?? null,
     reaction: (r.reaction as string | null) ?? null,
+    group: r.group_id ? { id: r.group_id as string, name: r.group_name as string, slug: r.group_slug as string } : null,
     at: Number(r.at),
     read: r.read_at != null,
     pending: Boolean(r.pending),
