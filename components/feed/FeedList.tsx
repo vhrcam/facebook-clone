@@ -1,7 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import type { Ad } from "@/lib/ads";
 import type { FeedSource } from "@/lib/feed";
+import { AdCard } from "./AdCard";
 import type { Post } from "@/lib/posts";
 import { useMe } from "./me";
 import { PostCard } from "./PostCard";
@@ -46,7 +48,19 @@ export function FeedSkeleton() {
   );
 }
 
-export function FeedList({ source, initial, next: first, extra }: { source: FeedSource; initial: Post[]; next: string | null; extra?: ReactNode }) {
+export function FeedList({
+  source,
+  initial,
+  next: first,
+  extra,
+  ads = [],
+}: {
+  source: FeedSource;
+  initial: Post[];
+  next: string | null;
+  extra?: ReactNode;
+  ads?: Ad[];
+}) {
   const [posts, setPosts] = useState(initial);
   const [next, setNext] = useState(first);
   const me = useMe();
@@ -75,9 +89,11 @@ export function FeedList({ source, initial, next: first, extra }: { source: Feed
     return () => io.disconnect();
   }, [load]);
 
-  const cards = shown.map((post) => (
-    <PostCard key={post.id} post={post} hideable={source.kind === "home" || source.kind === "groups"} inGroup={source.kind === "group"} />
-  ));
+  const cards = shown.flatMap((post, i) => {
+    const card = <PostCard key={post.id} post={post} hideable={source.kind === "home" || source.kind === "groups"} inGroup={source.kind === "group"} />;
+    const ad = ads.length && i % 6 === 3 ? ads[Math.floor(i / 6) % ads.length] : null;
+    return ad ? [card, <AdCard key={`ad-${i}`} ad={ad} />] : [card];
+  });
   if (extra)
     cards.splice(
       3,
