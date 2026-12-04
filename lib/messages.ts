@@ -259,7 +259,8 @@ export async function messageFor(viewerId: string, messageId: string) {
   if (!message) return null;
   const members = await memberIds(message.threadId);
   const otherId = members.find((m) => m !== viewerId);
-  return members.includes(viewerId) && otherId ? { message, otherId } : null;
+  const group = !!(await threadInfo(message.threadId))?.group;
+  return members.includes(viewerId) && (otherId || group) ? { message, otherId: otherId ?? null, group } : null;
 }
 
 export async function sendMessage(m: { senderId: string; to: string; kind: MessageKind; text?: string | null; mediaId?: string | null; storyId?: string | null }) {

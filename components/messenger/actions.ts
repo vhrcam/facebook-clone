@@ -21,3 +21,28 @@ export async function markRead(threadId: string) {
   const me = await currentUser();
   await messages.markRead(threadId, me.id);
 }
+
+export async function startChat(ids: string[], form: FormData) {
+  const me = await currentUser();
+  const people = [...new Set(ids)].filter((id) => id !== me.id).slice(0, 50);
+  const to = people.length === 1 ? people[0] : people.length > 1 ? await messages.createGroupChat(me.id, people) : null;
+  if (!to) return null;
+  form.set("to", to);
+  const sent = await sendMessage(form);
+  return sent && { threadId: sent.threadId, group: people.length > 1 };
+}
+
+export async function renameChat(threadId: string, name: string) {
+  const me = await currentUser();
+  return messages.renameGroupChat(threadId, me.id, name);
+}
+
+export async function addPeople(threadId: string, ids: string[]) {
+  const me = await currentUser();
+  return messages.addToGroupChat(threadId, me.id, ids);
+}
+
+export async function leaveChat(threadId: string) {
+  const me = await currentUser();
+  return messages.leaveGroupChat(threadId, me.id);
+}
