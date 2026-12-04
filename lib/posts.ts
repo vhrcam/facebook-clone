@@ -273,7 +273,7 @@ export async function profilePhotos(userId: string, viewerId: string, limit = 60
   const { rows } = await run(
     `select m.id, m.width, m.height, p.id as post_id from posts p
      join post_media pm on pm.post_id = p.id join media m on m.id = pm.media_id
-     where p.author_id = ?2 and ${VISIBLE} order by p.created_at desc, pm.position limit ?3`,
+     where p.author_id = ?2 and p.group_id is null and ${VISIBLE} order by p.created_at desc, pm.position limit ?3`,
     [viewerId, userId, limit],
   );
   return rows.map((r) => ({ id: r.id as string, url: mediaUrl(r.id as string)!, width: Number(r.width), height: Number(r.height), postId: r.post_id as string }));

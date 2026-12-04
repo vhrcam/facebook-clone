@@ -23,7 +23,7 @@ export async function feedPage(source: FeedSource, viewerId: string, cursor: str
       and p.id not in (select post_id from hidden_posts where user_id = ?1)`;
   } else if (source.kind === "profile") {
     const user = arg(source.userId);
-    where += ` and (p.author_id = ${user} or p.target_id = ${user} or exists (select 1 from post_tags pt where pt.post_id = p.id and pt.user_id = ${user}))`;
+    where += ` and p.group_id is null and (p.author_id = ${user} or p.target_id = ${user} or exists (select 1 from post_tags pt where pt.post_id = p.id and pt.user_id = ${user}))`;
   } else {
     const q = source.q.trim();
     if (!q) return { posts: [], next: null };
