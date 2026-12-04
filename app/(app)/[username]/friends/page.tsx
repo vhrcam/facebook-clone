@@ -7,11 +7,13 @@ import { mutualMany } from "@/lib/friends";
 type Props = { params: Promise<{ username: string }> };
 
 async function Friends({ params }: Props) {
-  const { viewer, friends } = await loadProfile((await params).username);
+  const { viewer, friends, own } = await loadProfile((await params).username);
   const mutual = await mutualMany(viewer.id, friends.map((f) => f.id), 0);
   return (
     <section className={card}>
       <FriendsList
+        own={own}
+        viewerId={viewer.id}
         friends={friends.map(({ id, name, username, avatar }) => ({ id, name, username, avatar, mutual: id === viewer.id ? 0 : (mutual.get(id)?.count ?? 0) }))}
       />
     </section>

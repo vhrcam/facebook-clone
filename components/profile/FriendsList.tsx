@@ -3,13 +3,17 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
+import { removeFriend } from "@/app/(app)/friends/actions";
 import { Silhouette } from "@/components/Avatar";
+import { Dropdown } from "@/components/groups/Dropdown";
 import { DotsIcon, SearchIcon } from "@/components/icons";
+import { openChat } from "@/components/shell/ContactsList";
 
 type Friend = { id: string; name: string; username: string; avatar: string | null; mutual: number };
 
-export function FriendsList({ friends }: { friends: Friend[] }) {
+export function FriendsList({ friends: initial, own, viewerId }: { friends: Friend[]; own: boolean; viewerId: string }) {
   const [q, setQ] = useState("");
+  const [friends, setFriends] = useState(initial);
   const shown = friends.filter((f) => f.name.toLowerCase().includes(q.trim().toLowerCase()));
   return (
     <>
@@ -46,9 +50,27 @@ export function FriendsList({ friends }: { friends: Friend[] }) {
                   </span>
                 )}
               </div>
-              <button aria-label="Options" className="grid h-9 w-9 place-items-center rounded-full text-muted hover:bg-hover">
-                <DotsIcon width={18} height={18} />
-              </button>
+              {f.id !== viewerId && (
+                <Dropdown
+                  label="Options"
+                  button={<DotsIcon width={18} height={18} />}
+                  className="grid h-9 w-9 place-items-center rounded-full text-muted hover:bg-hover"
+                  items={[
+                    { label: `Message ${f.name.split(" ")[0]}`, onSelect: () => openChat(f.id) },
+                    ...(own
+                      ? [
+                          {
+                            label: `Unfriend ${f.name.split(" ")[0]}`,
+                            onSelect: async () => {
+                              await removeFriend(f.id);
+                              setFriends((list) => list.filter((x) => x.id !== f.id));
+                            },
+                          },
+                        ]
+                      : []),
+                  ]}
+                />
+              )}
             </li>
           ))}
         </ul>
