@@ -118,17 +118,43 @@ const TABLES = [
     id text primary key, user_id text not null references users(id) on delete cascade,
     query text, target_id text references users(id) on delete cascade, searched_at integer not null)`,
   `create index if not exists recent_searches_user on recent_searches (user_id, searched_at)`,
+
+  `create table if not exists groups (
+    id text primary key, slug text not null unique, name text not null,
+    privacy text not null default 'public', description text,
+    cover_id text references media(id) on delete set null,
+    created_by text references users(id) on delete set null, created_at integer not null)`,
+  `create table if not exists group_members (
+    group_id text not null references groups(id) on delete cascade,
+    user_id text not null references users(id) on delete cascade,
+    role text not null default 'member', joined_at integer not null, visited_at integer,
+    primary key (group_id, user_id))`,
+  `create index if not exists group_members_user on group_members (user_id)`,
+  `create table if not exists group_requests (
+    group_id text not null references groups(id) on delete cascade,
+    user_id text not null references users(id) on delete cascade,
+    created_at integer not null, primary key (group_id, user_id))`,
+  `create table if not exists group_invites (
+    group_id text not null references groups(id) on delete cascade,
+    user_id text not null references users(id) on delete cascade,
+    inviter_id text not null references users(id) on delete cascade,
+    created_at integer not null, primary key (group_id, user_id))`,
 ];
 
 const COLUMNS: [table: string, column: string, definition: string][] = [
   ["messages", "story_id", "text references stories(id) on delete set null"],
+  ["posts", "group_id", "text references groups(id) on delete cascade"],
+  ["notifications", "group_id", "text references groups(id) on delete cascade"],
 ];
+
+const LATE_INDEXES = [`create index if not exists posts_group on posts (group_id, created_at)`];
 
 async function addMissingColumns() {
   for (const [table, column, definition] of COLUMNS) {
     const { rows } = await db.execute(`pragma table_info(${table})`);
     if (!rows.some((r) => r.name === column)) await db.execute(`alter table ${table} add column ${column} ${definition}`);
   }
+  await db.batch(LATE_INDEXES, "write");
 }
 
 let ready: Promise<unknown> | undefined;
