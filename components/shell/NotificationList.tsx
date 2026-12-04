@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Avatar } from "@/components/Avatar";
 import { RequestButtons } from "@/components/friends/RequestButtons";
+import { InviteButtons } from "@/components/groups/InviteButtons";
+import { RequestActions } from "@/components/groups/RequestActions";
 import { RelationshipButtons } from "@/components/profile/RelationshipButtons";
 import type { Notification } from "@/lib/notifications";
 import { fbAgo } from "@/lib/time";
@@ -32,10 +34,23 @@ function message(n: Notification) {
   }
 }
 
+function groupMessage(n: Notification, bold: string) {
+  const name = <b className={bold}>{n.group?.name ?? "a group"}</b>;
+  switch (n.type) {
+    case "group_invite": return <> invited you to join {name}.</>;
+    case "group_request": return <> asked to join {name}.</>;
+    case "group_approved": return <> approved your request to join {name}.</>;
+    case "group_post": return <> posted in {name}{quote(n.postText)}</>;
+    default: return null;
+  }
+}
+
 const them = (gender: string) => (gender === "male" ? "him" : gender === "female" ? "her" : "them");
 
 function href(n: Notification) {
   if (n.type === "birthday") return "/events/birthdays";
+  if (n.group && n.type === "group_request") return `/groups/${n.group.slug}/requests`;
+  if (n.group && (n.type === "group_invite" || n.type === "group_approved")) return `/groups/${n.group.slug}`;
   if (n.postId && n.postOwner) return `/${n.postOwner.username}/posts/${n.postId}`;
   return `/${n.actor.username}`;
 }
@@ -50,6 +65,15 @@ function TypeBadge({ n }: { n: Notification }) {
       <span className={`${wrap} bg-[#f3425f]`}>
         <svg viewBox="0 0 20 20" width="15" height="15" fill="#fff" aria-hidden>
           <path d="M7 2.5c1.1 0 2.2.7 3 1.7.8-1 1.9-1.7 3-1.7a2.5 2.5 0 0 1 2.2 3.7H17a1.5 1.5 0 0 1 1.5 1.5v1.6H11V6h-2v3.3H1.5V7.7A1.5 1.5 0 0 1 3 6.2h1.8A2.5 2.5 0 0 1 7 2.5zM2.5 10.8H9V17H4a1.5 1.5 0 0 1-1.5-1.5zm8.5 0h6.5v4.7A1.5 1.5 0 0 1 16 17h-5z" />
+        </svg>
+      </span>
+    );
+  }
+  if (n.group && n.type.startsWith("group_")) {
+    return (
+      <span className={`${wrap} bg-blue`}>
+        <svg viewBox="0 0 20 20" width="16" height="16" fill="#fff" aria-hidden>
+          <path d="M10 3.5a2.75 2.75 0 1 1 0 5.5 2.75 2.75 0 0 1 0-5.5zm-5.75 1.5a2.1 2.1 0 1 1 0 4.2 2.1 2.1 0 0 1 0-4.2zm11.5 0a2.1 2.1 0 1 1 0 4.2 2.1 2.1 0 0 1 0-4.2zM10 10.25c2.9 0 4.75 1.5 4.75 3.75v1.25c0 .4-.35.75-.75.75H6a.75.75 0 0 1-.75-.75V14c0-2.25 1.85-3.75 4.75-3.75zm-5.9.45c.5 0 .95.05 1.35.15A4.8 4.8 0 0 0 4.25 14v.75H1.6a.6.6 0 0 1-.6-.6v-.65c0-1.65 1.25-2.8 3.1-2.8zm11.8 0c1.85 0 3.1 1.15 3.1 2.8v.65a.6.6 0 0 1-.6.6h-2.65V14c0-1.25-.45-2.3-1.2-3.15.4-.1.85-.15 1.35-.15z" />
         </svg>
       </span>
     );
@@ -100,7 +124,7 @@ export function NotificationRow({ n, onOpen }: { n: Notification; onOpen?: () =>
           ) : (
             <>
               <b className={`font-semibold ${read ? "" : "text-text"}`}>{n.actor.name}</b>
-              {message(n)}
+              {n.type.startsWith("group_") ? groupMessage(n, `font-semibold ${read ? "" : "text-text"}`) : message(n)}
             </>
           )}
         </p>
@@ -113,6 +137,16 @@ export function NotificationRow({ n, onOpen }: { n: Notification; onOpen?: () =>
         {n.type === "friend_request" && n.pending && (
           <div onClick={(e) => e.stopPropagation()} className="max-w-[260px]">
             <RequestButtons fromId={n.actor.id} />
+          </div>
+        )}
+        {n.type === "group_invite" && n.pending && n.group && (
+          <div onClick={(e) => e.stopPropagation()} className="max-w-[260px]">
+            <InviteButtons groupId={n.group.id} />
+          </div>
+        )}
+        {n.type === "group_request" && n.pending && n.group && (
+          <div onClick={(e) => e.stopPropagation()} className="mt-2">
+            <RequestActions groupId={n.group.id} userId={n.actor.id} />
           </div>
         )}
       </div>
