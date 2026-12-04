@@ -24,7 +24,8 @@ import { reactionIcon, reactionOf, type ReactionSummary, type ReactionType } fro
 import { ReactionButton } from "./ReactionPicker";
 import { patchPost, refreshPost, useLivePost } from "./store";
 
-export const postHref = (p: { id: string; author: { username: string } }) => `/${p.author.username}/posts/${p.id}`;
+export const postHref = (p: { id: string; author: { username: string }; group?: { slug: string } | null }) =>
+  p.group ? `/groups/${p.group.slug}/posts/${p.id}` : `/${p.author.username}/posts/${p.id}`;
 
 export const compact = (n: number) => new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(n);
 
