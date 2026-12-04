@@ -7,8 +7,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "seed": "node --conditions=react-server --import tsx scripts/seed-people.ts && node --conditions=react-server --import tsx scripts/seed-content.ts && node --conditions=react-server --import tsx scripts/seed-stories.ts",
-    "seed:stories": "node --conditions=react-server --import tsx scripts/seed-stories.ts"
+    "seed": "node --conditions=react-server --import tsx scripts/seed-people.ts && node --conditions=react-server --import tsx scripts/seed-content.ts && node --conditions=react-server --import tsx scripts/seed-stories.ts && node --conditions=react-server --import tsx scripts/seed-groups.ts",
+    "seed:stories": "node --conditions=react-server --import tsx scripts/seed-stories.ts",
+    "seed:groups": "node --conditions=react-server --import tsx scripts/seed-groups.ts"
   },
   "dependencies": {
     "@libsql/client": "^0.18.0",
