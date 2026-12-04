@@ -11,7 +11,15 @@ const query = (source: FeedSource, cursor: string) => {
   const params = new URLSearchParams({ kind: source.kind, cursor });
   if (source.kind === "profile") params.set("user", source.userId);
   if (source.kind === "search") params.set("q", source.q);
+  if (source.kind === "group") params.set("group", source.groupId);
   return `/api/feed?${params}`;
+};
+
+const fits = (source: FeedSource, p: Post) => {
+  if (source.kind === "home") return true;
+  if (source.kind === "profile") return !p.group && (p.author.id === source.userId || p.target?.id === source.userId);
+  if (source.kind === "group") return p.group?.id === source.groupId;
+  return source.kind === "groups" && !!p.group;
 };
 
 export function PostSkeleton() {
@@ -42,12 +50,7 @@ export function FeedList({ source, initial, next: first, extra }: { source: Feed
   const [posts, setPosts] = useState(initial);
   const [next, setNext] = useState(first);
   const me = useMe();
-  const created = useNewPosts().filter(
-    (p) =>
-      p.author.id === me.id &&
-      !posts.some((q) => q.id === p.id) &&
-      (source.kind === "home" || (source.kind === "profile" && (p.author.id === source.userId || p.target?.id === source.userId))),
-  );
+  const created = useNewPosts().filter((p) => p.author.id === me.id && !posts.some((q) => q.id === p.id) && fits(source, p));
   const shown = [...created, ...posts];
   const loading = useRef(false);
   const sentinel = useRef<HTMLDivElement>(null);
@@ -72,7 +75,7 @@ export function FeedList({ source, initial, next: first, extra }: { source: Feed
     return () => io.disconnect();
   }, [load]);
 
-  const cards = shown.map((post) => <PostCard key={post.id} post={post} hideable={source.kind === "home"} />);
+  const cards = shown.map((post) => <PostCard key={post.id} post={post} hideable={source.kind === "home" || source.kind === "groups"} />);
   if (extra)
     cards.splice(
       3,
