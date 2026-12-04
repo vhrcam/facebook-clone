@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { cancelGroupRequest, declineGroupInvite, joinGroup, leaveGroup } from "@/app/(app)/groups/actions";
+import { useCallback, useState, useTransition } from "react";
+import { cancelGroupRequest, declineGroupInvite, friendsToInvite, inviteFriends, joinGroup, leaveGroup } from "@/app/(app)/groups/actions";
 import { CaretDown, DotsIcon, PlusIcon } from "@/components/icons";
 import type { Membership } from "@/lib/groups";
 import { Confirm } from "./Confirm";
@@ -20,6 +20,7 @@ export function GroupActions({ id, name, membership: initial }: { id: string; na
   const [leaving, setLeaving] = useState(false);
   const [pending, start] = useTransition();
   const join = () => start(async () => setMembership(await joinGroup(id)));
+  const load = useCallback(() => friendsToInvite(id), [id]);
 
   if (membership === "admin" || membership === "member")
     return (
@@ -39,7 +40,15 @@ export function GroupActions({ id, name, membership: initial }: { id: string; na
           className={gray}
           items={[{ label: "Leave group", onSelect: () => setLeaving(true) }]}
         />
-        {inviting && <InviteDialog groupId={id} groupName={name} onClose={() => setInviting(false)} />}
+        {inviting && (
+          <InviteDialog
+            title="Invite friends to this group"
+            target={`joining ${name}`}
+            load={load}
+            send={(ids) => inviteFriends(id, ids)}
+            onClose={() => setInviting(false)}
+          />
+        )}
         {leaving && (
           <Confirm
             title="Leave group?"
