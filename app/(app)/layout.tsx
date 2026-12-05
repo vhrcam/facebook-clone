@@ -7,7 +7,7 @@ export default function AppLayout({ children, modal }: { children: ReactNode; mo
   return (
     <LiveProvider>
       <TopBar />
-      <div className="pt-14">{children}</div>
+      <div className="pt-[92px] md:pt-14">{children}</div>
       {modal}
       <ChatDock />
     </LiveProvider>
