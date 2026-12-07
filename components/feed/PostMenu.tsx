@@ -11,7 +11,7 @@ import { BookmarkOutline, HideIcon, TrashIcon } from "./icons";
 import { useMe } from "./me";
 import { patchPost } from "./store";
 
-function Item({ icon, title, hint, onClick }: { icon: ReactNode; title: string; hint?: string; onClick: () => void }) {
+export function Item({ icon, title, hint, onClick }: { icon: ReactNode; title: string; hint?: string; onClick: () => void }) {
   return (
     <button type="button" role="menuitem" onClick={onClick} className="flex w-full items-center gap-3 rounded-md px-2 py-2 text-left hover:bg-hover">
       <span className="grid w-6 shrink-0 place-items-center text-text">{icon}</span>

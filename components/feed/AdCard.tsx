@@ -1,13 +1,40 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { CloseIcon, DotsIcon, GlobeIcon } from "@/components/icons";
+import { useDismiss } from "@/components/shell/useDismiss";
 import type { Ad } from "@/lib/ads";
 import { hideAd } from "./actions";
 import { CommentIcon, HideIcon, LikeIcon, ShareIcon } from "./icons";
 import { compact, PostText } from "./PostCard";
+import { Item } from "./PostMenu";
 import { reactionIcon } from "./reactions";
+
+const round = "grid h-9 w-9 place-items-center rounded-full text-icon hover:bg-hover";
+
+function AdMenu({ onHide }: { onHide: () => void }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const close = useCallback(() => setOpen(false), []);
+  useDismiss(ref, open, close);
+  const run = (fn: () => void) => () => {
+    setOpen(false);
+    fn();
+  };
+  return (
+    <div ref={ref} className="relative">
+      <button type="button" aria-label="Actions for this ad" aria-expanded={open} onClick={() => setOpen(!open)} className={`${round} ${open ? "bg-hover" : ""}`}>
+        <DotsIcon />
+      </button>
+      {open && (
+        <div role="menu" className="absolute top-full right-0 z-30 mt-1 w-[344px] animate-pop rounded-lg bg-card p-2 shadow-menu">
+          <Item icon={<HideIcon />} title="Hide ad" hint="See fewer posts like this." onClick={run(onHide)} />
+        </div>
+      )}
+    </div>
+  );
+}
 
 export function AdLogo({ ad, size }: { ad: Pick<Ad, "advertiser" | "color">; size: number }) {
   return (
@@ -19,7 +46,6 @@ export function AdLogo({ ad, size }: { ad: Pick<Ad, "advertiser" | "color">; siz
 
 export function AdCard({ ad }: { ad: Ad }) {
   const [hidden, setHidden] = useState(false);
-  const round = "grid h-9 w-9 place-items-center rounded-full text-icon hover:bg-hover";
   const stat = "flex h-9 items-center gap-1.5 px-2 text-[15px] text-muted";
   const toggle = (on: boolean) => {
     setHidden(on);
@@ -53,9 +79,7 @@ export function AdCard({ ad }: { ad: Ad }) {
           </div>
         </div>
         <div className="-mt-1 -mr-2 flex">
-          <button type="button" aria-label="Actions for this ad" className={round}>
-            <DotsIcon />
-          </button>
+          <AdMenu onHide={() => toggle(true)} />
           <button type="button" aria-label="Hide ad" onClick={() => toggle(true)} className={round}>
             <CloseIcon />
           </button>
