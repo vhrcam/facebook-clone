@@ -89,6 +89,12 @@ export const MenuIcon = (p: P) => (
   </svg>
 );
 
+export const HamburgerIcon = (p: P) => (
+  <svg {...line({ strokeWidth: 2.2, ...p })}>
+    <path d="M4 6.5h16M4 12h16M4 17.5h16" />
+  </svg>
+);
+
 export const MessengerIcon = (p: P) => (
   <svg {...solid(p)}>
     <path
