@@ -11,7 +11,7 @@ import { archiveChat, deleteChat, muteChat, reportChat } from "./actions";
 import { ArchiveIcon, MutedIcon, ProfileIcon } from "./icons";
 
 export type ChatTarget = { threadId: string; group: boolean; other: Person; archived: boolean; muted: boolean };
-export type ChatItem = { label: string; icon: ReactNode; run: () => void };
+export type ChatItem = { key: "mute" | "profile" | "archive" | "delete" | "report"; label: string; icon: ReactNode; run: () => void };
 
 const MUTE: [number, string][] = [
   [15, "For 15 minutes"],
@@ -80,11 +80,12 @@ export function useChatActions({ onNavigate, onDeleted }: { onNavigate?: () => v
   const items = (target: ChatTarget): ChatItem[] => {
     const c = now(target);
     return [
-      { label: c.muted ? "Unmute notifications" : "Mute notifications", icon: c.muted ? <BellIcon /> : <MutedIcon />, run: () => mute(c) },
+      { key: "mute", label: c.muted ? "Unmute notifications" : "Mute notifications", icon: c.muted ? <BellIcon /> : <MutedIcon />, run: () => mute(c) },
       ...(c.group
         ? []
         : [
             {
+              key: "profile" as const,
               label: "View profile",
               icon: <ProfileIcon />,
               run: () => {
@@ -93,9 +94,9 @@ export function useChatActions({ onNavigate, onDeleted }: { onNavigate?: () => v
               },
             },
           ]),
-      { label: c.archived ? "Unarchive chat" : "Archive chat", icon: <ArchiveIcon />, run: () => archive(c) },
-      { label: "Delete chat", icon: <TrashIcon />, run: () => setDeleting(c) },
-      ...(c.group ? [] : [{ label: "Report", icon: <ReportIcon />, run: () => setReporting(c) }]),
+      { key: "archive", label: c.archived ? "Unarchive chat" : "Archive chat", icon: <ArchiveIcon />, run: () => archive(c) },
+      { key: "delete", label: "Delete chat", icon: <TrashIcon />, run: () => setDeleting(c) },
+      ...(c.group ? [] : [{ key: "report" as const, label: "Report", icon: <ReportIcon />, run: () => setReporting(c) }]),
     ];
   };
 
@@ -130,7 +131,7 @@ export function ChatMenu({ items, style, ref, onClose }: { items: ChatItem[]; st
     <div ref={ref} role="menu" style={style} className="animate-pop absolute right-3 z-30 w-[280px] rounded-lg bg-card p-2 shadow-menu">
       {items.map((i) => (
         <button
-          key={i.label}
+          key={i.key}
           type="button"
           role="menuitem"
           onClick={() => {

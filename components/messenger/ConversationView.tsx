@@ -38,7 +38,7 @@ export function ConversationView({ initial }: { initial: Conversation }) {
   const [dialog, setDialog] = useState<GroupDialog>(null);
   const [search, setSearch] = useState<{ q: string; asked: string; hits: { id: string }[] | null; i: number } | null>(null);
   const [find, setFind] = useState<{ id: string; q: string } | null>(null);
-  const actions = useChatActions();
+  const actions = useChatActions({ onDeleted: () => router.push("/messages") });
   const c = convo ?? initial;
   const other = c.other;
   const title = chatTitle(c);
@@ -73,7 +73,7 @@ export function ConversationView({ initial }: { initial: Conversation }) {
   );
 
   return (
-    <div className="flex min-w-0 flex-1 gap-4">
+    <div className="relative flex min-w-0 flex-1 gap-4">
       <section className="flex min-w-0 flex-1 flex-col overflow-hidden bg-card md:rounded-lg md:shadow-card">
         <div className="flex h-16 shrink-0 items-center gap-1 px-2 shadow-[0_1px_2px_var(--shadow)] md:gap-2">
           <Link href="/messages" aria-label="Back to chats" className={`${hbtn} shrink-0 md:hidden`}>
@@ -165,7 +165,10 @@ export function ConversationView({ initial }: { initial: Conversation }) {
         <ChatComposer key={c.threadId ?? other.id} onSend={send} onTyping={ping} autoFocus />
       </section>
       {info && (
-        <aside className="hidden w-[300px] shrink-0 overflow-y-auto rounded-lg bg-card p-4 shadow-card lg:block">
+        <aside className="absolute inset-0 z-10 overflow-y-auto bg-card p-4 lg:static lg:w-[300px] lg:shrink-0 lg:rounded-lg lg:shadow-card">
+          <button type="button" aria-label="Back to chat" onClick={() => setInfo(false)} className={`${hbtn} -mt-2 -ml-2 lg:hidden`}>
+            <BackIcon />
+          </button>
           <div className="flex flex-col items-center pt-4 text-center">
             <ChatAvatar chat={c} size={72} />
             <div className="mt-3 text-[17px] font-semibold">{title}</div>
@@ -182,7 +185,10 @@ export function ConversationView({ initial }: { initial: Conversation }) {
                 <span className="grid h-9 w-9 place-items-center rounded-full bg-btn hover:bg-press">{muted ? <MutedIcon /> : <BellIcon />}</span>
                 {muted ? "Unmute" : "Mute"}
               </button>
-              <button type="button" disabled={!c.threadId} onClick={() => setSearch({ q: "", asked: "", hits: null, i: 0 })} className="flex flex-col items-center gap-1">
+              <button type="button" disabled={!c.threadId} onClick={() => {
+                  setSearch({ q: "", asked: "", hits: null, i: 0 });
+                  if (!window.matchMedia("(min-width: 1024px)").matches) setInfo(false);
+                }} className="flex flex-col items-center gap-1">
                 <span className="grid h-9 w-9 place-items-center rounded-full bg-btn hover:bg-press">
                   <SearchIcon />
                 </span>
@@ -190,6 +196,20 @@ export function ConversationView({ initial }: { initial: Conversation }) {
               </button>
             </div>
           </div>
+          {target && (
+            <div className="mt-4 border-t border-line pt-3">
+              <h3 className="px-2 pb-1 text-[15px] font-semibold">Privacy &amp; support</h3>
+              {actions
+                .items(target)
+                .filter((i) => i.key === "archive" || i.key === "delete" || i.key === "report")
+                .map((i) => (
+                  <button key={i.key} type="button" onClick={i.run} className="flex w-full items-center gap-3 rounded-md px-2 py-2 text-left text-[15px] font-medium hover:bg-hover">
+                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-btn">{i.icon}</span>
+                    {i.label}
+                  </button>
+                ))}
+            </div>
+          )}
         </aside>
       )}
       <GroupDialogs convo={c} open={dialog} onClose={() => setDialog(null)} onLeft={() => router.push("/messages")} />
