@@ -35,8 +35,8 @@ export function PostModal({ title, children }: { title: string; children: ReactN
   }, [close]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-overlay p-4" onMouseDown={(e) => e.target === e.currentTarget && close()}>
-      <div className="fixed top-2 left-4 flex items-center gap-2">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-overlay md:p-4" onMouseDown={(e) => e.target === e.currentTarget && close()}>
+      <div className="fixed top-2 left-4 hidden items-center gap-2 md:flex">
         <button type="button" aria-label="Close" onClick={close} className={`${round} h-10 w-10`}>
           <CloseIcon />
         </button>
@@ -44,7 +44,13 @@ export function PostModal({ title, children }: { title: string; children: ReactN
           <FLogo size={40} />
         </Link>
       </div>
-      <div data-post role="dialog" aria-modal="true" aria-label={title} className="flex max-h-[calc(100vh-32px)] w-full max-w-[700px] flex-col rounded-lg bg-card shadow-menu">
+      <div
+        data-post
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        className="flex h-dvh w-full flex-col bg-card md:h-auto md:max-h-[calc(100vh-32px)] md:max-w-[700px] md:rounded-lg md:shadow-menu"
+      >
         <div className="relative flex h-[60px] shrink-0 items-center justify-center border-b border-line px-16">
           <h2 className="truncate text-xl font-bold">{title}</h2>
           <button type="button" aria-label="Close" onClick={close} className={`${round} absolute right-4`}>
