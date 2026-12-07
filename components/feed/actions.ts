@@ -6,7 +6,7 @@ import * as comments from "@/lib/comments";
 import { feedPage } from "@/lib/feed";
 import { friendIds, friendsOf } from "@/lib/friends";
 import { groupById, groupMembers, isMember } from "@/lib/groups";
-import { checkinPlaces, isPageOwner } from "@/lib/pages";
+import { isPageOwner, isPlace } from "@/lib/pages";
 import { publish } from "@/lib/live";
 import { saveUpload } from "@/lib/media";
 import { notify, unnotify } from "@/lib/notifications";
@@ -120,7 +120,7 @@ async function readDraft(form: FormData, userId: string, existing: string[] = []
   const friends = new Set(await friendIds(userId));
   const tagIds = [...new Set(form.getAll("tags").map(String))].filter((id) => friends.has(id));
   const place = String(form.get("placeId") ?? "");
-  const placeId = place && (await posts.isPlace(place)) ? place : null;
+  const placeId = place && (await isPlace(place)) ? place : null;
   const lifeEvent = plain ? null : parseLifeEvent(form.get("lifeEvent"));
   if (!posts.isAudience(audience) || keep.length + files.length > 10) return null;
   if (!text && !files.length && !keep.length && !feeling && !tagIds.length && !placeId && !lifeEvent) return null;
@@ -208,11 +208,6 @@ export async function loadReactors(postId: string) {
   const me = await currentUser();
   if (!(await canSee(postId, me.id))) return [];
   return reactors(postId);
-}
-
-export async function placeSearch(q: string) {
-  await currentUser();
-  return checkinPlaces(q.slice(0, 100), 12);
 }
 
 export async function hideAd(adId: string, hidden: boolean) {

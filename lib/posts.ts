@@ -322,11 +322,6 @@ export async function hideFromProfile(userId: string, postIds: string[]) {
     await run(`insert or ignore into profile_hidden (user_id, post_id, hidden_at) select ?2, p.id, ?3 from posts p where p.id = ?1 and ${ON_PROFILE}`, [id, userId, at]);
 }
 
-export async function isPlace(id: string) {
-  const { rows } = await run("select 1 from pages where id = ? and address is not null", [id]);
-  return rows.length > 0;
-}
-
 export async function setSaved(postId: string, userId: string, saved: boolean) {
   if (saved) await run("insert or ignore into saved (user_id, post_id, saved_at) values (?, ?, ?)", [userId, postId, Date.now()]);
   else await run("delete from saved where user_id = ? and post_id = ?", [userId, postId]);

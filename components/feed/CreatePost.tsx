@@ -14,13 +14,15 @@ import { FEELINGS, feelingEmoji } from "./feelings";
 import { PhotoAddIcon, SearchSmall, SmileIcon } from "./icons";
 import { useMe } from "./me";
 import { PhotoGrid } from "./PhotoGrid";
+import { placeSearch } from "./placeActions";
 import { AudienceIcon } from "./PostCard";
 import { announcePost, patchPost } from "./store";
 
-export type Start = "text" | "photo" | "feeling" | "tags" | "audience";
+export type Start = "text" | "photo" | "feeling" | "tags" | "audience" | "place";
 export type PostPlace = Pick<PostGroup, "id" | "name" | "privacy">;
 export type PostAs = Pick<PostPage, "id" | "name" | "avatar">;
-type View = "main" | "audience" | "feeling" | "tags";
+type View = "main" | "audience" | "feeling" | "tags" | "place";
+type Spot = PostPage & { address?: string };
 type Draft = { key: string; file?: File; id?: string; url: string; width: number; height: number; video?: { duration: number; poster: string | null } };
 
 const MB = 1024 * 1024;
@@ -82,6 +84,9 @@ export function CreatePost({
   const [palette, setPalette] = useState(!!post?.background);
   const [feeling, setFeeling] = useState<string | null>(post?.feeling ?? null);
   const [tags, setTags] = useState<UserCard[]>(post?.tags ?? []);
+  const [checkIn, setCheckIn] = useState<Spot | null>(post?.place ?? null);
+  const [where, setWhere] = useState("");
+  const [spots, setSpots] = useState<Spot[] | null>(null);
   const [photos, setPhotos] = useState<Draft[]>(post?.photos.map((p) => ({ key: p.id, id: p.id, url: p.url, width: p.width, height: p.height, video: p.video })) ?? []);
   const [photoBox, setPhotoBox] = useState(start === "photo" || !!post?.photos.length);
   const [emoji, setEmoji] = useState(false);
@@ -94,7 +99,24 @@ export function CreatePost({
 
   const bg = !photos.length && text.length <= BACKGROUND_MAX ? backgroundOf(background) : null;
   const big = !photos.length && !photoBox && text.length < 85;
-  const ready = (!!text.trim() || photos.length > 0 || !!feeling || tags.length > 0) && !busy;
+  const ready = (!!text.trim() || photos.length > 0 || !!feeling || tags.length > 0 || !!checkIn) && !busy;
+
+  useEffect(() => {
+    if (view !== "place") return;
+    let live = true;
+    const timer = setTimeout(
+      () =>
+        placeSearch(where).then(
+          (list) => live && setSpots(list),
+          () => live && setSpots([]),
+        ),
+      150,
+    );
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [view, where]);
 
   useEffect(() => {
     if (view === "tags" && !friends) tagSuggestions(place?.id).then(setFriends, () => setFriends([]));
@@ -131,6 +153,7 @@ export function CreatePost({
     if (asPage) form.set("pageId", asPage.id);
     if (setDefault) form.set("setDefault", "1");
     tags.forEach((t) => form.append("tags", t.id));
+    if (checkIn) form.set("placeId", checkIn.id);
     photos.forEach((p) => (p.file ? form.append("photos", p.file) : form.append("keep", p.id!)));
     const saved = await (post ? editPost(post.id, form) : createPost(form)).catch(() => null);
     setBusy(false);
@@ -282,6 +305,48 @@ export function CreatePost({
     );
   }
 
+  if (view === "place")
+    return (
+      <Dialog title="Search for location" onClose={onClose} full onBack={() => setView("main")}>
+        <div className="px-4 pt-3">
+          <label className="flex h-9 items-center gap-2 rounded-full bg-input px-3 text-muted">
+            <SearchSmall width={16} height={16} />
+            <input autoFocus value={where} onChange={(e) => setWhere(e.target.value)} placeholder="Where are you?" className="flex-1 bg-transparent text-[15px] text-text outline-none placeholder:text-muted" />
+          </label>
+        </div>
+        {checkIn && (
+          <div className="mx-4 mt-3 flex items-center gap-3 rounded-lg bg-blue-wash p-2">
+            <PageAvatar page={checkIn} size={36} />
+            <span className="min-w-0 flex-1 truncate text-[15px] font-semibold">{checkIn.name}</span>
+            <button type="button" aria-label="Remove location" onClick={() => setCheckIn(null)} className="grid h-8 w-8 place-items-center rounded-full hover:bg-hover">
+              <CloseIcon width={14} height={14} />
+            </button>
+          </div>
+        )}
+        <div className="thin-scrollbar min-h-0 flex-1 overflow-y-auto px-2 py-2 md:max-h-[360px] md:flex-none">
+          {!spots && <div className="p-4 text-center text-[15px] text-muted">Loading...</div>}
+          {spots && !spots.length && <div className="p-4 text-center text-[15px] text-muted">No places found</div>}
+          {spots?.map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              onClick={() => {
+                setCheckIn({ id: s.id, slug: s.slug, name: s.name, avatar: s.avatar });
+                setView("main");
+              }}
+              className="flex w-full items-center gap-3 rounded-lg p-2 text-left hover:bg-hover"
+            >
+              <PageAvatar page={s} size={36} />
+              <span className="min-w-0">
+                <span className="block truncate text-[15px] font-semibold">{s.name}</span>
+                <span className="block truncate text-[13px] text-muted">{s.address}</span>
+              </span>
+            </button>
+          ))}
+        </div>
+      </Dialog>
+    );
+
   const placeholder = page
     ? "What's on your mind?"
     : place
@@ -306,7 +371,7 @@ export function CreatePost({
                 <span className="font-semibold">{(target ?? place)!.name}</span>
               </>
             )}
-            {(feeling || tags.length > 0) && (
+            {(feeling || tags.length > 0 || checkIn) && (
               <>
                 {" is "}
                 {feeling && (
@@ -319,6 +384,14 @@ export function CreatePost({
                     {feeling ? " with " : "with "}
                     <button type="button" onClick={() => setView("tags")} className="font-semibold hover:underline">
                       {tags.length === 1 ? tags[0].name : tags.length === 2 ? `${tags[0].name} and ${tags[1].name}` : `${tags[0].name} and ${tags.length - 1} others`}
+                    </button>
+                  </>
+                )}
+                {checkIn && (
+                  <>
+                    {feeling || tags.length ? " at " : "at "}
+                    <button type="button" onClick={() => setView("place")} className="font-semibold hover:underline">
+                      {checkIn.name}
                     </button>
                   </>
                 )}
@@ -458,7 +531,7 @@ export function CreatePost({
           <button type="button" title="Feeling/activity" onClick={() => setView("feeling")} className={tool}>
             <FeelingColor width={24} height={24} />
           </button>
-          <button type="button" title="Check in" className={tool}>
+          <button type="button" title="Check in" onClick={() => setView("place")} className={tool}>
             <CheckInColor width={24} height={24} />
           </button>
           <button type="button" title="Life update" className={tool}>

@@ -9,7 +9,7 @@ import { GroupsIcon } from "@/components/groups/icons";
 import { NameLink } from "@/components/NameLink";
 import { PageAvatar } from "@/components/pages/PageAvatar";
 import { AudienceFriendsIcon, CloseIcon, GlobeIcon, LockIcon } from "@/components/icons";
-import type { Audience, Post, PostBody, PostGroup } from "@/lib/posts";
+import type { Audience, Post, PostBody, PostGroup, PostPage } from "@/lib/posts";
 import { hidePost, reactToPost } from "./actions";
 import { CommentGate, CommentThread } from "./Comments";
 import { fbFull, fbTime } from "@/lib/time";
@@ -69,7 +69,13 @@ function Byline({ post, inGroup, className = "" }: { post: PostBody; inGroup?: b
             <Link href={`/p/${post.page.slug}`} className="text-[15px] font-semibold hover:underline">
               {post.page.name}
             </Link>
-            {post.feeling && ` is ${feelingEmoji(post.feeling)} feeling ${post.feeling}.`}
+            {(post.feeling || post.place) && (
+              <>
+                {" is "}
+                {post.feeling && `${feelingEmoji(post.feeling)} feeling ${post.feeling}`}
+                {post.place && <AtPlace place={post.place} joined={!!post.feeling} />}.
+              </>
+            )}
           </span>
           <div className="mt-0.5 flex items-center gap-1 text-[13px] leading-4 text-muted">
             <Stamp at={post.createdAt} href={postHref(post)} />
@@ -145,9 +151,20 @@ function TagList({ tags }: { tags: UserCard[] }) {
   );
 }
 
+function AtPlace({ place, joined }: { place: PostPage; joined: boolean }) {
+  return (
+    <>
+      {joined ? " at " : "at "}
+      <Link href={`/p/${place.slug}`} className="font-semibold hover:underline">
+        {place.name}
+      </Link>
+    </>
+  );
+}
+
 export function Headline({ post }: { post: PostBody }) {
-  const { author, target, tags, feeling, kind } = post;
-  const doing = feeling || tags.length > 0;
+  const { author, target, tags, feeling, kind, place } = post;
+  const doing = feeling || tags.length > 0 || place;
   return (
     <span className="leading-5">
       <NameLink user={author} />
@@ -169,6 +186,7 @@ export function Headline({ post }: { post: PostBody }) {
               <TagList tags={tags} />
             </>
           )}
+          {place && <AtPlace place={place} joined={!!feeling || tags.length > 0} />}
           .
         </>
       )}
