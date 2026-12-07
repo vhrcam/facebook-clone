@@ -201,6 +201,13 @@ const TABLES = [
   `create table if not exists problem_reports (
     id text primary key, user_id text not null references users(id) on delete cascade,
     text text not null, page text, created_at integer not null)`,
+  `create table if not exists reports (
+    id text primary key, reporter_id text not null references users(id) on delete cascade,
+    kind text not null, target_id text not null, reason text not null, created_at integer not null)`,
+  `create table if not exists story_mutes (
+    user_id text not null references users(id) on delete cascade,
+    muted_id text not null references users(id) on delete cascade,
+    muted_at integer not null, primary key (user_id, muted_id))`,
 ];
 
 const COLUMNS: [table: string, column: string, definition: string][] = [
@@ -215,6 +222,9 @@ const COLUMNS: [table: string, column: string, definition: string][] = [
   ["notifications", "event_id", "text references events(id) on delete cascade"],
   ["media", "duration", "integer"],
   ["media", "poster_id", "text references media(id) on delete set null"],
+  ["thread_members", "archived_at", "integer"],
+  ["thread_members", "muted_until", "integer"],
+  ["thread_members", "cleared_at", "integer"],
 ];
 
 const LATE_INDEXES = [`create index if not exists posts_group on posts (group_id, created_at)`];
