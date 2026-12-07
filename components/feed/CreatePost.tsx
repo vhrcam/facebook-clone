@@ -143,7 +143,7 @@ export function CreatePost({
 
   if (view === "audience")
     return (
-      <Dialog title="Post audience" onClose={onClose} onBack={() => setView("main")}>
+      <Dialog title="Post audience" onClose={onClose} full onBack={() => setView("main")}>
         <div className="thin-scrollbar overflow-y-auto px-4 py-3">
           <div className="text-[17px] font-semibold">Who can see your post?</div>
           <p className="mt-1 text-[15px] text-muted">Your post will show up in Feed, on your profile and in search results.</p>
@@ -191,7 +191,7 @@ export function CreatePost({
   if (view === "feeling") {
     const list = FEELINGS.filter(([f]) => f.includes(search.trim().toLowerCase()));
     return (
-      <Dialog title="How are you feeling?" onClose={onClose} onBack={() => setView("main")}>
+      <Dialog title="How are you feeling?" onClose={onClose} full onBack={() => setView("main")}>
         <div className="flex border-b border-line px-4">
           <span className="border-b-[3px] border-blue px-4 py-3 text-[15px] font-semibold text-blue">Feelings</span>
         </div>
@@ -211,7 +211,7 @@ export function CreatePost({
             <input autoFocus value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search" className="flex-1 bg-transparent text-[15px] text-text outline-none placeholder:text-muted" />
           </label>
         </div>
-        <div className="thin-scrollbar grid max-h-[360px] grid-cols-2 gap-1 overflow-y-auto p-3">
+        <div className="thin-scrollbar grid min-h-0 flex-1 grid-cols-2 content-start gap-1 overflow-y-auto p-3 md:max-h-[360px] md:flex-none">
           {list.map(([f, e]) => (
             <button
               key={f}
@@ -236,7 +236,7 @@ export function CreatePost({
     const q = search.trim().toLowerCase();
     const list = (friends ?? []).filter((f) => !tags.some((t) => t.id === f.id) && f.name.toLowerCase().includes(q));
     return (
-      <Dialog title="Tag people" onClose={onClose} onBack={() => setView("main")}>
+      <Dialog title="Tag people" onClose={onClose} full onBack={() => setView("main")}>
         <div className="flex items-center gap-2 px-4 pt-3">
           <label className="flex h-9 flex-1 items-center gap-2 rounded-full bg-input px-3 text-muted">
             <SearchSmall width={16} height={16} />
@@ -262,7 +262,7 @@ export function CreatePost({
           </div>
         )}
         <div className="px-4 pt-3 text-[13px] font-semibold tracking-wide text-muted uppercase">Suggestions</div>
-        <div className="thin-scrollbar max-h-[360px] overflow-y-auto px-2 py-2">
+        <div className="thin-scrollbar min-h-0 flex-1 overflow-y-auto px-2 py-2 md:max-h-[360px] md:flex-none">
           {!friends && <div className="p-4 text-center text-[15px] text-muted">Loading...</div>}
           {friends && !list.length && <div className="p-4 text-center text-[15px] text-muted">No people found</div>}
           {list.map((f) => (
@@ -286,7 +286,7 @@ export function CreatePost({
   const tool = "grid h-9 w-9 place-items-center rounded-full hover:bg-hover";
 
   return (
-    <Dialog title={post ? "Edit post" : "Create post"} onClose={onClose}>
+    <Dialog title={post ? "Edit post" : "Create post"} onClose={onClose} full>
       <div className="flex items-center gap-2 px-4 pt-4">
         <Avatar user={me} size={40} />
         <div className="min-w-0">

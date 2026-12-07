@@ -1,13 +1,15 @@
 "use client";
 
-import { useEffect, type ReactNode } from "react";
+import { useEffect, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { CloseIcon } from "@/components/icons";
 import { BackIcon } from "./icons";
 
 const round = "absolute grid h-9 w-9 place-items-center rounded-full bg-btn text-icon hover:bg-press";
 
-export function Dialog({ title, onClose, onBack, width = 500, children }: { title: ReactNode; onClose: () => void; onBack?: () => void; width?: number; children: ReactNode }) {
+type Props = { title: ReactNode; onClose: () => void; onBack?: () => void; width?: number; full?: boolean; children: ReactNode };
+
+export function Dialog({ title, onClose, onBack, width = 500, full, children }: Props) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     const overflow = document.body.style.overflow;
@@ -20,8 +22,13 @@ export function Dialog({ title, onClose, onBack, width = 500, children }: { titl
   }, [onClose]);
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-overlay p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div role="dialog" aria-modal="true" className="flex max-h-[calc(100vh-32px)] w-full animate-pop flex-col rounded-lg bg-card shadow-menu" style={{ maxWidth: width }}>
+    <div className={`fixed inset-0 z-50 flex items-center justify-center bg-overlay ${full ? "md:p-4" : "p-4"}`} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        className={`flex w-full animate-pop flex-col bg-card shadow-menu ${full ? "h-dvh md:h-auto md:max-h-[calc(100vh-32px)] md:max-w-[var(--dialog-w)] md:rounded-lg" : "max-h-[calc(100vh-32px)] rounded-lg"}`}
+        style={full ? ({ "--dialog-w": `${width}px` } as CSSProperties) : { maxWidth: width }}
+      >
         <div className="relative flex h-[60px] shrink-0 items-center justify-center border-b border-line px-16">
           {onBack && (
             <button type="button" aria-label="Back" onClick={onBack} className={`${round} left-4`}>
