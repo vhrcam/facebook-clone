@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { GearIcon, GiftIcon, PlusIcon, SearchIcon } from "@/components/icons";
+import { SectionChips } from "@/components/shell/SectionChips";
 import { EventIcon } from "./icons";
 
 const ROWS = [
@@ -78,4 +79,24 @@ function Nav({ path, search }: { path: string; search: ReactNode }) {
       </Link>
     </nav>
   );
+}
+
+function PhoneChips({ path }: { path: string }) {
+  return (
+    <SectionChips
+      title="Events"
+      className="lg:hidden"
+      create={{ href: "/events/create", label: "Create new event" }}
+      search={{ placeholder: "Search events", href: "/search/events?q=" }}
+      chips={ROWS.map(({ href, label }) => ({ href, label, active: path === href }))}
+    />
+  );
+}
+
+export function EventsChips() {
+  return <PhoneChips path={usePathname() ?? ""} />;
+}
+
+export function EventsChipsPlaceholder() {
+  return <PhoneChips path="" />;
 }

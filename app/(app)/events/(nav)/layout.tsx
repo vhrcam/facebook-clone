@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense, type ReactNode } from "react";
-import { EventsNav, EventsNavPlaceholder } from "@/components/events/EventsNav";
+import { EventsChips, EventsChipsPlaceholder, EventsNav, EventsNavPlaceholder } from "@/components/events/EventsNav";
 
 export const metadata: Metadata = { title: "Events" };
 
@@ -12,7 +12,12 @@ export default function EventsLayout({ children }: { children: ReactNode }) {
           <EventsNav />
         </Suspense>
       </aside>
-      <main className="min-w-0 flex-1">{children}</main>
+      <main className="min-w-0 flex-1">
+        <Suspense fallback={<EventsChipsPlaceholder />}>
+          <EventsChips />
+        </Suspense>
+        {children}
+      </main>
     </div>
   );
 }
