@@ -208,6 +208,23 @@ const TABLES = [
     user_id text not null references users(id) on delete cascade,
     muted_id text not null references users(id) on delete cascade,
     muted_at integer not null, primary key (user_id, muted_id))`,
+
+  `create table if not exists pages (
+    id text primary key, slug text not null unique, name text not null, category text not null, bio text,
+    owner_id text not null references users(id) on delete cascade,
+    avatar_id text references media(id) on delete set null, cover_id text references media(id) on delete set null,
+    website text, phone text, email text, address text, hours text, price text, created_at integer not null)`,
+  `create index if not exists pages_owner on pages (owner_id)`,
+  `create table if not exists page_follows (
+    page_id text not null references pages(id) on delete cascade,
+    user_id text not null references users(id) on delete cascade,
+    created_at integer not null, primary key (page_id, user_id))`,
+  `create index if not exists page_follows_user on page_follows (user_id)`,
+  `create table if not exists page_invites (
+    page_id text not null references pages(id) on delete cascade,
+    user_id text not null references users(id) on delete cascade,
+    inviter_id text not null references users(id) on delete cascade,
+    created_at integer not null, primary key (page_id, user_id))`,
 ];
 
 const COLUMNS: [table: string, column: string, definition: string][] = [
@@ -225,9 +242,11 @@ const COLUMNS: [table: string, column: string, definition: string][] = [
   ["thread_members", "archived_at", "integer"],
   ["thread_members", "muted_until", "integer"],
   ["thread_members", "cleared_at", "integer"],
+  ["posts", "page_id", "text references pages(id) on delete cascade"],
+  ["notifications", "page_id", "text references pages(id) on delete cascade"],
 ];
 
-const LATE_INDEXES = [`create index if not exists posts_group on posts (group_id, created_at)`];
+const LATE_INDEXES = [`create index if not exists posts_group on posts (group_id, created_at)`, `create index if not exists posts_page on posts (page_id, created_at)`];
 
 async function addMissingColumns() {
   for (const [table, column, definition] of COLUMNS) {
