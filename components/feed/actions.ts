@@ -6,7 +6,7 @@ import * as comments from "@/lib/comments";
 import { feedPage } from "@/lib/feed";
 import { friendIds, friendsOf } from "@/lib/friends";
 import { groupById, groupMembers, isMember } from "@/lib/groups";
-import { isPageOwner } from "@/lib/pages";
+import { checkinPlaces, isPageOwner } from "@/lib/pages";
 import { publish } from "@/lib/live";
 import { saveUpload } from "@/lib/media";
 import { notify, unnotify } from "@/lib/notifications";
@@ -16,6 +16,7 @@ import { commentReactions, postReactions, reactors, setCommentReaction, setPostR
 import { currentUser } from "@/lib/session";
 import { BACKGROUND_MAX, backgroundOf } from "./backgrounds";
 import { FEELINGS } from "./feelings";
+import { parseLifeEvent } from "./lifeEvents";
 import { isReaction, type CommentReaction, type ReactionType } from "./reactions";
 
 async function signal(postId: string) {
@@ -109,7 +110,7 @@ export async function tagSuggestions(groupId?: string) {
   return members ? friends.filter((f) => members.has(f.id)) : friends;
 }
 
-async function readDraft(form: FormData, userId: string, existing: string[] = []) {
+async function readDraft(form: FormData, userId: string, existing: string[] = [], plain = false) {
   const text = String(form.get("text") ?? "").trim().slice(0, 63206) || null;
   const audience = String(form.get("audience") ?? "");
   const feelingKey = String(form.get("feeling") ?? "");
@@ -118,12 +119,15 @@ async function readDraft(form: FormData, userId: string, existing: string[] = []
   const keep = form.getAll("keep").map(String).filter((id) => existing.includes(id));
   const friends = new Set(await friendIds(userId));
   const tagIds = [...new Set(form.getAll("tags").map(String))].filter((id) => friends.has(id));
+  const place = String(form.get("placeId") ?? "");
+  const placeId = place && (await posts.isPlace(place)) ? place : null;
+  const lifeEvent = plain ? null : parseLifeEvent(form.get("lifeEvent"));
   if (!posts.isAudience(audience) || keep.length + files.length > 10) return null;
-  if (!text && !files.length && !keep.length && !feeling && !tagIds.length) return null;
-  const bg = !files.length && !keep.length && text && text.length <= BACKGROUND_MAX ? (backgroundOf(String(form.get("background") ?? ""))?.key ?? null) : null;
+  if (!text && !files.length && !keep.length && !feeling && !tagIds.length && !placeId && !lifeEvent) return null;
+  const bg = !files.length && !keep.length && !lifeEvent && text && text.length <= BACKGROUND_MAX ? (backgroundOf(String(form.get("background") ?? ""))?.key ?? null) : null;
   const photoIds = [...keep];
   for (const file of files) photoIds.push((await saveUpload(file, userId)).id);
-  return { text, audience, feeling, background: bg, tagIds, photoIds };
+  return { text, audience, feeling, background: bg, tagIds, photoIds, placeId, lifeEvent };
 }
 
 export async function createPost(form: FormData) {
@@ -134,7 +138,7 @@ export async function createPost(form: FormData) {
   const targetId = groupId || pageId ? null : String(form.get("targetId") ?? "") || null;
   if (groupId && !(await isMember(groupId, me.id))) return null;
   if (targetId && targetId !== me.id && !(await friendIds(me.id)).includes(targetId)) return null;
-  const draft = await readDraft(form, me.id);
+  const draft = await readDraft(form, me.id, [], !!(pageId || groupId));
   if (!draft) return null;
   if (pageId) Object.assign(draft, { audience: "public", tagIds: [] });
   const members = await privateMembers(groupId, me.id);
@@ -153,7 +157,7 @@ export async function editPost(postId: string, form: FormData) {
   const me = await currentUser();
   const current = await posts.getPost(postId, me.id);
   if (!current || current.author.id !== me.id) return null;
-  const draft = await readDraft(form, me.id, current.photos.map((p) => p.id));
+  const draft = await readDraft(form, me.id, current.photos.map((p) => p.id), !!(current.page || current.group));
   if (!draft) return null;
   const members = await privateMembers(current.group?.id, me.id);
   if (members) draft.tagIds = draft.tagIds.filter((id) => members.has(id));
@@ -204,6 +208,11 @@ export async function loadReactors(postId: string) {
   const me = await currentUser();
   if (!(await canSee(postId, me.id))) return [];
   return reactors(postId);
+}
+
+export async function placeSearch(q: string) {
+  await currentUser();
+  return checkinPlaces(q.slice(0, 100), 12);
 }
 
 export async function hideAd(adId: string, hidden: boolean) {

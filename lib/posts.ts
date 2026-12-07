@@ -6,6 +6,7 @@ import { batch, placeholders, run } from "./db";
 import { mediaUrl } from "./media";
 import { postReactions } from "./reactions";
 import { getUsers, type UserCard } from "./users";
+import { parseLifeEvent, type LifeEvent } from "@/components/feed/lifeEvents";
 import type { ReactionSummary } from "@/components/feed/reactions";
 
 export type Audience = "public" | "friends" | "only_me";
@@ -24,6 +25,8 @@ export type PostBody = {
   target: UserCard | null;
   group: PostGroup | null;
   page: PostPage | null;
+  place: PostPage | null;
+  lifeEvent: LifeEvent | null;
   kind: string;
   text: string | null;
   background: string | null;
@@ -47,7 +50,7 @@ export type Post = PostBody & {
 };
 
 export const COLUMNS =
-  "p.id, p.author_id, p.target_id, p.group_id, p.page_id, p.kind, p.text, p.background, p.feeling, p.audience, p.shared_post_id, p.created_at, p.edited_at";
+  "p.id, p.author_id, p.target_id, p.group_id, p.page_id, p.place_id, p.life_event, p.kind, p.text, p.background, p.feeling, p.audience, p.shared_post_id, p.created_at, p.edited_at";
 
 export const FRIENDS_OF_VIEWER = "(select user_b from friendships where user_a = ?1 union select user_a from friendships where user_b = ?1)";
 
@@ -84,7 +87,7 @@ export async function hydrate(rows: Row[], viewerId: string): Promise<Post[]> {
   const ph = placeholders(ids.length);
   const oph = placeholders(outer.length);
   const groupIds = [...new Set(all.map((r) => r.group_id as string | null).filter((id): id is string => !!id))];
-  const pageIds = [...new Set(all.map((r) => r.page_id as string | null).filter((id): id is string => !!id))];
+  const pageIds = [...new Set(all.flatMap((r) => [r.page_id as string | null, r.place_id as string | null]).filter((id): id is string => !!id))];
   const [media, tags, reactions, comments, shares, saved, top, groupRows, pageRows] = await Promise.all([
     run(
       `select pm.post_id, m.id, m.width, m.height, m.duration, m.poster_id from post_media pm join media m on m.id = pm.media_id
@@ -139,6 +142,8 @@ export async function hydrate(rows: Row[], viewerId: string): Promise<Post[]> {
     target: r.target_id ? (users.get(r.target_id as string) ?? null) : null,
     group: r.group_id ? (groupsBy.get(r.group_id as string) ?? null) : null,
     page: r.page_id ? (pagesBy.get(r.page_id as string) ?? null) : null,
+    place: r.place_id ? (pagesBy.get(r.place_id as string) ?? null) : null,
+    lifeEvent: parseLifeEvent(r.life_event),
     kind: r.kind as string,
     text: (r.text as string | null) || null,
     background: (r.background as string | null) || null,
@@ -217,6 +222,8 @@ export type NewPost = {
   targetId?: string | null;
   groupId?: string | null;
   pageId?: string | null;
+  placeId?: string | null;
+  lifeEvent?: LifeEvent | null;
   kind?: string;
   text?: string | null;
   background?: string | null;
@@ -238,14 +245,16 @@ export async function createPost(p: NewPost) {
   const id = randomUUID();
   await batch([
     {
-      sql: `insert into posts (id, author_id, target_id, group_id, page_id, kind, text, background, feeling, audience, shared_post_id, created_at)
-            values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      sql: `insert into posts (id, author_id, target_id, group_id, page_id, place_id, life_event, kind, text, background, feeling, audience, shared_post_id, created_at)
+            values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       args: [
         id,
         p.authorId,
         p.targetId ?? null,
         p.groupId ?? null,
         p.pageId ?? null,
+        p.placeId ?? null,
+        p.lifeEvent ? JSON.stringify(p.lifeEvent) : null,
         p.kind ?? (p.sharedPostId ? "share" : "status"),
         p.text || null,
         p.background || null,
@@ -261,12 +270,21 @@ export async function createPost(p: NewPost) {
   return id;
 }
 
-export type PostEdit = { text: string | null; background: string | null; feeling: string | null; audience: Audience; photoIds: string[]; tagIds: string[] };
+export type PostEdit = {
+  text: string | null;
+  background: string | null;
+  feeling: string | null;
+  audience: Audience;
+  photoIds: string[];
+  tagIds: string[];
+  placeId: string | null;
+  lifeEvent: LifeEvent | null;
+};
 
 export async function updatePost(id: string, authorId: string, e: PostEdit) {
   const { rowsAffected } = await run(
-    "update posts set text = ?, background = ?, feeling = ?, audience = ?, edited_at = ? where id = ? and author_id = ?",
-    [e.text || null, e.background || null, e.feeling || null, e.audience, Date.now(), id, authorId],
+    "update posts set text = ?, background = ?, feeling = ?, audience = ?, place_id = ?, life_event = ?, edited_at = ? where id = ? and author_id = ?",
+    [e.text || null, e.background || null, e.feeling || null, e.audience, e.placeId, e.lifeEvent ? JSON.stringify(e.lifeEvent) : null, Date.now(), id, authorId],
   );
   if (!rowsAffected) return false;
   await batch([
@@ -302,6 +320,11 @@ export async function hideFromProfile(userId: string, postIds: string[]) {
   const at = Date.now();
   for (const id of postIds)
     await run(`insert or ignore into profile_hidden (user_id, post_id, hidden_at) select ?2, p.id, ?3 from posts p where p.id = ?1 and ${ON_PROFILE}`, [id, userId, at]);
+}
+
+export async function isPlace(id: string) {
+  const { rows } = await run("select 1 from pages where id = ? and address is not null", [id]);
+  return rows.length > 0;
 }
 
 export async function setSaved(postId: string, userId: string, saved: boolean) {
