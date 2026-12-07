@@ -225,6 +225,20 @@ const TABLES = [
     user_id text not null references users(id) on delete cascade,
     inviter_id text not null references users(id) on delete cascade,
     created_at integer not null, primary key (page_id, user_id))`,
+
+  `create table if not exists saved_collections (
+    id text primary key, owner_id text not null references users(id) on delete cascade,
+    name text not null, created_at integer not null)`,
+  `create index if not exists saved_collections_owner on saved_collections (owner_id)`,
+  `create table if not exists saved_collection_items (
+    collection_id text not null references saved_collections(id) on delete cascade,
+    post_id text not null references posts(id) on delete cascade,
+    added_at integer not null, primary key (collection_id, post_id))`,
+  `create table if not exists calls (
+    id text primary key, thread_id text not null references threads(id) on delete cascade,
+    caller_id text not null references users(id) on delete cascade, video integer not null default 0,
+    status text not null default 'ringing', created_at integer not null, answered_at integer, ended_at integer)`,
+  `create index if not exists calls_thread on calls (thread_id, created_at)`,
 ];
 
 const COLUMNS: [table: string, column: string, definition: string][] = [
@@ -244,6 +258,11 @@ const COLUMNS: [table: string, column: string, definition: string][] = [
   ["thread_members", "cleared_at", "integer"],
   ["posts", "page_id", "text references pages(id) on delete cascade"],
   ["notifications", "page_id", "text references pages(id) on delete cascade"],
+  ["posts", "place_id", "text references pages(id) on delete set null"],
+  ["posts", "life_event", "text"],
+  ["messages", "sticker", "text"],
+  ["comments", "sticker", "text"],
+  ["messages", "call_id", "text references calls(id) on delete set null"],
 ];
 
 const LATE_INDEXES = [`create index if not exists posts_group on posts (group_id, created_at)`, `create index if not exists posts_page on posts (page_id, created_at)`];
