@@ -9,6 +9,7 @@ import { RequestButtons } from "@/components/friends/RequestButtons";
 import { InviteRsvp } from "@/components/events/InviteRsvp";
 import { InviteButtons } from "@/components/groups/InviteButtons";
 import { RequestActions } from "@/components/groups/RequestActions";
+import { PageInviteButtons } from "@/components/pages/FollowButton";
 import { RelationshipButtons } from "@/components/profile/RelationshipButtons";
 import type { Notification } from "@/lib/notifications";
 import { fbAgo } from "@/lib/time";
@@ -53,6 +54,11 @@ function groupMessage(n: Notification, bold: string) {
   }
 }
 
+function pageMessage(n: Notification, bold: string) {
+  const name = <b className={bold}>{n.page?.name ?? "a Page"}</b>;
+  return n.type === "page_invite" ? <> invited you to follow {name}.</> : <> started following your Page {name}.</>;
+}
+
 const them = (gender: string) => (gender === "male" ? "him" : gender === "female" ? "her" : "them");
 
 function href(n: Notification) {
@@ -60,6 +66,7 @@ function href(n: Notification) {
   if (n.group && n.type === "group_request") return `/groups/${n.group.slug}/requests`;
   if (n.group && (n.type === "group_invite" || n.type === "group_approved")) return `/groups/${n.group.slug}`;
   if (n.event) return `/events/${n.event.id}`;
+  if (n.page) return n.type === "page_follow" ? `/p/${n.page.slug}/followers` : `/p/${n.page.slug}`;
   if (n.postId && n.postOwner) return `/${n.postOwner.username}/posts/${n.postId}`;
   return `/${n.actor.username}`;
 }
@@ -83,6 +90,15 @@ function TypeBadge({ n }: { n: Notification }) {
       <span className={`${wrap} bg-[#e41e3f]`}>
         <svg viewBox="0 0 20 20" width="15" height="15" fill="#fff" aria-hidden>
           <path d="M6 1.5a1 1 0 0 1 1 1V3h6v-.5a1 1 0 1 1 2 0V3h1A2.5 2.5 0 0 1 18.5 5.5v10A2.5 2.5 0 0 1 16 18H4a2.5 2.5 0 0 1-2.5-2.5v-10A2.5 2.5 0 0 1 4 3h1v-.5a1 1 0 0 1 1-1zM3.5 8v7.5c0 .3.2.5.5.5h12c.3 0 .5-.2.5-.5V8zm3 2h3v3h-3z" />
+        </svg>
+      </span>
+    );
+  }
+  if (n.page && n.type.startsWith("page_")) {
+    return (
+      <span className={`${wrap} bg-[#f7923b]`}>
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="#fff" aria-hidden>
+          <path d="M4 2.5a1 1 0 0 1 1 1v.3c3.7-1.6 6.6 1.6 11.5-.2a.8.8 0 0 1 1.1.8v8.4a1 1 0 0 1-.6.9c-5.1 2-8.2-1.2-12 .4v7.4a1 1 0 0 1-2 0V3.5a1 1 0 0 1 1-1z" />
         </svg>
       </span>
     );
@@ -179,7 +195,9 @@ export function NotificationRow({ n, onOpen }: { n: Notification; onOpen?: () =>
                 ? groupMessage(n, `font-semibold ${read ? "" : "text-text"}`)
                 : n.type.startsWith("event_")
                   ? eventMessage(n, `font-semibold ${read ? "" : "text-text"}`)
-                  : message(n)}
+                  : n.type.startsWith("page_")
+                    ? pageMessage(n, `font-semibold ${read ? "" : "text-text"}`)
+                    : message(n)}
             </>
           )}
         </p>
@@ -197,6 +215,11 @@ export function NotificationRow({ n, onOpen }: { n: Notification; onOpen?: () =>
         {n.type === "group_invite" && n.pending && n.group && (
           <div onClick={(e) => e.stopPropagation()} className="max-w-[260px]">
             <InviteButtons groupId={n.group.id} />
+          </div>
+        )}
+        {n.type === "page_invite" && n.pending && n.page && (
+          <div onClick={(e) => e.stopPropagation()} className="max-w-[260px]">
+            <PageInviteButtons pageId={n.page.id} />
           </div>
         )}
         {n.type === "event_invite" && n.pending && n.event && (
