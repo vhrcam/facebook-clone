@@ -22,7 +22,9 @@ export type NotificationType =
   | "group_approved"
   | "group_post"
   | "event_invite"
-  | "event_going";
+  | "event_going"
+  | "page_follow"
+  | "page_invite";
 
 type Target = {
   userId: string;
@@ -32,18 +34,19 @@ type Target = {
   commentId?: string | null;
   groupId?: string | null;
   eventId?: string | null;
+  pageId?: string | null;
 };
 
 const MATCH =
-  "user_id = ? and actor_id = ? and type = ? and coalesce(post_id, '') = ? and coalesce(comment_id, '') = ? and coalesce(group_id, '') = ? and coalesce(event_id, '') = ?";
-const matchArgs = (t: Target) => [t.userId, t.actorId, t.type, t.postId ?? "", t.commentId ?? "", t.groupId ?? "", t.eventId ?? ""];
+  "user_id = ? and actor_id = ? and type = ? and coalesce(post_id, '') = ? and coalesce(comment_id, '') = ? and coalesce(group_id, '') = ? and coalesce(event_id, '') = ? and coalesce(page_id, '') = ?";
+const matchArgs = (t: Target) => [t.userId, t.actorId, t.type, t.postId ?? "", t.commentId ?? "", t.groupId ?? "", t.eventId ?? "", t.pageId ?? ""];
 
 export async function notify(t: Target) {
   if (t.userId === t.actorId) return;
   await run(`delete from notifications where ${MATCH}`, matchArgs(t));
   await run(
-    "insert into notifications (id, user_id, actor_id, type, post_id, comment_id, group_id, event_id, created_at) values (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-    [randomUUID(), t.userId, t.actorId, t.type, t.postId ?? null, t.commentId ?? null, t.groupId ?? null, t.eventId ?? null, Date.now()],
+    "insert into notifications (id, user_id, actor_id, type, post_id, comment_id, group_id, event_id, page_id, created_at) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    [randomUUID(), t.userId, t.actorId, t.type, t.postId ?? null, t.commentId ?? null, t.groupId ?? null, t.eventId ?? null, t.pageId ?? null, Date.now()],
   );
   publish(t.userId, { type: "notification" });
 }
@@ -65,6 +68,7 @@ export type Notification = {
   reaction: string | null;
   group: { id: string; name: string; slug: string } | null;
   event: { id: string; name: string } | null;
+  page: { id: string; name: string; slug: string } | null;
   at: number;
   read: boolean;
   pending: boolean;
@@ -78,12 +82,13 @@ export async function listNotifications(userId: string, opts: { unread?: boolean
        o.first_name as o_first, o.last_name as o_last, o.username as o_username, o.avatar_id as o_avatar, o.gender as o_gender,
        c.text as comment_text,
        coalesce(cr.type, r.type) as reaction,
-       g.id as group_id, g.name as group_name, g.slug as group_slug, e.id as event_id, e.name as event_name,
+       g.id as group_id, g.name as group_name, g.slug as group_slug, e.id as event_id, e.name as event_name, pg.id as page_id, pg.name as page_name, pg.slug as page_slug,
        case when n.type = 'relationship_request'
          then exists(select 1 from users x join users me on me.id = n.user_id where x.id = n.actor_id and x.partner_id = me.id
            and not (me.partner_id is x.id and me.relationship is x.relationship))
          when n.type = 'group_request' then exists(select 1 from group_requests gr where gr.group_id = n.group_id and gr.user_id = n.actor_id)
          when n.type = 'group_invite' then exists(select 1 from group_invites gi where gi.group_id = n.group_id and gi.user_id = n.user_id)
+         when n.type = 'page_invite' then exists(select 1 from page_invites pi where pi.page_id = n.page_id and pi.user_id = n.user_id)
          when n.type = 'event_invite' then not exists(select 1 from event_responses er where er.event_id = n.event_id and er.user_id = n.user_id)
          else exists(select 1 from friend_requests fr where fr.from_id = n.actor_id and fr.to_id = n.user_id) end as pending
      from notifications n
@@ -95,6 +100,7 @@ export async function listNotifications(userId: string, opts: { unread?: boolean
      left join reactions r on n.type = 'post_reaction' and r.post_id = n.post_id and r.user_id = n.actor_id
      left join groups g on g.id = n.group_id
      left join events e on e.id = n.event_id
+     left join pages pg on pg.id = n.page_id
      where n.user_id = ? ${opts.unread ? "and n.read_at is null" : ""}
      order by n.created_at desc limit ?`,
     [userId, opts.limit ?? 30],
@@ -113,6 +119,7 @@ export async function listNotifications(userId: string, opts: { unread?: boolean
     reaction: (r.reaction as string | null) ?? null,
     group: r.group_id ? { id: r.group_id as string, name: r.group_name as string, slug: r.group_slug as string } : null,
     event: r.event_id ? { id: r.event_id as string, name: r.event_name as string } : null,
+    page: r.page_id ? { id: r.page_id as string, name: r.page_name as string, slug: r.page_slug as string } : null,
     at: Number(r.at),
     read: r.read_at != null,
     pending: Boolean(r.pending),
