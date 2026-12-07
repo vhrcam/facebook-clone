@@ -10,6 +10,7 @@ export type FeedSource =
   | ({ kind: "profile"; userId: string } & ProfileFilters)
   | { kind: "search"; q: string; media?: "photo" | "video" }
   | { kind: "group"; groupId: string }
+  | { kind: "page"; pageId: string }
   | { kind: "groups" }
   | { kind: "videos" }
   | { kind: "feeds"; filter: "all" | "favorites" | "friends" | "groups" };
@@ -66,6 +67,7 @@ export function parseSource(params: URLSearchParams): FeedSource {
     return { kind, filter: filter === "favorites" || filter === "friends" || filter === "groups" ? filter : "all" };
   }
   if (kind === "group") return { kind, groupId: params.get("group") ?? "" };
+  if (kind === "page") return { kind, pageId: params.get("page") ?? "" };
   if (kind === "groups") return { kind };
   return { kind: "home" };
 }
@@ -89,6 +91,8 @@ export async function feedPage(source: FeedSource, viewerId: string, cursor: str
     if (source.privacy && source.userId === viewerId) where += ` and p.audience = ${arg(source.privacy)}`;
   } else if (source.kind === "group") {
     where += ` and p.group_id = ${arg(source.groupId)}`;
+  } else if (source.kind === "page") {
+    where += ` and p.page_id = ${arg(source.pageId)}`;
   } else if (source.kind === "videos") {
     where += ` and ${hasMedia(true)}`;
   } else if (source.kind === "groups") {
