@@ -81,7 +81,7 @@ export function ComposerCard({
             <>
               <Labeled icon={<LiveVideoColor width={24} height={24} />} label="Live video" />
               <Labeled icon={<PhotoColor width={24} height={24} />} label="Photo/video" onClick={() => setOpen("photo")} />
-              <Labeled icon={<LifeUpdateColor width={24} height={24} />} label="Life update" />
+              <Labeled icon={<LifeUpdateColor width={24} height={24} />} label="Life update" onClick={() => setOpen("life")} />
             </>
           )}
         </div>

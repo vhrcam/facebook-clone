@@ -16,6 +16,7 @@ import { fbFull, fbTime } from "@/lib/time";
 import type { UserCard } from "@/lib/users";
 import { backgroundOf } from "./backgrounds";
 import { feelingEmoji } from "./feelings";
+import { lifeDate, lifeKind, type LifeEvent } from "./lifeEvents";
 import { CommentIcon, HideIcon, LikeIcon, LikeSolid, ShareIcon } from "./icons";
 import { PhotoGrid } from "./PhotoGrid";
 import { PostMenu } from "./PostMenu";
@@ -241,15 +242,30 @@ function ProfilePicture({ post }: { post: PostBody }) {
   );
 }
 
+export function LifeEventCard({ event }: { event: LifeEvent }) {
+  return (
+    <div className="flex flex-col items-center px-4 pb-5 text-center">
+      <span className="grid h-16 w-16 place-items-center rounded-full bg-blue-soft text-[32px]">{lifeKind(event.kind)?.icon ?? "⭐"}</span>
+      <div className="mt-3 text-[20px] leading-6 font-bold break-words">{event.title}</div>
+      {event.date && <div className="mt-1 text-[15px] text-muted">{lifeDate(event.date)}</div>}
+    </div>
+  );
+}
+
 function Content({ post, plain }: { post: PostBody; plain?: boolean }) {
   const bg = !post.photos.length ? backgroundOf(post.background) : null;
-  const big = !plain && !post.photos.length && !bg && !!post.text && post.text.length <= 85 && post.text.split("\n").length <= 3;
+  const big = !plain && !post.photos.length && !bg && !post.lifeEvent && !!post.text && post.text.length <= 85 && post.text.split("\n").length <= 3;
   if (post.kind === "avatar" && post.photos[0]) return <ProfilePicture post={post} />;
   return (
     <>
-      {post.text && !bg && <PostText text={post.text} big={big} className={`px-4 ${post.photos.length ? "pb-3" : "pb-4"}`} />}
+      {post.text && !bg && <PostText text={post.text} big={big} className={`px-4 ${post.photos.length || post.lifeEvent ? "pb-3" : "pb-4"}`} />}
       {post.text && bg && <BackgroundText text={post.text} background={bg} />}
       {post.photos.length > 0 && <PhotoGrid photos={post.photos} link />}
+      {post.lifeEvent && (
+        <div className={post.photos.length ? "pt-4" : ""}>
+          <LifeEventCard event={post.lifeEvent} />
+        </div>
+      )}
     </>
   );
 }
@@ -270,6 +286,7 @@ function SharedCard({ post }: { post: PostBody }) {
         <Byline post={post} />
       </div>
       {post.text && !bg && <PostText text={post.text} className="px-4 pb-3" />}
+      {post.lifeEvent && <LifeEventCard event={post.lifeEvent} />}
     </div>
   );
 }

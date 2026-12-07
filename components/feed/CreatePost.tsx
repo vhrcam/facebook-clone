@@ -11,17 +11,23 @@ import { BACKGROUND_MAX, BACKGROUNDS, backgroundOf } from "./backgrounds";
 import { EmojiPicker } from "./Comments";
 import { Dialog } from "./Dialog";
 import { FEELINGS, feelingEmoji } from "./feelings";
+import { LIFE_EVENTS, type LifeEvent, type LifeKind } from "./lifeEvents";
 import { PhotoAddIcon, SearchSmall, SmileIcon } from "./icons";
 import { useMe } from "./me";
 import { PhotoGrid } from "./PhotoGrid";
 import { placeSearch } from "./placeActions";
-import { AudienceIcon } from "./PostCard";
+import { AudienceIcon, LifeEventCard } from "./PostCard";
 import { announcePost, patchPost } from "./store";
 
-export type Start = "text" | "photo" | "feeling" | "tags" | "audience" | "place";
+export type Start = "text" | "photo" | "feeling" | "tags" | "audience" | "place" | "life";
 export type PostPlace = Pick<PostGroup, "id" | "name" | "privacy">;
 export type PostAs = Pick<PostPage, "id" | "name" | "avatar">;
-type View = "main" | "audience" | "feeling" | "tags" | "place";
+type View = "main" | "audience" | "feeling" | "tags" | "place" | "life";
+
+const today = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
 type Spot = PostPage & { address?: string };
 type Draft = { key: string; file?: File; id?: string; url: string; width: number; height: number; video?: { duration: number; poster: string | null } };
 
@@ -93,13 +99,17 @@ export function CreatePost({
   const [friends, setFriends] = useState<UserCard[] | null>(null);
   const [search, setSearch] = useState("");
   const [busy, setBusy] = useState(false);
+  const [lifeEvent, setLifeEvent] = useState<LifeEvent | null>(post?.lifeEvent ?? null);
+  const [lifePick, setLifePick] = useState<LifeKind | null>(null);
+  const [lifeText, setLifeText] = useState("");
+  const [lifeDay, setLifeDay] = useState("");
   const [error, setError] = useState("");
   const area = useRef<HTMLTextAreaElement>(null);
   const file = useRef<HTMLInputElement>(null);
 
   const bg = !photos.length && text.length <= BACKGROUND_MAX ? backgroundOf(background) : null;
   const big = !photos.length && !photoBox && text.length < 85;
-  const ready = (!!text.trim() || photos.length > 0 || !!feeling || tags.length > 0 || !!checkIn) && !busy;
+  const ready = (!!text.trim() || photos.length > 0 || !!feeling || tags.length > 0 || !!checkIn || !!lifeEvent) && !busy;
 
   useEffect(() => {
     if (view !== "place") return;
@@ -154,6 +164,7 @@ export function CreatePost({
     if (setDefault) form.set("setDefault", "1");
     tags.forEach((t) => form.append("tags", t.id));
     if (checkIn) form.set("placeId", checkIn.id);
+    if (lifeEvent) form.set("lifeEvent", JSON.stringify(lifeEvent));
     photos.forEach((p) => (p.file ? form.append("photos", p.file) : form.append("keep", p.id!)));
     const saved = await (post ? editPost(post.id, form) : createPost(form)).catch(() => null);
     setBusy(false);
@@ -304,6 +315,70 @@ export function CreatePost({
       </Dialog>
     );
   }
+
+  if (view === "life" && lifePick)
+    return (
+      <Dialog title={lifePick.label} onClose={onClose} full onBack={() => setLifePick(null)}>
+        <div className="flex flex-col items-center px-4 pt-6 text-center">
+          <span className="grid h-16 w-16 place-items-center rounded-full bg-blue-soft text-[32px]">{lifePick.icon}</span>
+        </div>
+        <div className="space-y-3 p-4">
+          <input
+            autoFocus
+            value={lifeText}
+            onChange={(e) => setLifeText(e.target.value)}
+            maxLength={100}
+            placeholder={lifePick.ask}
+            aria-label={lifePick.ask}
+            className="h-12 w-full rounded-md border border-line bg-transparent px-3 text-[17px] outline-none placeholder:text-muted focus:border-blue"
+          />
+          <label className="block text-[13px] font-semibold text-muted">
+            Date
+            <input type="date" value={lifeDay} onChange={(e) => setLifeDay(e.target.value)} className="mt-1 block h-10 w-full rounded-md border border-line bg-transparent px-3 text-[15px] font-normal text-text outline-none focus:border-blue" />
+          </label>
+          <button
+            type="button"
+            disabled={!lifeText.trim()}
+            onClick={() => {
+              setLifeEvent({ kind: lifePick.key, title: lifePick.title(lifeText.trim()), date: lifeDay || null });
+              setLifePick(null);
+              setView("main");
+            }}
+            className={`h-9 w-full rounded-md text-[15px] font-semibold ${lifeText.trim() ? "bg-blue text-white hover:bg-blue-hover" : "bg-btn text-disabled"}`}
+          >
+            Done
+          </button>
+        </div>
+      </Dialog>
+    );
+
+  if (view === "life")
+    return (
+      <Dialog title="Life update" onClose={onClose} full onBack={() => setView("main")}>
+        <div className="thin-scrollbar min-h-0 flex-1 overflow-y-auto px-2 pb-2 md:max-h-[480px] md:flex-none">
+          {[...new Set(LIFE_EVENTS.map((k) => k.group))].map((g) => (
+            <div key={g}>
+              <div className="px-2 pt-3 pb-1 text-[13px] font-semibold tracking-wide text-muted uppercase">{g}</div>
+              {LIFE_EVENTS.filter((k) => k.group === g).map((k) => (
+                <button
+                  key={k.key}
+                  type="button"
+                  onClick={() => {
+                    setLifePick(k);
+                    setLifeText("");
+                    setLifeDay(today());
+                  }}
+                  className="flex w-full items-center gap-3 rounded-lg p-2 text-left text-[15px] font-semibold hover:bg-hover"
+                >
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-btn text-[18px]">{k.icon}</span>
+                  {k.label}
+                </button>
+              ))}
+            </div>
+          ))}
+        </div>
+      </Dialog>
+    );
 
   if (view === "place")
     return (
@@ -514,6 +589,14 @@ export function CreatePost({
             )}
           </div>
         )}
+        {lifeEvent && (
+          <div className="relative mt-3 rounded-lg border border-line pt-4">
+            <LifeEventCard event={lifeEvent} />
+            <button type="button" aria-label="Remove life update" onClick={() => setLifeEvent(null)} className="absolute top-2 right-2 grid h-8 w-8 place-items-center rounded-full bg-btn hover:bg-press">
+              <CloseIcon width={14} height={14} />
+            </button>
+          </div>
+        )}
         <input ref={file} type="file" accept="image/*,video/*" multiple hidden onChange={(e) => addFiles(e.target.files).then(() => (e.target.value = ""))} />
       </div>
 
@@ -534,9 +617,11 @@ export function CreatePost({
           <button type="button" title="Check in" onClick={() => setView("place")} className={tool}>
             <CheckInColor width={24} height={24} />
           </button>
-          <button type="button" title="Life update" className={tool}>
-            <LifeUpdateColor width={24} height={24} />
-          </button>
+          {!page && !place && (
+            <button type="button" title="Life update" onClick={() => setView("life")} className={tool}>
+              <LifeUpdateColor width={24} height={24} />
+            </button>
+          )}
           <button type="button" title="More" className={`${tool} text-icon`}>
             <DotsIcon />
           </button>
