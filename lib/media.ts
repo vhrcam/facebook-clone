@@ -11,15 +11,20 @@ export const MAX_UPLOAD = 10 * 1024 * 1024;
 export const MAX_VIDEO = 100 * 1024 * 1024;
 const TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif", "image/heic", "image/heif", "image/avif"]);
 const VIDEO_TYPES = new Set(["video/mp4", "video/webm", "video/quicktime"]);
+const AUDIO_TYPES = new Set(["audio/webm", "audio/ogg", "audio/mp4", "audio/mpeg", "audio/wav", "audio/x-m4a", "audio/aac"]);
 const FFMPEG = process.env.FFMPEG_PATH ?? "ffmpeg";
 const FFPROBE = process.env.FFPROBE_PATH ?? "ffprobe";
 const exec = promisify(execFile);
 
-export type Media = { id: string; url: string; width: number; height: number; video?: { duration: number; poster: string | null } };
+export type Media = { id: string; url: string; width: number; height: number; video?: { duration: number; poster: string | null }; audio?: { duration: number } };
 
 export const mediaUrl = (id: string | null | undefined) => (id ? `/media/${id}` : null);
 
 export async function saveUpload(file: File, ownerId: string): Promise<Media> {
+  if (AUDIO_TYPES.has(file.type.split(";")[0])) {
+    if (file.size > MAX_UPLOAD) throw new Error("Voice clips can be up to 10 MB.");
+    return saveAudio(Buffer.from(await file.arrayBuffer()), ownerId);
+  }
   if (VIDEO_TYPES.has(file.type)) {
     if (file.size > MAX_VIDEO) throw new Error("Videos can be up to 100 MB.");
     return saveVideo(Buffer.from(await file.arrayBuffer()), ownerId, { type: file.type });
@@ -42,6 +47,24 @@ async function probe(file: string) {
   const turned = Math.abs(Number(stream.side_data_list?.find((d) => d.rotation !== undefined)?.rotation ?? 0)) === 90;
   const [w, h] = [Number(stream.width) || 1, Number(stream.height) || 1];
   return { width: turned ? h : w, height: turned ? w : h, duration: Math.round(Number(info.format?.duration ?? 0) * 1000) };
+}
+
+export async function saveAudio(input: Buffer, ownerId: string, opts: { folder?: string } = {}): Promise<Media> {
+  const id = randomUUID();
+  const folder = opts.folder ?? new Date().toISOString().slice(0, 7);
+  const dir = path.join(UPLOADS, folder);
+  await mkdir(dir, { recursive: true });
+  const rel = `${folder}/${id}.m4a`;
+  const source = path.join(dir, `${id}.source`);
+  await writeFile(source, input);
+  try {
+    await exec(FFMPEG, ["-v", "error", "-y", "-i", source, "-vn", "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart", path.join(UPLOADS, rel)]);
+  } finally {
+    await unlink(source).catch(() => {});
+  }
+  const { duration } = await probe(path.join(UPLOADS, rel));
+  await run("insert into media (id, owner_id, path, mime, width, height, duration, created_at) values (?, ?, ?, 'audio/mp4', 0, 0, ?, ?)", [id, ownerId, rel, duration, Date.now()]);
+  return { id, url: `/media/${id}`, width: 0, height: 0, audio: { duration } };
 }
 
 export async function saveVideo(input: Buffer, ownerId: string, opts: { type?: string; folder?: string } = {}): Promise<Media> {
