@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense, type ReactNode } from "react";
-import { SearchFilters, SearchFiltersPlaceholder } from "@/components/search/SearchFilters";
+import { SearchChips, SearchChipsPlaceholder, SearchFilters, SearchFiltersPlaceholder } from "@/components/search/SearchFilters";
 
 export const metadata: Metadata = { title: "Search results" };
 
@@ -12,8 +12,13 @@ export default function SearchLayout({ children }: { children: ReactNode }) {
           <SearchFilters />
         </Suspense>
       </aside>
-      <main className="flex min-w-0 flex-1 justify-center px-2 py-4 sm:px-8">
-        <div className="w-full max-w-[680px] space-y-4">{children}</div>
+      <main className="min-w-0 flex-1">
+        <Suspense fallback={<SearchChipsPlaceholder />}>
+          <SearchChips />
+        </Suspense>
+        <div className="flex justify-center px-2 py-4 sm:px-8">
+          <div className="w-full max-w-[680px] space-y-4">{children}</div>
+        </div>
       </main>
     </div>
   );

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { CakeIcon, ComposeIcon, FriendsIcon, MarketplaceIcon, PinIcon, VideoIcon } from "@/components/icons";
+import { SectionChips } from "@/components/shell/SectionChips";
 
 const Svg = ({ d }: { d: string }) => (
   <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden>
@@ -55,4 +56,32 @@ export function SearchFilters() {
 
 export function SearchFiltersPlaceholder() {
   return <Panel active="" q="" />;
+}
+
+function PhoneChips({ active, q }: { active: string; q: string }) {
+  return (
+    <SectionChips
+      title={
+        q ? (
+          <>
+            Search results <span className="text-[15px] font-normal text-muted">for &ldquo;{q}&rdquo;</span>
+          </>
+        ) : (
+          "Search results"
+        )
+      }
+      className="md:hidden"
+      chips={FILTERS.map(({ slug, label }) => ({ href: `/search/${slug}?q=${encodeURIComponent(q)}`, label, active: slug === active }))}
+    />
+  );
+}
+
+export function SearchChips() {
+  const path = usePathname();
+  const q = useSearchParams().get("q") ?? "";
+  return <PhoneChips active={path.split("/")[2] ?? "top"} q={q} />;
+}
+
+export function SearchChipsPlaceholder() {
+  return <PhoneChips active="" q="" />;
 }
