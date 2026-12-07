@@ -3,8 +3,9 @@
 import { useState, type ReactNode } from "react";
 import { Avatar } from "@/components/Avatar";
 import { FeelingColor, LifeUpdateColor, LiveVideoColor, PhotoColor, TagPeopleColor } from "@/components/icons";
+import { PageAvatar } from "@/components/pages/PageAvatar";
 import type { UserCard } from "@/lib/users";
-import { CreatePost, type PostPlace, type Start } from "./CreatePost";
+import { CreatePost, type PostAs, type PostPlace, type Start } from "./CreatePost";
 import { useMe } from "./me";
 
 function Labeled({ icon, label, onClick }: { icon: ReactNode; label: string; onClick?: () => void }) {
@@ -19,17 +20,21 @@ function Labeled({ icon, label, onClick }: { icon: ReactNode; label: string; onC
 export function ComposerCard({
   target,
   group,
+  page,
   profile,
   className = "mb-4",
 }: {
   target: UserCard | null;
   group?: PostPlace | null;
+  page?: PostAs | null;
   profile?: boolean;
   className?: string;
 }) {
   const me = useMe();
   const [open, setOpen] = useState<Start | null>(null);
-  const prompt = group
+  const prompt = page
+    ? "What's on your mind?"
+    : group
     ? "Write something..."
     : target
       ? `Write something to ${target.firstName}...`
@@ -41,11 +46,11 @@ export function ComposerCard({
   return (
     <div className={`rounded-lg bg-card px-4 py-3 shadow-card ${className}`}>
       <div className="flex items-center gap-2">
-        <Avatar user={me} size={40} />
+        {page ? <PageAvatar page={page} size={40} /> : <Avatar user={me} size={40} />}
         <button type="button" onClick={() => setOpen("text")} className="h-10 min-w-0 flex-1 truncate rounded-full bg-input px-3 text-left text-[17px] text-muted hover:bg-press">
           {prompt}
         </button>
-        {!profile && !target && !group && (
+        {!profile && !target && !group && !page && (
           <>
             <button type="button" title="Live video" className={icon}>
               <LiveVideoColor width={24} height={24} />
@@ -59,9 +64,14 @@ export function ComposerCard({
           </>
         )}
       </div>
-      {(profile || target || group) && (
+      {(profile || target || group || page) && (
         <div className="mt-3 flex gap-1 border-t border-line pt-2">
-          {target || group ? (
+          {page ? (
+            <>
+              <Labeled icon={<PhotoColor width={24} height={24} />} label="Photo/video" onClick={() => setOpen("photo")} />
+              <Labeled icon={<FeelingColor width={24} height={24} />} label="Feeling/activity" onClick={() => setOpen("feeling")} />
+            </>
+          ) : target || group ? (
             <>
               <Labeled icon={<PhotoColor width={24} height={24} />} label="Photo/video" onClick={() => setOpen("photo")} />
               <Labeled icon={<TagPeopleColor width={24} height={24} />} label="Tag people" onClick={() => setOpen("tags")} />
@@ -76,7 +86,7 @@ export function ComposerCard({
           )}
         </div>
       )}
-      {open && <CreatePost start={open} target={target} group={group} onClose={() => setOpen(null)} />}
+      {open && <CreatePost start={open} target={target} group={group} page={page} onClose={() => setOpen(null)} />}
     </div>
   );
 }

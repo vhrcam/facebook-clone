@@ -6,6 +6,7 @@ import * as comments from "@/lib/comments";
 import { feedPage } from "@/lib/feed";
 import { friendIds, friendsOf } from "@/lib/friends";
 import { groupById, groupMembers, isMember } from "@/lib/groups";
+import { isPageOwner } from "@/lib/pages";
 import { publish } from "@/lib/live";
 import { saveUpload } from "@/lib/media";
 import { notify, unnotify } from "@/lib/notifications";
@@ -127,16 +128,19 @@ async function readDraft(form: FormData, userId: string, existing: string[] = []
 
 export async function createPost(form: FormData) {
   const me = await currentUser();
-  const groupId = String(form.get("groupId") ?? "") || null;
-  const targetId = groupId ? null : String(form.get("targetId") ?? "") || null;
+  const pageId = String(form.get("pageId") ?? "") || null;
+  if (pageId && !(await isPageOwner(pageId, me.id))) return null;
+  const groupId = pageId ? null : String(form.get("groupId") ?? "") || null;
+  const targetId = groupId || pageId ? null : String(form.get("targetId") ?? "") || null;
   if (groupId && !(await isMember(groupId, me.id))) return null;
   if (targetId && targetId !== me.id && !(await friendIds(me.id)).includes(targetId)) return null;
   const draft = await readDraft(form, me.id);
   if (!draft) return null;
+  if (pageId) Object.assign(draft, { audience: "public", tagIds: [] });
   const members = await privateMembers(groupId, me.id);
   if (members) draft.tagIds = draft.tagIds.filter((id) => members.has(id));
-  const id = await posts.createPost({ authorId: me.id, targetId: targetId === me.id ? null : targetId, groupId, ...draft });
-  if (form.get("setDefault") === "1" && !groupId) await posts.setDefaultAudience(me.id, draft.audience);
+  const id = await posts.createPost({ authorId: me.id, targetId: targetId === me.id ? null : targetId, groupId, pageId, ...draft });
+  if (form.get("setDefault") === "1" && !groupId && !pageId) await posts.setDefaultAudience(me.id, draft.audience);
   for (const userId of draft.tagIds) await notify({ userId, actorId: me.id, type: "tag", postId: id });
   if (targetId && targetId !== me.id) await notify({ userId: targetId, actorId: me.id, type: "timeline_post", postId: id });
   if (groupId)

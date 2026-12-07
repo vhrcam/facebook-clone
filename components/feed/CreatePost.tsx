@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Avatar } from "@/components/Avatar";
 import { CaretDown, CheckInColor, CloseIcon, DotsIcon, FeelingColor, LifeUpdateColor, PhotoColor, TagPeopleColor } from "@/components/icons";
-import type { Audience, Post, PostGroup } from "@/lib/posts";
+import { PageAvatar } from "@/components/pages/PageAvatar";
+import type { Audience, Post, PostGroup, PostPage } from "@/lib/posts";
 import type { UserCard } from "@/lib/users";
 import { createPost, editPost, tagSuggestions } from "./actions";
 import { BACKGROUND_MAX, BACKGROUNDS, backgroundOf } from "./backgrounds";
@@ -18,6 +19,7 @@ import { announcePost, patchPost } from "./store";
 
 export type Start = "text" | "photo" | "feeling" | "tags" | "audience";
 export type PostPlace = Pick<PostGroup, "id" | "name" | "privacy">;
+export type PostAs = Pick<PostPage, "id" | "name" | "avatar">;
 type View = "main" | "audience" | "feeling" | "tags";
 type Draft = { key: string; file?: File; id?: string; url: string; width: number; height: number; video?: { duration: number; poster: string | null } };
 
@@ -57,20 +59,23 @@ export function CreatePost({
   start = "text",
   target,
   group,
+  page: asPage,
   post,
   onClose,
 }: {
   start?: Start;
   target?: UserCard | null;
   group?: PostPlace | null;
+  page?: PostAs | null;
   post?: Post;
   onClose: () => void;
 }) {
   const me = useMe();
   const place = group ?? post?.group ?? null;
+  const page = asPage ?? post?.page ?? null;
   const [view, setView] = useState<View>(start === "text" || start === "photo" ? "main" : start);
   const [text, setText] = useState(post?.text ?? "");
-  const [audience, setAudience] = useState<Audience>(post?.audience ?? (target ? "friends" : ((me.defaultAudience as Audience) ?? "friends")));
+  const [audience, setAudience] = useState<Audience>(post?.audience ?? (page ? "public" : target ? "friends" : ((me.defaultAudience as Audience) ?? "friends")));
   const [pending, setPending] = useState<Audience>(audience);
   const [setDefault, setSetDefault] = useState(false);
   const [background, setBackground] = useState<string | null>(post?.background ?? null);
@@ -123,6 +128,7 @@ export function CreatePost({
     if (feeling) form.set("feeling", feeling);
     if (target) form.set("targetId", target.id);
     if (group) form.set("groupId", group.id);
+    if (asPage) form.set("pageId", asPage.id);
     if (setDefault) form.set("setDefault", "1");
     tags.forEach((t) => form.append("tags", t.id));
     photos.forEach((p) => (p.file ? form.append("photos", p.file) : form.append("keep", p.id!)));
@@ -276,7 +282,9 @@ export function CreatePost({
     );
   }
 
-  const placeholder = place
+  const placeholder = page
+    ? "What's on your mind?"
+    : place
     ? place.privacy === "public"
       ? "Create a public post..."
       : "Write something..."
@@ -288,10 +296,10 @@ export function CreatePost({
   return (
     <Dialog title={post ? "Edit post" : "Create post"} onClose={onClose} full>
       <div className="flex items-center gap-2 px-4 pt-4">
-        <Avatar user={me} size={40} />
+        {page ? <PageAvatar page={page} size={40} /> : <Avatar user={me} size={40} />}
         <div className="min-w-0">
           <div className="text-[15px] leading-5">
-            <span className="font-semibold">{me.name}</span>
+            <span className="font-semibold">{page?.name ?? me.name}</span>
             {(target || place) && (
               <>
                 <span className="mx-1 text-[11px] text-muted">▶</span>
@@ -318,7 +326,12 @@ export function CreatePost({
               </>
             )}
           </div>
-          {!place && (
+          {page ? (
+            <span className="mt-1 flex h-6 w-fit items-center gap-1 rounded-md bg-btn px-2 text-[13px] font-semibold">
+              <AudienceIcon audience="public" />
+              Public
+            </span>
+          ) : !place && (
             <button
               type="button"
               onClick={() => {
@@ -437,9 +450,11 @@ export function CreatePost({
           <button type="button" title="Photo/video" onClick={() => (photoBox ? file.current?.click() : setPhotoBox(true))} className={tool}>
             <PhotoColor width={24} height={24} />
           </button>
-          <button type="button" title="Tag people" onClick={() => setView("tags")} className={tool}>
-            <TagPeopleColor width={24} height={24} />
-          </button>
+          {!page && (
+            <button type="button" title="Tag people" onClick={() => setView("tags")} className={tool}>
+              <TagPeopleColor width={24} height={24} />
+            </button>
+          )}
           <button type="button" title="Feeling/activity" onClick={() => setView("feeling")} className={tool}>
             <FeelingColor width={24} height={24} />
           </button>
