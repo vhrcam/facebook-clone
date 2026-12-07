@@ -1,6 +1,7 @@
 "use server";
 
 import { backgroundOf } from "@/components/feed/backgrounds";
+import { report } from "@/lib/content-reports";
 import { saveUpload } from "@/lib/media";
 import { currentUser } from "@/lib/session";
 import * as stories from "@/lib/stories";
@@ -20,6 +21,17 @@ export async function createStory(form: FormData) {
 export async function viewStory(id: string) {
   const me = await currentUser();
   await stories.markViewed(id, me.id);
+}
+
+export async function muteStories(userId: string, on: boolean) {
+  const me = await currentUser();
+  return stories.setStoryMute(me.id, userId, on);
+}
+
+export async function reportStory(storyId: string, reason: string) {
+  const me = await currentUser();
+  if (!(await stories.storyAuthor(storyId, me.id))) return false;
+  return report(me.id, "story", storyId, reason);
 }
 
 export async function deleteStory(id: string) {

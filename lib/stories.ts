@@ -23,6 +23,7 @@ export type StoryAuthor = { user: UserCard; stories: Story[]; unseen: boolean; l
 
 const ACTIVE = "s.expires_at > strftime('%s', 'now') * 1000";
 const VISIBLE = `(s.author_id = ?1 or s.author_id in ${FRIENDS_OF_VIEWER})`;
+const NOT_MUTED = "not exists (select 1 from story_mutes sm where sm.user_id = ?1 and sm.muted_id = s.author_id)";
 const USER = CARD_COLUMNS.split(", ").map((c) => `u.${c}`).join(", ");
 
 const toStory = (r: Row): Story => ({
@@ -42,7 +43,7 @@ export async function storyTray(viewerId: string): Promise<StoryAuthor[]> {
        exists (select 1 from story_views v where v.story_id = s.id and v.viewer_id = ?1) as seen,
        (select count(*) from story_views v where v.story_id = s.id and v.viewer_id != s.author_id) as views
      from stories s join users u on u.id = s.author_id left join media md on md.id = s.media_id
-     where ${ACTIVE} and ${VISIBLE}
+     where ${ACTIVE} and ${VISIBLE} and ${NOT_MUTED}
      order by s.created_at asc`,
     [viewerId],
   );
@@ -61,7 +62,7 @@ export async function storyTray(viewerId: string): Promise<StoryAuthor[]> {
 
 export async function unseenStoryAuthors(viewerId: string) {
   const { rows } = await run(
-    `select distinct s.author_id from stories s where ${ACTIVE} and ${VISIBLE}
+    `select distinct s.author_id from stories s where ${ACTIVE} and ${VISIBLE} and ${NOT_MUTED}
      and not exists (select 1 from story_views v where v.story_id = s.id and v.viewer_id = ?1)`,
     [viewerId],
   );
@@ -99,6 +100,18 @@ export async function storyViewers(storyId: string, authorId: string) {
      where v.story_id = ? and s.author_id = ? and v.viewer_id != s.author_id order by v.viewed_at desc`,
     [storyId, authorId],
   );
+  return rows.map(toCard);
+}
+
+export async function setStoryMute(userId: string, mutedId: string, on: boolean) {
+  if (userId === mutedId) return false;
+  if (on) await run("insert or ignore into story_mutes (user_id, muted_id, muted_at) select ?, id, ? from users where id = ?", [userId, Date.now(), mutedId]);
+  else await run("delete from story_mutes where user_id = ? and muted_id = ?", [userId, mutedId]);
+  return true;
+}
+
+export async function mutedStoryPeople(userId: string) {
+  const { rows } = await run(`select ${USER} from story_mutes sm join users u on u.id = sm.muted_id where sm.user_id = ? order by sm.muted_at desc`, [userId]);
   return rows.map(toCard);
 }
 

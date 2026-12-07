@@ -7,11 +7,13 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type Re
 import { Avatar } from "@/components/Avatar";
 import { backgroundOf } from "@/components/feed/backgrounds";
 import { Confirm } from "@/components/feed/Dialog";
+import { ReportDialog } from "@/components/feed/ReportDialog";
 import { ChevronLeft, ChevronRight, DotsIcon, GlobeIcon, PlusIcon } from "@/components/icons";
 import { usePageVisible } from "@/components/messenger/useConversation";
+import { useDismiss } from "@/components/shell/useDismiss";
 import type { Story, StoryAuthor } from "@/lib/stories";
 import { fbAgo } from "@/lib/time";
-import { deleteStory, viewStory } from "./actions";
+import { deleteStory, muteStories, reportStory, viewStory } from "./actions";
 import { EyeIcon, PauseIcon, PlayIcon, SoundOffIcon, SoundOnIcon } from "./icons";
 import { ReplyBar } from "./ReplyBar";
 import { StoryFrame } from "./StoryFrame";
@@ -88,8 +90,11 @@ export function StoryViewer({ me, initial, userId, storyId, actions }: { me: Me;
   const [paused, setPaused] = useState(false);
   const [muted, setMuted] = useState(true);
   const [menu, setMenu] = useState(false);
-  const [confirm, setConfirm] = useState(false);
+  const [dialog, setDialog] = useState<"delete" | "mute" | "report" | null>(null);
   const [replying, setReplying] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const closeMenu = useCallback(() => setMenu(false), []);
+  useDismiss(menuRef, menu, closeMenu);
   const bar = useRef<HTMLSpanElement>(null);
   const anim = useRef<Animation | null>(null);
   const visible = usePageVisible();
@@ -100,7 +105,7 @@ export function StoryViewer({ me, initial, userId, storyId, actions }: { me: Me;
   const own = author?.user.id === me.id;
   const storyKey = story?.id ?? null;
   const ms = story ? duration(story) : 0;
-  const hold = paused || menu || confirm || replying || !visible;
+  const hold = paused || menu || !!dialog || replying || !visible;
 
   const close = useCallback(() => router.push("/"), [router]);
 
@@ -164,18 +169,23 @@ export function StoryViewer({ me, initial, userId, storyId, actions }: { me: Me;
     };
   }, [close]);
 
+  const dropAuthor = (a: number) => {
+    const rest = authors.filter((_, i) => i !== a);
+    if (!rest.length) return close();
+    setAuthors(rest);
+    setPos({ a: Math.min(a, rest.length - 1), s: 0 });
+  };
+
   const remove = async () => {
     if (!story || !pos || !(await deleteStory(story.id).catch(() => false))) return;
     const left = authors[pos.a].stories.filter((s) => s.id !== story.id);
-    if (left.length) {
-      setAuthors(authors.map((a, i) => (i === pos.a ? { ...a, stories: left } : a)));
-      setPos({ a: pos.a, s: Math.min(pos.s, left.length - 1) });
-      return;
-    }
-    const rest = authors.filter((_, i) => i !== pos.a);
-    if (!rest.length) return close();
-    setAuthors(rest);
-    setPos({ a: Math.min(pos.a, rest.length - 1), s: 0 });
+    if (!left.length) return dropAuthor(pos.a);
+    setAuthors(authors.map((a, i) => (i === pos.a ? { ...a, stories: left } : a)));
+    setPos({ a: pos.a, s: Math.min(pos.s, left.length - 1) });
+  };
+
+  const mute = async () => {
+    if (author && pos && (await muteStories(author.user.id, true).catch(() => false))) dropAuthor(pos.a);
   };
 
   const mine = authors.find((a) => a.user.id === me.id);
@@ -216,6 +226,11 @@ export function StoryViewer({ me, initial, userId, storyId, actions }: { me: Me;
 
   const arrow = "grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[#e4e6eb] text-[#050505] hover:bg-[#d8dadf]";
   const tool = "grid h-8 w-8 place-items-center rounded-full text-white hover:bg-white/20";
+  const menuItem = "block w-full rounded-md px-2 py-2 text-left text-[15px] font-semibold hover:bg-hover";
+  const pick = (d: "delete" | "mute" | "report") => () => {
+    setMenu(false);
+    setDialog(d);
+  };
 
   return (
     <StoryFrame panel={panel} actions={actions} dark>
@@ -246,28 +261,39 @@ export function StoryViewer({ me, initial, userId, storyId, actions }: { me: Me;
                   {fbAgo(story.createdAt)}
                 </span>
                 <GlobeIcon width={12} height={12} className="shrink-0 opacity-80" />
-                <div className="relative ml-auto flex shrink-0">
+                <div ref={menuRef} className="relative ml-auto flex shrink-0">
                   <button type="button" className={tool} aria-label={muted ? "Unmute" : "Mute"} onClick={() => setMuted(!muted)}>
                     {muted ? <SoundOffIcon width={18} height={18} /> : <SoundOnIcon width={18} height={18} />}
                   </button>
                   <button type="button" className={tool} aria-label={paused ? "Play" : "Pause"} onClick={() => setPaused(!paused)}>
                     {paused ? <PlayIcon width={18} height={18} /> : <PauseIcon width={18} height={18} />}
                   </button>
-                  <button type="button" className={tool} aria-label="Story options" onClick={() => own && setMenu(!menu)}>
+                  <button type="button" className={tool} aria-label="Story options" aria-expanded={menu} onClick={() => setMenu(!menu)}>
                     <DotsIcon width={18} height={18} />
                   </button>
                   {menu && (
-                    <div className="animate-pop absolute top-9 right-0 z-10 w-[220px] rounded-lg bg-card p-2 text-text shadow-menu" onMouseLeave={() => setMenu(false)}>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setMenu(false);
-                          setConfirm(true);
-                        }}
-                        className="block w-full rounded-md px-2 py-2 text-left text-[15px] font-semibold hover:bg-hover"
-                      >
-                        Delete story
-                      </button>
+                    <div role="menu" className="animate-pop absolute top-9 right-0 z-10 w-[260px] rounded-lg bg-card p-2 text-text shadow-menu">
+                      {own ? (
+                        <>
+                          {story.photo && (
+                            <a href={story.photo.url} download onClick={closeMenu} className={menuItem}>
+                              Save photo
+                            </a>
+                          )}
+                          <button type="button" onClick={pick("delete")} className={menuItem}>
+                            Delete story
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <button type="button" onClick={pick("mute")} className={menuItem}>
+                            Mute {author.user.firstName}
+                          </button>
+                          <button type="button" onClick={pick("report")} className={menuItem}>
+                            Find support or report story
+                          </button>
+                        </>
+                      )}
                     </div>
                   )}
                 </div>
@@ -291,14 +317,26 @@ export function StoryViewer({ me, initial, userId, storyId, actions }: { me: Me;
         </div>
       )}
       {author && story && !own && <ReplyBar key={story.id} storyId={story.id} name={author.user.firstName} onHold={setReplying} />}
-      {confirm && (
+      {dialog === "delete" && (
         <Confirm
           title="Delete story?"
           body="Are you sure you want to delete this story? This can't be undone."
           action="Delete"
           onConfirm={remove}
-          onClose={() => setConfirm(false)}
+          onClose={() => setDialog(null)}
         />
+      )}
+      {dialog === "mute" && author && (
+        <Confirm
+          title={`Mute ${author.user.name}?`}
+          body={`You'll stop seeing ${author.user.firstName}'s stories. You'll still be friends, and ${author.user.firstName} won't be told.`}
+          action="Mute"
+          onConfirm={mute}
+          onClose={() => setDialog(null)}
+        />
+      )}
+      {dialog === "report" && author && story && (
+        <ReportDialog what="story" who={author.user.firstName} thanks onSubmit={(reason) => void reportStory(story.id, reason).catch(() => false)} onClose={() => setDialog(null)} />
       )}
     </StoryFrame>
   );
