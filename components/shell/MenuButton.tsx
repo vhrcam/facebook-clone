@@ -111,7 +111,8 @@ export function MenuButton({ className }: { className: string }) {
   const create = (label: string, href: string | null) => {
     close();
     if (href) router.push(href);
-    else if (label === "Post" || label === "Life update") window.dispatchEvent(new Event("fb:compose"));
+    else if (label === "Post") window.dispatchEvent(new Event("fb:compose"));
+    else if (label === "Life update") window.dispatchEvent(new CustomEvent("fb:compose", { detail: { start: "life" } }));
   };
 
   return (
