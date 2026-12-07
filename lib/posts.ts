@@ -16,11 +16,14 @@ export type Photo = { id: string; url: string; width: number; height: number; vi
 
 export type PostGroup = { id: string; slug: string; name: string; privacy: "public" | "private"; cover: string | null; member: boolean; admin: boolean };
 
+export type PostPage = { id: string; slug: string; name: string; avatar: string | null };
+
 export type PostBody = {
   id: string;
   author: UserCard;
   target: UserCard | null;
   group: PostGroup | null;
+  page: PostPage | null;
   kind: string;
   text: string | null;
   background: string | null;
@@ -44,7 +47,7 @@ export type Post = PostBody & {
 };
 
 export const COLUMNS =
-  "p.id, p.author_id, p.target_id, p.group_id, p.kind, p.text, p.background, p.feeling, p.audience, p.shared_post_id, p.created_at, p.edited_at";
+  "p.id, p.author_id, p.target_id, p.group_id, p.page_id, p.kind, p.text, p.background, p.feeling, p.audience, p.shared_post_id, p.created_at, p.edited_at";
 
 export const FRIENDS_OF_VIEWER = "(select user_b from friendships where user_a = ?1 union select user_a from friendships where user_b = ?1)";
 
@@ -81,7 +84,8 @@ export async function hydrate(rows: Row[], viewerId: string): Promise<Post[]> {
   const ph = placeholders(ids.length);
   const oph = placeholders(outer.length);
   const groupIds = [...new Set(all.map((r) => r.group_id as string | null).filter((id): id is string => !!id))];
-  const [media, tags, reactions, comments, shares, saved, top, groupRows] = await Promise.all([
+  const pageIds = [...new Set(all.map((r) => r.page_id as string | null).filter((id): id is string => !!id))];
+  const [media, tags, reactions, comments, shares, saved, top, groupRows, pageRows] = await Promise.all([
     run(
       `select pm.post_id, m.id, m.width, m.height, m.duration, m.poster_id from post_media pm join media m on m.id = pm.media_id
        where pm.post_id in (${ph}) order by pm.post_id, pm.position`,
@@ -101,7 +105,11 @@ export async function hydrate(rows: Row[], viewerId: string): Promise<Post[]> {
           [viewerId, ...groupIds],
         )
       : null,
+    pageIds.length ? run(`select id, slug, name, avatar_id from pages where id in (${placeholders(pageIds.length)})`, pageIds) : null,
   ]);
+  const pagesBy = new Map(
+    (pageRows?.rows ?? []).map((g) => [g.id as string, { id: g.id as string, slug: g.slug as string, name: g.name as string, avatar: mediaUrl(g.avatar_id as string | null) }]),
+  );
   const groupsBy = new Map(
     (groupRows?.rows ?? []).map((g) => [
       g.id as string,
@@ -130,6 +138,7 @@ export async function hydrate(rows: Row[], viewerId: string): Promise<Post[]> {
     author: users.get(r.author_id as string)!,
     target: r.target_id ? (users.get(r.target_id as string) ?? null) : null,
     group: r.group_id ? (groupsBy.get(r.group_id as string) ?? null) : null,
+    page: r.page_id ? (pagesBy.get(r.page_id as string) ?? null) : null,
     kind: r.kind as string,
     text: (r.text as string | null) || null,
     background: (r.background as string | null) || null,
@@ -207,6 +216,7 @@ export type NewPost = {
   authorId: string;
   targetId?: string | null;
   groupId?: string | null;
+  pageId?: string | null;
   kind?: string;
   text?: string | null;
   background?: string | null;
@@ -228,13 +238,14 @@ export async function createPost(p: NewPost) {
   const id = randomUUID();
   await batch([
     {
-      sql: `insert into posts (id, author_id, target_id, group_id, kind, text, background, feeling, audience, shared_post_id, created_at)
-            values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      sql: `insert into posts (id, author_id, target_id, group_id, page_id, kind, text, background, feeling, audience, shared_post_id, created_at)
+            values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       args: [
         id,
         p.authorId,
         p.targetId ?? null,
         p.groupId ?? null,
+        p.pageId ?? null,
         p.kind ?? (p.sharedPostId ? "share" : "status"),
         p.text || null,
         p.background || null,
