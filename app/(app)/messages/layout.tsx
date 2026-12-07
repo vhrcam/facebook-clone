@@ -14,13 +14,13 @@ async function Chats() {
 
 export default function MessagesLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="flex h-[calc(100vh-56px)] overflow-hidden">
+    <div className="flex h-[calc(100dvh-92px)] overflow-hidden md:h-[calc(100vh-56px)]">
       <aside className="hidden w-[360px] shrink-0 flex-col bg-card shadow-[1px_0_0_var(--line)] md:flex">
         <Suspense fallback={<ChatsSkeleton />}>
           <Chats />
         </Suspense>
       </aside>
-      <main className="flex min-w-0 flex-1 p-4">{children}</main>
+      <main className="flex min-w-0 flex-1 md:p-4">{children}</main>
     </div>
   );
 }

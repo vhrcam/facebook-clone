@@ -73,7 +73,7 @@ function ChatRow({ chat, meId, active, muted, menuOpen, onOpen, onMenu }: RowPro
         aria-label={`More options for ${chatTitle(chat)}`}
         aria-expanded={menuOpen}
         onClick={(e) => onMenu(e.currentTarget)}
-        className={`absolute top-1/2 right-4 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full bg-card text-icon shadow-[0_1px_4px_var(--shadow-strong)] hover:bg-hover focus-visible:opacity-100 ${menuOpen ? "opacity-100" : "opacity-0 group-hover:opacity-100"}`}
+        className={`absolute top-1/2 right-4 hidden h-8 w-8 -translate-y-1/2 place-items-center rounded-full bg-card text-icon shadow-[0_1px_4px_var(--shadow-strong)] hover:bg-hover focus-visible:opacity-100 md:grid ${menuOpen ? "opacity-100" : "opacity-0 group-hover:opacity-100"}`}
       >
         <DotsIcon width={16} height={16} />
       </button>

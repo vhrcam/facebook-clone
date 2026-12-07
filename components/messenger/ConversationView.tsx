@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { BackIcon } from "@/components/feed/icons";
 import { useMe } from "@/components/feed/me";
 import { BellIcon, ChevronDown, SearchIcon } from "@/components/icons";
 import type { Conversation } from "@/lib/messages";
@@ -73,8 +74,11 @@ export function ConversationView({ initial }: { initial: Conversation }) {
 
   return (
     <div className="flex min-w-0 flex-1 gap-4">
-      <section className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-lg bg-card shadow-card">
-        <div className="flex h-16 shrink-0 items-center gap-2 px-2 shadow-[0_1px_2px_var(--shadow)]">
+      <section className="flex min-w-0 flex-1 flex-col overflow-hidden bg-card md:rounded-lg md:shadow-card">
+        <div className="flex h-16 shrink-0 items-center gap-1 px-2 shadow-[0_1px_2px_var(--shadow)] md:gap-2">
+          <Link href="/messages" aria-label="Back to chats" className={`${hbtn} shrink-0 md:hidden`}>
+            <BackIcon />
+          </Link>
           {c.group ? (
             <button type="button" onClick={() => setInfo(!info)} className="flex min-w-0 items-center gap-2 rounded-md p-1.5 text-left hover:bg-hover">
               {who}

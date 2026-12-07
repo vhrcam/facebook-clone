@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
+import { BackIcon } from "@/components/feed/icons";
 import type { Person } from "@/lib/messages";
 import { startChat } from "./actions";
 import { ChatComposer } from "./ChatComposer";
@@ -27,8 +29,13 @@ export function NewConversation() {
   };
 
   return (
-    <section className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-lg bg-card shadow-card">
-      <div className="flex h-16 shrink-0 items-center px-4 text-[17px] font-semibold shadow-[0_1px_2px_var(--shadow)]">New message</div>
+    <section className="flex min-w-0 flex-1 flex-col overflow-hidden bg-card md:rounded-lg md:shadow-card">
+      <div className="flex h-16 shrink-0 items-center gap-1 px-2 text-[17px] font-semibold shadow-[0_1px_2px_var(--shadow)] md:px-4">
+        <Link href="/messages" aria-label="Back to chats" className="grid h-9 w-9 place-items-center rounded-full text-purple hover:bg-hover md:hidden">
+          <BackIcon />
+        </Link>
+        New message
+      </div>
       <ToField picked={picked} q={q} onQ={setQ} onRemove={(id) => setPicked((list) => list.filter((p) => p.id !== id))} />
       <div className="thin-scrollbar min-h-0 flex-1 overflow-y-auto p-2">
         <PeopleResults
