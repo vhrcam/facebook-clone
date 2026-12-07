@@ -35,7 +35,7 @@ export function ChatWindow({ chatId, minimized, right, bottom, focus, onMinimize
   const { convo, messages, typing, unread, send, ping, loadOlder } = useConversation(chatId, me.id, null, !minimized && visible);
   const [menu, setMenu] = useState(false);
   const [dialog, setDialog] = useState<GroupDialog>(null);
-  const actions = useChatActions();
+  const actions = useChatActions({ onDeleted: onClose });
   const menuRef = useRef<HTMLDivElement>(null);
   const closeMenu = useCallback(() => setMenu(false), []);
   useDismiss(menuRef, menu, closeMenu);
@@ -126,6 +126,18 @@ export function ChatWindow({ chatId, minimized, right, bottom, focus, onMinimize
                   className={`${item} w-full text-left`}
                 >
                   {actions.muted(target) ? "Unmute notifications" : "Mute notifications"}
+                </button>
+              )}
+              {target && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    closeMenu();
+                    actions.remove(target);
+                  }}
+                  className={`${item} w-full text-left`}
+                >
+                  Delete chat
                 </button>
               )}
             </div>

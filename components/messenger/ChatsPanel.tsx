@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Avatar } from "@/components/Avatar";
 import { Dropdown } from "@/components/groups/Dropdown";
@@ -129,7 +130,13 @@ export function ChatsPanel({
   const [people, setPeople] = useState<Person[] | null>(null);
   const [menu, setMenu] = useState<{ chat: Chat; style: CSSProperties } | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
-  const { items, muted, dialogs } = useChatActions(onDone);
+  const router = useRouter();
+  const { items, muted, dialogs } = useChatActions({
+    onNavigate: onDone,
+    onDeleted: (c) => {
+      if (activeId === c.threadId || activeId === c.other.id) router.push("/messages");
+    },
+  });
 
   const load = (f: Filter | Folder = folder ?? filter) => fetchChats(f).then((list) => list && setChats(list));
   const go = (f: Folder | null) => {

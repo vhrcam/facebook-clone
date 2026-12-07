@@ -46,6 +46,7 @@ const REQUEST = `(not exists (select 1 from threads g where g.id = me.thread_id 
     where o.thread_id = me.thread_id and o.user_id != me.user_id))`;
 const ARCHIVED = "coalesce(me.archived_at, 0) >= m.created_at";
 const MUTED = "coalesce(me.muted_until, 0) > strftime('%s', 'now') * 1000";
+const CLEARED = "coalesce(me.cleared_at, 0) >= m.created_at";
 const MUTE_MINUTES = [15, 60, 480, 1440, 0];
 const MESSAGE = `m.id as mid, m.thread_id, m.sender_id, m.kind, m.text, m.media_id, m.listing_id, m.created_at, md.width, md.height,
   st.id as story_id, st.author_id as story_author, st.media_id as story_media, st.text as story_text, st.background as story_background,
@@ -186,6 +187,7 @@ export async function listChats(viewerId: string, opts: { unread?: boolean; grou
   const args: InValue[] = [viewerId];
   let where = opts.folder === "requests" ? ` and ${REQUEST}` : ` and not ${REQUEST}`;
   where += opts.folder === "archived" ? ` and ${ARCHIVED}` : ` and not ${ARCHIVED}`;
+  where += ` and not ${CLEARED}`;
   if (opts.unread) where += " and m.sender_id != ?1 and m.created_at > me.last_read_at";
   if (opts.groups) where += " and t.is_group = 1";
   const q = opts.q?.trim().toLowerCase();
@@ -236,19 +238,20 @@ export async function listChats(viewerId: string, opts: { unread?: boolean; grou
 export async function unreadCount(userId: string) {
   const { rows } = await run(
     `select count(*) as n from thread_members me where me.user_id = ? and not ${REQUEST} and not ${MUTED}
-     and exists (select 1 from messages x where x.thread_id = me.thread_id and x.sender_id != me.user_id and x.created_at > me.last_read_at)`,
+     and exists (select 1 from messages x where x.thread_id = me.thread_id and x.sender_id != me.user_id
+       and x.created_at > max(me.last_read_at, coalesce(me.cleared_at, 0)))`,
     [userId],
   );
   return Number(rows[0].n);
 }
 
-export async function olderMessages(threadId: string, before: string | null) {
-  const args: InValue[] = [threadId];
-  let where = "m.thread_id = ?1";
+export async function olderMessages(threadId: string, before: string | null, viewerId: string) {
+  const args: InValue[] = [threadId, viewerId];
+  let where = "m.thread_id = ?1 and m.created_at > coalesce((select cleared_at from thread_members where thread_id = ?1 and user_id = ?2), 0)";
   const [at, id] = before?.split("_") ?? [];
   if (at && id) {
     args.push(Number(at), id);
-    where += " and (m.created_at < ?2 or (m.created_at = ?2 and m.id < ?3))";
+    where += " and (m.created_at < ?3 or (m.created_at = ?3 and m.id < ?4))";
   }
   args.push(PAGE + 1);
   const { rows } = await run(`select ${MESSAGE} from ${FROM} where ${where} order by m.created_at desc, m.id desc limit ?${args.length}`, args);
@@ -262,7 +265,7 @@ export async function conversation(viewerId: string, id: string): Promise<Conver
   const threadId = thread ? id : await threadWith(viewerId, id);
   const [found, page, mine] = await Promise.all([
     threadId ? peopleIn([threadId], viewerId) : null,
-    threadId ? olderMessages(threadId, null) : { messages: [], more: false },
+    threadId ? olderMessages(threadId, null, viewerId) : { messages: [], more: false },
     threadId ? settings(threadId, viewerId) : null,
   ]);
   const solo = threadId ? null : await person(id);
@@ -433,6 +436,15 @@ export async function muteChat(threadId: string, userId: string, minutes: number
   if (minutes !== null && !MUTE_MINUTES.includes(minutes)) return false;
   const until = minutes === null ? null : minutes ? Date.now() + minutes * 60_000 : Number.MAX_SAFE_INTEGER;
   const { rowsAffected } = await run("update thread_members set muted_until = ? where thread_id = ? and user_id = ?", [until, threadId, userId]);
+  if (rowsAffected) await changed(threadId, userId);
+  return rowsAffected > 0;
+}
+
+export async function clearChat(threadId: string, userId: string) {
+  const { rowsAffected } = await run(
+    `update thread_members set cleared_at = (select max(?1, last_message_at) from threads where id = ?2), archived_at = null where thread_id = ?2 and user_id = ?3`,
+    [Date.now(), threadId, userId],
+  );
   if (rowsAffected) await changed(threadId, userId);
   return rowsAffected > 0;
 }

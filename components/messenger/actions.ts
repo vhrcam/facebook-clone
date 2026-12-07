@@ -37,6 +37,11 @@ export async function muteChat(threadId: string, minutes: number | null) {
   return messages.muteChat(threadId, me.id, minutes);
 }
 
+export async function deleteChat(threadId: string) {
+  const me = await currentUser();
+  return messages.clearChat(threadId, me.id);
+}
+
 export async function startChat(ids: string[], form: FormData) {
   const me = await currentUser();
   const people = [...new Set(ids)].filter((id) => id !== me.id).slice(0, 50);

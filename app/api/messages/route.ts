@@ -13,7 +13,7 @@ export async function GET(req: Request) {
   const thread = p.get("thread");
   if (thread) {
     if (!(await memberIds(thread)).includes(me.id)) return Response.json(null, { status: 404 });
-    return Response.json(await olderMessages(thread, p.get("before")));
+    return Response.json(await olderMessages(thread, p.get("before"), me.id));
   }
   const id = p.get("with");
   if (id) return Response.json(await conversation(me.id, id));

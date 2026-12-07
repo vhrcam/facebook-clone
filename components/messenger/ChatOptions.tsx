@@ -2,10 +2,11 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type CSSProperties, type ReactNode, type Ref } from "react";
-import { Dialog } from "@/components/feed/Dialog";
+import { Confirm, Dialog } from "@/components/feed/Dialog";
+import { TrashIcon } from "@/components/feed/icons";
 import { BellIcon } from "@/components/icons";
 import type { Person } from "@/lib/messages";
-import { archiveChat, muteChat } from "./actions";
+import { archiveChat, deleteChat, muteChat } from "./actions";
 import { ArchiveIcon, MutedIcon, ProfileIcon } from "./icons";
 
 export type ChatTarget = { threadId: string; group: boolean; other: Person; archived: boolean; muted: boolean };
@@ -51,10 +52,11 @@ function MuteDialog({ onMute, onClose }: { onMute: (minutes: number) => void; on
   );
 }
 
-export function useChatActions(onDone?: () => void) {
+export function useChatActions({ onNavigate, onDeleted }: { onNavigate?: () => void; onDeleted?: (c: ChatTarget) => void } = {}) {
   const router = useRouter();
   const [over, setOver] = useState<Record<string, Partial<ChatTarget>>>({});
   const [muting, setMuting] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<ChatTarget | null>(null);
   const now = (c: ChatTarget) => ({ ...c, ...over[c.threadId] });
   const patch = (id: string, p: Partial<ChatTarget>) => setOver((o) => ({ ...o, [id]: { ...o[id], ...p } }));
 
@@ -84,17 +86,31 @@ export function useChatActions(onDone?: () => void) {
               label: "View profile",
               icon: <ProfileIcon />,
               run: () => {
-                onDone?.();
+                onNavigate?.();
                 router.push(`/${c.other.username}`);
               },
             },
           ]),
       { label: c.archived ? "Unarchive chat" : "Archive chat", icon: <ArchiveIcon />, run: () => archive(c) },
+      { label: "Delete chat", icon: <TrashIcon />, run: () => setDeleting(c) },
     ];
   };
 
-  const dialogs = muting && <MuteDialog onMute={(m) => setMuted(muting, m)} onClose={() => setMuting(null)} />;
-  return { items, mute, muted: (c: ChatTarget) => now(c).muted, dialogs };
+  const dialogs = (
+    <>
+      {muting && <MuteDialog onMute={(m) => setMuted(muting, m)} onClose={() => setMuting(null)} />}
+      {deleting && (
+        <Confirm
+          title="Delete chat?"
+          body="You can't undo this after deleting your copy of the conversation."
+          action="Delete chat"
+          onConfirm={() => deleteChat(deleting.threadId).then((ok) => ok && onDeleted?.(deleting), () => {})}
+          onClose={() => setDeleting(null)}
+        />
+      )}
+    </>
+  );
+  return { items, mute, muted: (c: ChatTarget) => now(c).muted, remove: setDeleting, dialogs };
 }
 
 export function ChatMenu({ items, style, ref, onClose }: { items: ChatItem[]; style: CSSProperties; ref: Ref<HTMLDivElement>; onClose: () => void }) {
