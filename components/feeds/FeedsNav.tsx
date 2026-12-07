@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { GroupsIcon } from "@/components/groups/icons";
 import { FriendsIcon, GearIcon } from "@/components/icons";
+import { FlagIcon } from "@/components/pages/icons";
 import { SectionChips } from "@/components/shell/SectionChips";
 
 const Svg = ({ d }: { d: string }) => (
@@ -19,6 +20,7 @@ const ROWS = [
   { href: "/feeds/favorites", label: "Favorites", icon: <StarIcon /> },
   { href: "/feeds/friends", label: "Friends", icon: <FriendsIcon filled width={20} height={20} /> },
   { href: "/feeds/groups", label: "Groups", icon: <GroupsIcon width={20} height={20} /> },
+  { href: "/feeds/pages", label: "Pages", icon: <FlagIcon /> },
 ];
 
 function Nav({ path, manage }: { path: string; manage: string }) {

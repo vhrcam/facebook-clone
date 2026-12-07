@@ -25,7 +25,7 @@ async function Favorites() {
   );
 }
 
-export function FeedsPage({ filter }: { filter: "all" | "favorites" | "friends" | "groups" }) {
+export function FeedsPage({ filter }: { filter: "all" | "favorites" | "friends" | "groups" | "pages" }) {
   return (
     <div className="mx-auto max-w-[680px] px-2 py-4 sm:px-4">
       <Suspense fallback={<FeedSkeleton />}>{filter === "favorites" ? <Favorites /> : <Feed source={{ kind: "feeds", filter }} />}</Suspense>
