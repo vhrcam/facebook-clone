@@ -22,6 +22,11 @@ export async function markRead(threadId: string) {
   await messages.markRead(threadId, me.id);
 }
 
+export async function markAllRead() {
+  const me = await currentUser();
+  await messages.markAllRead(me.id);
+}
+
 export async function startChat(ids: string[], form: FormData) {
   const me = await currentUser();
   const people = [...new Set(ids)].filter((id) => id !== me.id).slice(0, 50);

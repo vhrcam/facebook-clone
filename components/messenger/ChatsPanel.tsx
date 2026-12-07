@@ -3,10 +3,12 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Avatar } from "@/components/Avatar";
-import { ComposeIcon, DotsIcon, SearchIcon } from "@/components/icons";
+import { Dropdown } from "@/components/groups/Dropdown";
+import { CheckIcon, ComposeIcon, DotsIcon, SearchIcon } from "@/components/icons";
 import { useLive } from "@/components/live/LiveProvider";
 import type { Chat, Person } from "@/lib/messages";
 import { fbAgo } from "@/lib/time";
+import { markAllRead } from "./actions";
 import { ChatAvatar } from "./ChatAvatar";
 import { chatTitle, preview } from "./format";
 import { ExpandIcon, RequestsIcon } from "./icons";
@@ -135,9 +137,12 @@ export function ChatsPanel({
       <div className="flex items-center justify-between px-4 pt-3 pb-1">
         <h2 className="text-[24px] font-bold">Chats</h2>
         <div className="flex">
-          <button type="button" className={round} aria-label="Options" title="Options">
-            <DotsIcon />
-          </button>
+          <Dropdown
+            label="Options"
+            button={<DotsIcon />}
+            className={round}
+            items={[{ label: "Mark all as read", icon: <CheckIcon width={18} height={18} />, onSelect: () => markAllRead().then(() => load(filter), () => {}) }]}
+          />
           {menu && (
             <Link href="/messages" className={round} aria-label="See all in Messenger" title="See all in Messenger">
               <ExpandIcon width={18} height={18} />

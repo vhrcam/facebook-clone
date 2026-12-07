@@ -379,6 +379,17 @@ export async function markRead(threadId: string, userId: string) {
   if (rowsAffected) publish(await memberIds(threadId), { type: "seen", threadId, userId, at });
 }
 
+export async function markAllRead(userId: string) {
+  const at = Date.now();
+  const { rows } = await run(
+    `update thread_members set last_read_at = ?1 where user_id = ?2
+     and exists (select 1 from messages x where x.thread_id = thread_members.thread_id and x.sender_id != ?2 and x.created_at > thread_members.last_read_at)
+     returning thread_id`,
+    [at, userId],
+  );
+  for (const r of rows) publish(await memberIds(r.thread_id as string), { type: "seen", threadId: r.thread_id as string, userId, at });
+}
+
 export async function sendTyping(threadId: string, userId: string, typing: boolean) {
   const ids = await memberIds(threadId);
   if (ids.includes(userId)) publish(ids.filter((id) => id !== userId), { type: "typing", threadId, userId, typing });
