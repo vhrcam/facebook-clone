@@ -15,7 +15,7 @@ export type FeedSource =
   | { kind: "feeds"; filter: "all" | "favorites" | "friends" | "groups" };
 
 const MY_GROUPS = "p.group_id in (select group_id from group_members where user_id = ?1)";
-const MINE_AND_FRIENDS = `(p.group_id is null and (p.author_id = ?1 or p.target_id = ?1 or p.author_id in ${FRIENDS_OF_VIEWER}))`;
+const MINE_AND_FRIENDS = `(p.group_id is null and p.page_id is null and (p.author_id = ?1 or p.target_id = ?1 or p.author_id in ${FRIENDS_OF_VIEWER}))`;
 const NOT_HIDDEN = "p.id not in (select post_id from hidden_posts where user_id = ?1)";
 const CLOSE_FRIENDS = "(select m.user_id from friend_list_members m join friend_lists l on l.id = m.list_id where l.owner_id = ?1 and l.kind = 'close')";
 
@@ -33,7 +33,7 @@ const score = (epoch: string) => `(
   + min((select count(*) from reactions r join posts q on q.id = r.post_id where r.user_id = ?1 and q.author_id = p.author_id and q.id != p.id)
     + (select count(*) from comments c join posts q on q.id = c.post_id where c.author_id = ?1 and q.author_id = p.author_id and q.id != p.id), 20) * 0.3
   + (case when p.author_id = ?1 and ${epoch} - p.created_at < ${24 * HOUR} then 4 else 0 end)
-  + (case when p.group_id is null then 2 else 0 end)
+  + (case when p.group_id is null and p.page_id is null then 2 else 0 end)
   - (${epoch} - p.created_at) / ${6 * HOUR}.0)`;
 
 function profileFilters(get: (key: string) => string | null | undefined): ProfileFilters {
@@ -79,10 +79,10 @@ export async function feedPage(source: FeedSource, viewerId: string, cursor: str
   } else if (source.kind === "feeds") {
     if (source.filter === "friends") where += ` and ${MINE_AND_FRIENDS} and ${NOT_HIDDEN}`;
     if (source.filter === "groups") where += ` and ${MY_GROUPS} and ${NOT_HIDDEN}`;
-    if (source.filter === "favorites") where += ` and p.author_id in ${CLOSE_FRIENDS} and (p.group_id is null or ${MY_GROUPS}) and ${NOT_HIDDEN}`;
+    if (source.filter === "favorites") where += ` and p.author_id in ${CLOSE_FRIENDS} and p.page_id is null and (p.group_id is null or ${MY_GROUPS}) and ${NOT_HIDDEN}`;
   } else if (source.kind === "profile") {
     const user = arg(source.userId);
-    where += ` and p.group_id is null and (p.author_id = ${user} or p.target_id = ${user} or exists (select 1 from post_tags pt where pt.post_id = p.id and pt.user_id = ${user}))
+    where += ` and p.group_id is null and p.page_id is null and (p.author_id = ${user} or p.target_id = ${user} or exists (select 1 from post_tags pt where pt.post_id = p.id and pt.user_id = ${user}))
       and p.id not in (select post_id from profile_hidden where user_id = ${user})`;
     if (source.year) where += ` and strftime('%Y', p.created_at / 1000, 'unixepoch', 'localtime') = ${arg(String(source.year))}`;
     if (source.by) where += ` and p.author_id ${source.by === "you" ? "=" : "!="} ${user}`;

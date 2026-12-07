@@ -292,7 +292,7 @@ const ON_PROFILE = `(p.author_id = ?2 or p.target_id = ?2 or exists (select 1 fr
 export async function postYears(userId: string, viewerId: string) {
   const { rows } = await run(
     `select distinct strftime('%Y', p.created_at / 1000, 'unixepoch', 'localtime') as y from posts p
-     where p.group_id is null and ${ON_PROFILE} and ${VISIBLE} order by y desc`,
+     where p.group_id is null and p.page_id is null and ${ON_PROFILE} and ${VISIBLE} order by y desc`,
     [viewerId, userId],
   );
   return rows.map((r) => Number(r.y));
@@ -338,7 +338,7 @@ export async function profilePhotos(userId: string, viewerId: string, limit = 60
   const { rows } = await run(
     `select m.id, m.width, m.height, p.id as post_id from posts p
      join post_media pm on pm.post_id = p.id join media m on m.id = pm.media_id
-     where p.author_id = ?2 and p.group_id is null and m.duration is null and ${VISIBLE} order by p.created_at desc, pm.position limit ?3`,
+     where p.author_id = ?2 and p.group_id is null and p.page_id is null and m.duration is null and ${VISIBLE} order by p.created_at desc, pm.position limit ?3`,
     [viewerId, userId, limit],
   );
   return rows.map((r) => ({ id: r.id as string, url: mediaUrl(r.id as string)!, width: Number(r.width), height: Number(r.height), postId: r.post_id as string }));

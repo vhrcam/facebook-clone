@@ -11,7 +11,7 @@ export async function onThisDay(viewerId: string): Promise<Memory[]> {
     `select ${COLUMNS}, cast(strftime('%Y', 'now', 'localtime') as integer) - cast(strftime('%Y', ${LOCAL}) as integer) as years_ago
      from posts p
      where (p.author_id = ?1 or p.target_id = ?1 or exists (select 1 from post_tags t where t.post_id = p.id and t.user_id = ?1))
-       and p.group_id is null and ${VISIBLE}
+       and p.group_id is null and p.page_id is null and ${VISIBLE}
        and strftime('%m-%d', ${LOCAL}) = strftime('%m-%d', 'now', 'localtime')
        and strftime('%Y', ${LOCAL}) < strftime('%Y', 'now', 'localtime')
      order by p.created_at desc limit 40`,

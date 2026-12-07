@@ -31,6 +31,7 @@ const fits = (source: FeedSource, p: Post) => {
   if (source.kind === "profile")
     return (
       !p.group &&
+      !p.page &&
       (p.author.id === source.userId || p.target?.id === source.userId) &&
       (!source.year || new Date(p.createdAt).getFullYear() === source.year) &&
       source.by !== "others" &&
@@ -38,7 +39,7 @@ const fits = (source: FeedSource, p: Post) => {
     );
   if (source.kind === "group") return p.group?.id === source.groupId;
   if (source.kind === "videos") return p.photos.some((x) => x.video);
-  if (source.kind === "feeds") return source.filter === "all" || (source.filter === "friends" ? !p.group : source.filter === "groups" && !!p.group);
+  if (source.kind === "feeds") return source.filter === "all" || (source.filter === "friends" ? !p.group && !p.page : source.filter === "groups" && !!p.group);
   return source.kind === "groups" && !!p.group;
 };
 
