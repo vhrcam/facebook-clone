@@ -3,17 +3,12 @@
 import type { CallInfo } from "@/lib/calls";
 import { CamIcon, PhoneIcon } from "./icons";
 import { startCall, type CallPeer } from "./startCall";
+import { callSummary } from "./summary";
 
 const length = (ms: number) => {
   const s = Math.max(1, Math.round(ms / 1000));
   return s < 60 ? `${s} sec${s === 1 ? "" : "s"}` : `${Math.round(s / 60)} min${Math.round(s / 60) === 1 ? "" : "s"}`;
 };
-
-export function callSummary(call: CallInfo, mine: boolean, peerFirstName: string) {
-  const kind = call.video ? "video chat" : "audio call";
-  if (call.duration != null) return call.video ? "Video chat" : "Audio call";
-  return mine ? `${peerFirstName} missed your ${kind}` : `Missed ${kind}`;
-}
 
 export function CallMessage({ call, peer, mine }: { call: CallInfo; peer: CallPeer; mine: boolean }) {
   const missed = call.duration == null;
