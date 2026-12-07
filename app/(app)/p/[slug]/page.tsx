@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { Composer } from "@/components/feed/Composer";
 import { Feed } from "@/components/feed/Feed";
 import { FeedSkeleton } from "@/components/feed/FeedList";
 import { IntroCard, PhotosCard } from "@/components/pages/PageInfo";
@@ -17,6 +18,9 @@ async function Content({ params }: Props) {
         <PhotosCard slug={page.slug} photos={photos} />
       </div>
       <div className="space-y-4">
+        <Suspense>
+          <Composer pageId={page.id} />
+        </Suspense>
         <div className="rounded-lg bg-card px-4 py-3 shadow-card">
           <h2 className="text-[20px] font-bold">Posts</h2>
         </div>
