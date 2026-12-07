@@ -1,5 +1,6 @@
 "use server";
 
+import { report } from "@/lib/content-reports";
 import { saveUpload } from "@/lib/media";
 import * as messages from "@/lib/messages";
 import { currentUser } from "@/lib/session";
@@ -40,6 +41,12 @@ export async function muteChat(threadId: string, minutes: number | null) {
 export async function deleteChat(threadId: string) {
   const me = await currentUser();
   return messages.clearChat(threadId, me.id);
+}
+
+export async function reportChat(threadId: string, reason: string) {
+  const me = await currentUser();
+  if (!(await messages.memberIds(threadId)).includes(me.id)) return false;
+  return report(me.id, "chat", threadId, reason);
 }
 
 export async function startChat(ids: string[], form: FormData) {

@@ -4,9 +4,10 @@ import { useRouter } from "next/navigation";
 import { useState, type CSSProperties, type ReactNode, type Ref } from "react";
 import { Confirm, Dialog } from "@/components/feed/Dialog";
 import { TrashIcon } from "@/components/feed/icons";
-import { BellIcon } from "@/components/icons";
+import { ReportDialog } from "@/components/feed/ReportDialog";
+import { BellIcon, ReportIcon } from "@/components/icons";
 import type { Person } from "@/lib/messages";
-import { archiveChat, deleteChat, muteChat } from "./actions";
+import { archiveChat, deleteChat, muteChat, reportChat } from "./actions";
 import { ArchiveIcon, MutedIcon, ProfileIcon } from "./icons";
 
 export type ChatTarget = { threadId: string; group: boolean; other: Person; archived: boolean; muted: boolean };
@@ -57,6 +58,7 @@ export function useChatActions({ onNavigate, onDeleted }: { onNavigate?: () => v
   const [over, setOver] = useState<Record<string, Partial<ChatTarget>>>({});
   const [muting, setMuting] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<ChatTarget | null>(null);
+  const [reporting, setReporting] = useState<ChatTarget | null>(null);
   const now = (c: ChatTarget) => ({ ...c, ...over[c.threadId] });
   const patch = (id: string, p: Partial<ChatTarget>) => setOver((o) => ({ ...o, [id]: { ...o[id], ...p } }));
 
@@ -93,6 +95,7 @@ export function useChatActions({ onNavigate, onDeleted }: { onNavigate?: () => v
           ]),
       { label: c.archived ? "Unarchive chat" : "Archive chat", icon: <ArchiveIcon />, run: () => archive(c) },
       { label: "Delete chat", icon: <TrashIcon />, run: () => setDeleting(c) },
+      ...(c.group ? [] : [{ label: "Report", icon: <ReportIcon />, run: () => setReporting(c) }]),
     ];
   };
 
@@ -106,6 +109,15 @@ export function useChatActions({ onNavigate, onDeleted }: { onNavigate?: () => v
           action="Delete chat"
           onConfirm={() => deleteChat(deleting.threadId).then((ok) => ok && onDeleted?.(deleting), () => {})}
           onClose={() => setDeleting(null)}
+        />
+      )}
+      {reporting && (
+        <ReportDialog
+          what="conversation"
+          who={reporting.other.name}
+          thanks
+          onSubmit={(reason) => void reportChat(reporting.threadId, reason).catch(() => false)}
+          onClose={() => setReporting(null)}
         />
       )}
     </>
