@@ -1,4 +1,5 @@
 import { currentSessionId } from "@/lib/auth";
+import { endCallsFor } from "@/lib/calls";
 import { friendIds } from "@/lib/friends";
 import { isOnline, onSessionEnd, publish, subscribe, type LiveEvent } from "@/lib/live";
 import { viewer } from "@/lib/session";
@@ -37,6 +38,7 @@ export async function GET(req: Request) {
         if (!isOnline(user.id)) {
           publish(friends, { type: "presence", userId: user.id, online: false });
           touchActive(user.id).catch(() => {});
+          endCallsFor(user.id).catch(() => {});
         }
         try {
           controller.close();
