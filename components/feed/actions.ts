@@ -1,5 +1,6 @@
 "use server";
 
+import * as ads from "@/lib/ads";
 import { setAdHidden, setAdvertiserHidden } from "@/lib/ads";
 import * as comments from "@/lib/comments";
 import { feedPage } from "@/lib/feed";
@@ -211,6 +212,11 @@ export async function hideAdvertiser(adId: string, hidden: boolean) {
   const me = await currentUser();
   await setAdvertiserHidden(me.id, adId, hidden);
   return true;
+}
+
+export async function reportAd(adId: string, reason: string) {
+  const me = await currentUser();
+  return ads.reportAd(me.id, adId, reason);
 }
 
 export async function profileYears(userId: string) {

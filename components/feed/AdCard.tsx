@@ -2,20 +2,30 @@
 
 import Image from "next/image";
 import { useCallback, useRef, useState } from "react";
-import { CloseIcon, DotsIcon, GlobeIcon, PinIcon } from "@/components/icons";
+import { CloseIcon, DotsIcon, GlobeIcon, PinIcon, ReportIcon } from "@/components/icons";
 import { InfoIcon, ProfileIcon } from "@/components/messenger/icons";
 import { useDismiss } from "@/components/shell/useDismiss";
 import type { Ad } from "@/lib/ads";
-import { hideAd, hideAdvertiser } from "./actions";
+import { hideAd, hideAdvertiser, reportAd } from "./actions";
 import { Dialog } from "./Dialog";
 import { CommentIcon, HideIcon, LikeIcon, ShareIcon } from "./icons";
 import { compact, PostText } from "./PostCard";
 import { Item } from "./PostMenu";
 import { reactionIcon } from "./reactions";
+import { ReportDialog } from "./ReportDialog";
+
+const AD_REASONS = [
+  "I just don't like it",
+  "Scam, fraud or false information",
+  "Violence, hate or exploitation",
+  "Adult content",
+  "Selling or promoting restricted items",
+  "Intellectual property",
+];
 
 const round = "grid h-9 w-9 place-items-center rounded-full text-icon hover:bg-hover";
 
-function AdMenu({ onHide, onWhy }: { onHide: () => void; onWhy: () => void }) {
+function AdMenu({ onHide, onReport, onWhy }: { onHide: () => void; onReport: () => void; onWhy: () => void }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const close = useCallback(() => setOpen(false), []);
@@ -32,6 +42,7 @@ function AdMenu({ onHide, onWhy }: { onHide: () => void; onWhy: () => void }) {
       {open && (
         <div role="menu" className="absolute top-full right-0 z-30 mt-1 w-[344px] animate-pop rounded-lg bg-card p-2 shadow-menu">
           <Item icon={<HideIcon />} title="Hide ad" hint="See fewer posts like this." onClick={run(onHide)} />
+          <Item icon={<ReportIcon />} title="Report ad" hint="Tell us about a problem with this ad." onClick={run(onReport)} />
           <div className="mx-2 my-1 border-t border-line" />
           <Item icon={<InfoIcon />} title="Why am I seeing this ad?" onClick={run(onWhy)} />
         </div>
@@ -101,30 +112,46 @@ function WhyDialog({ ad, onHideAll, onClose }: { ad: Ad; onHideAll: () => void; 
   );
 }
 
-type Gone = "ad" | "advertiser";
+type Gone = "ad" | "advertiser" | "reported";
 
 export function AdCard({ ad }: { ad: Ad }) {
   const [gone, setGone] = useState<Gone | null>(null);
-  const [why, setWhy] = useState(false);
+  const [dialog, setDialog] = useState<"why" | "report" | null>(null);
   const stat = "flex h-9 items-center gap-1.5 px-2 text-[15px] text-muted";
-  const hide = (how: Gone, on: boolean) => {
+  const hide = (how: "ad" | "advertiser", on: boolean) => {
     setGone(on ? how : null);
     (how === "ad" ? hideAd(ad.id, on) : hideAdvertiser(ad.id, on)).catch(() => setGone(on ? null : how));
   };
+  const report = (reason: string) => {
+    setGone("reported");
+    reportAd(ad.id, reason).then(
+      (ok) => ok || setGone(null),
+      () => setGone(null),
+    );
+  };
 
-  if (gone)
+  if (gone) {
+    const [title, body] =
+      gone === "ad"
+        ? ["Ad hidden", "You won't see this ad again."]
+        : gone === "advertiser"
+          ? [`Ads from ${ad.advertiser} hidden`, `You won't see ads from ${ad.advertiser} again.`]
+          : ["Thanks for reporting this ad", "Your feedback helps us improve ads. You won't see this ad again."];
     return (
       <div className="mb-4 flex items-center gap-3 rounded-lg bg-card px-4 py-3 shadow-card">
         <HideIcon width={24} height={24} className="shrink-0 text-icon" />
         <div className="min-w-0 flex-1">
-          <div className="text-[15px] font-semibold">{gone === "ad" ? "Ad hidden" : `Ads from ${ad.advertiser} hidden`}</div>
-          <div className="text-[13px] text-muted">{gone === "ad" ? "You won't see this ad again." : `You won't see ads from ${ad.advertiser} again.`}</div>
+          <div className="text-[15px] font-semibold">{title}</div>
+          <div className="text-[13px] text-muted">{body}</div>
         </div>
-        <button type="button" onClick={() => hide(gone, false)} className="h-9 rounded-md bg-btn px-3 text-[15px] font-semibold hover:bg-press">
-          Undo
-        </button>
+        {gone !== "reported" && (
+          <button type="button" onClick={() => hide(gone, false)} className="h-9 rounded-md bg-btn px-3 text-[15px] font-semibold hover:bg-press">
+            Undo
+          </button>
+        )}
       </div>
     );
+  }
 
   return (
     <article aria-label={`Sponsored by ${ad.advertiser}`} className="mb-4 rounded-lg bg-card shadow-card">
@@ -139,7 +166,7 @@ export function AdCard({ ad }: { ad: Ad }) {
           </div>
         </div>
         <div className="-mt-1 -mr-2 flex">
-          <AdMenu onHide={() => hide("ad", true)} onWhy={() => setWhy(true)} />
+          <AdMenu onHide={() => hide("ad", true)} onReport={() => setDialog("report")} onWhy={() => setDialog("why")} />
           <button type="button" aria-label="Hide ad" onClick={() => hide("ad", true)} className={round}>
             <CloseIcon />
           </button>
@@ -179,7 +206,8 @@ export function AdCard({ ad }: { ad: Ad }) {
           ))}
         </span>
       </div>
-      {why && <WhyDialog ad={ad} onHideAll={() => hide("advertiser", true)} onClose={() => setWhy(false)} />}
+      {dialog === "why" && <WhyDialog ad={ad} onHideAll={() => hide("advertiser", true)} onClose={() => setDialog(null)} />}
+      {dialog === "report" && <ReportDialog what="ad" who={ad.advertiser} reasons={AD_REASONS} onSubmit={report} onClose={() => setDialog(null)} />}
     </article>
   );
 }
