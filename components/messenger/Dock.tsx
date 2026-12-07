@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useMe } from "@/components/feed/me";
 import { CloseIcon, ComposeIcon } from "@/components/icons";
@@ -100,13 +100,15 @@ function NewMessage({ right, onClose, onStarted }: { right: number; onClose: () 
 
 export function Dock() {
   const me = useMe();
+  const router = useRouter();
   const pathname = usePathname();
   const key = `chats:${me.id}`;
   const chats = useSyncExternalStore(subscribe, () => read(key), () => EMPTY);
   const width = useSyncExternalStore(onResize, () => window.innerWidth, () => 1280);
   const [composing, setComposing] = useState(false);
   const [focus, setFocus] = useState<string | null>(null);
-  const hidden = pathname.startsWith("/messages") || pathname.startsWith("/stories");
+  const phone = width < 768;
+  const hidden = phone || pathname.startsWith("/messages") || pathname.startsWith("/stories");
 
   const update = (fn: (list: Entry[]) => Entry[]) => write(key, fn(read(key)));
 
@@ -123,11 +125,15 @@ export function Dock() {
     const onOpen = (e: Event) => {
       e.preventDefault();
       const { userId, threadId } = (e as CustomEvent<{ userId?: string; threadId?: string }>).detail;
-      if (threadId ?? userId) open((threadId ?? userId)!, true);
+      const id = threadId ?? userId;
+      if (!id) return;
+      if (phone) router.push(`/messages/t/${id}`);
+      else open(id, true);
     };
     const onNew = (e: Event) => {
       e.preventDefault();
-      setComposing(true);
+      if (phone) router.push("/messages/new");
+      else setComposing(true);
     };
     window.addEventListener("open-chat", onOpen);
     window.addEventListener("new-chat", onNew);
@@ -135,7 +141,7 @@ export function Dock() {
       window.removeEventListener("open-chat", onOpen);
       window.removeEventListener("new-chat", onNew);
     };
-  }, [open]);
+  }, [open, phone, router]);
 
   useLive<{ type: string; threadId: string; messageId: string; senderId: string }>("message", async (e) => {
     if (e.senderId === me.id || hidden || read(key).some((c) => c.id === e.threadId)) return;
