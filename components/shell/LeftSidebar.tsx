@@ -3,7 +3,9 @@ import { Avatar } from "@/components/Avatar";
 import { CakeIcon, GamingIcon, GiftIcon, HeartIcon, MessengerIcon, VideoIcon } from "@/components/icons";
 import { GroupThumb } from "@/components/groups/GroupsNav";
 import { FlagIcon } from "@/components/pages/icons";
+import { PageAvatar } from "@/components/pages/PageAvatar";
 import { joinedGroups } from "@/lib/groups";
+import { ownedPages } from "@/lib/pages";
 import { currentUser } from "@/lib/session";
 import { SeeMore } from "./SeeMore";
 import { DatingColor, FeedsColor, FriendsColor, GroupsColor, MarketplaceColor, MemoriesColor, MetaAIIcon, ReelsColor, SavedColor } from "./SidebarIcons";
@@ -45,7 +47,11 @@ export const FOOTER_LINKS = "Privacy · Consumer Health Privacy · Terms · Adve
 
 export async function LeftSidebar() {
   const user = await currentUser();
-  const shortcuts = (await joinedGroups(user.id)).slice(0, 6);
+  const [groups, pages] = await Promise.all([joinedGroups(user.id), ownedPages(user.id)]);
+  const shortcuts = [
+    ...pages.slice(0, 3).map((p) => ({ id: p.id, href: `/p/${p.slug}`, name: p.name, thumb: <PageAvatar page={p} size={36} /> })),
+    ...groups.slice(0, 6).map((g) => ({ id: g.id, href: `/groups/${g.slug}`, name: g.name, thumb: <GroupThumb cover={g.cover} name={g.name} size={36} /> })),
+  ].slice(0, 6);
   return (
     <nav className="thin-scrollbar flex h-full flex-col overflow-y-auto px-2 pt-4">
       <Link href={`/${user.username}`} className={row}>
@@ -70,10 +76,10 @@ export async function LeftSidebar() {
         <>
           <div className="mx-2 my-2 border-t border-divider" />
           <h2 className="px-2 pb-1 pt-2 text-[17px] font-semibold text-muted">Your shortcuts</h2>
-          {shortcuts.map((g) => (
-            <Link key={g.id} href={`/groups/${g.slug}`} className={row}>
-              <GroupThumb cover={g.cover} name={g.name} size={36} />
-              <span className="line-clamp-2 leading-5">{g.name}</span>
+          {shortcuts.map((s) => (
+            <Link key={s.id} href={s.href} className={row}>
+              {s.thumb}
+              <span className="line-clamp-2 leading-5">{s.name}</span>
             </Link>
           ))}
         </>
