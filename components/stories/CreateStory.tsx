@@ -8,6 +8,7 @@ import { GearIcon } from "@/components/icons";
 import { GalleryIcon } from "@/components/messenger/icons";
 import { createStory } from "./actions";
 import { StoryFrame } from "./StoryFrame";
+import { StorySettings } from "./StorySettings";
 
 type Me = { id: string; name: string; avatar: string | null };
 
@@ -17,6 +18,7 @@ const bubble = "grid h-11 w-11 place-items-center rounded-full bg-white text-[#0
 export function CreateStory({ me, actions }: { me: Me; actions: ReactNode }) {
   const router = useRouter();
   const [mode, setMode] = useState<"photo" | "text" | null>(null);
+  const [settings, setSettings] = useState(false);
   const [photo, setPhoto] = useState<{ file: File; url: string } | null>(null);
   const [text, setText] = useState("");
   const [bg, setBg] = useState("ocean");
@@ -53,9 +55,10 @@ export function CreateStory({ me, actions }: { me: Me; actions: ReactNode }) {
     <div className="flex h-full flex-col">
       <div className="flex items-center justify-between px-4 pt-1">
         <h1 className="text-[24px] font-bold">Your story</h1>
-        <button type="button" aria-label="Story settings" className="grid h-9 w-9 place-items-center rounded-full bg-btn hover:bg-press">
+        <button type="button" aria-label="Story settings" onClick={() => setSettings(true)} className="grid h-9 w-9 place-items-center rounded-full bg-btn hover:bg-press">
           <GearIcon />
         </button>
+        {settings && <StorySettings onClose={() => setSettings(false)} />}
       </div>
       <div className="flex items-center gap-3 px-4 py-3">
         <Avatar user={me} size={60} />
