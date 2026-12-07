@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense, type ReactNode } from "react";
-import { GroupsNavPlaceholder } from "@/components/groups/GroupsNav";
+import { GroupsChips, GroupsNavPlaceholder } from "@/components/groups/GroupsNav";
 import { GroupsNavLoader } from "@/components/groups/GroupsNavLoader";
 
 export const metadata: Metadata = { title: "Groups" };
@@ -13,7 +13,12 @@ export default function GroupsLayout({ children }: { children: ReactNode }) {
           <GroupsNavLoader />
         </Suspense>
       </aside>
-      <main className="min-w-0 flex-1">{children}</main>
+      <main className="min-w-0 flex-1">
+        <Suspense>
+          <GroupsChips />
+        </Suspense>
+        {children}
+      </main>
     </div>
   );
 }

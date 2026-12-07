@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { GearIcon, PlusIcon, SearchIcon } from "@/components/icons";
+import { SectionChips } from "@/components/shell/SectionChips";
 import { longAgo } from "@/lib/time";
 import { CompassIcon, GroupFeedIcon, GroupsIcon } from "./icons";
 
@@ -126,5 +127,19 @@ function Nav({ path, joined, search }: { path: string; joined: NavGroup[] | null
           })}
       {joined?.length === 0 && <p className="px-2 py-3 text-[15px] text-muted">Groups you join will show up here.</p>}
     </nav>
+  );
+}
+
+export function GroupsChips() {
+  const path = usePathname() ?? "";
+  if (!ITEMS.some((i) => i.href === path)) return null;
+  return (
+    <SectionChips
+      title="Groups"
+      className="lg:hidden"
+      create={{ href: "/groups/create", label: "Create new group" }}
+      search={{ placeholder: "Search groups", href: "/search/groups?q=" }}
+      chips={ITEMS.map(({ href, label }) => ({ href, label, active: path === href }))}
+    />
   );
 }
