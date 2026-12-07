@@ -33,9 +33,9 @@ export type Seen = { userId: string; at: number };
 
 export type Thread = { threadId: string | null; group: boolean; name: string | null; photo: string | null; people: Person[]; other: Person; seen: Seen[]; seenAt: number };
 
-export type Chat = Thread & { threadId: string; last: Message; unread: boolean; archived: boolean };
+export type Chat = Thread & { threadId: string; last: Message; unread: boolean; archived: boolean; muted: boolean };
 
-export type Conversation = Thread & { friends: boolean; messages: Message[]; more: boolean; readAt: number };
+export type Conversation = Thread & { friends: boolean; messages: Message[]; more: boolean; readAt: number; muted: boolean; archived: boolean };
 
 export type Folder = "requests" | "archived";
 
@@ -45,6 +45,8 @@ const REQUEST = `(not exists (select 1 from threads g where g.id = me.thread_id 
   and not exists (select 1 from thread_members o join friendships f on (f.user_a = o.user_id and f.user_b = me.user_id) or (f.user_a = me.user_id and f.user_b = o.user_id)
     where o.thread_id = me.thread_id and o.user_id != me.user_id))`;
 const ARCHIVED = "coalesce(me.archived_at, 0) >= m.created_at";
+const MUTED = "coalesce(me.muted_until, 0) > strftime('%s', 'now') * 1000";
+const MUTE_MINUTES = [15, 60, 480, 1440, 0];
 const MESSAGE = `m.id as mid, m.thread_id, m.sender_id, m.kind, m.text, m.media_id, m.listing_id, m.created_at, md.width, md.height,
   st.id as story_id, st.author_id as story_author, st.media_id as story_media, st.text as story_text, st.background as story_background,
   st.expires_at > strftime('%s', 'now') * 1000 as story_active,
@@ -165,6 +167,16 @@ async function readAt(threadId: string, userId: string) {
   return Number(rows[0]?.last_read_at ?? 0);
 }
 
+async function settings(threadId: string, userId: string) {
+  const { rows } = await run(
+    `select me.last_read_at, ${MUTED} as muted, coalesce(me.archived_at, 0) >= t.last_message_at as archived
+     from thread_members me join threads t on t.id = me.thread_id where me.thread_id = ? and me.user_id = ?`,
+    [threadId, userId],
+  );
+  const r = rows[0];
+  return { readAt: Number(r?.last_read_at ?? 0), muted: Boolean(r?.muted), archived: Boolean(r?.archived) };
+}
+
 async function getMessage(id: string) {
   const { rows } = await run(`select ${MESSAGE} from ${FROM} where m.id = ?`, [id]);
   return rows[0] ? (await withListings(rows))[0] : null;
@@ -185,7 +197,7 @@ export async function listChats(viewerId: string, opts: { unread?: boolean; grou
   }
   args.push(opts.limit ?? 50);
   const { rows } = await run(
-    `select ${MESSAGE}, me.last_read_at as my_read, me.archived_at as my_archived, t.is_group, t.name as thread_name, t.photo_id as thread_photo
+    `select ${MESSAGE}, me.last_read_at as my_read, me.archived_at as my_archived, ${MUTED} as muted, t.is_group, t.name as thread_name, t.photo_id as thread_photo
      from thread_members me
      join threads t on t.id = me.thread_id
      join messages m on m.id = (select x.id from messages x where x.thread_id = t.id order by x.created_at desc, x.id desc limit 1)
@@ -215,6 +227,7 @@ export async function listChats(viewerId: string, opts: { unread?: boolean; grou
         last,
         unread: last.senderId !== viewerId && last.createdAt > Number(r.my_read),
         archived: Number(r.my_archived ?? 0) >= last.createdAt,
+        muted: Boolean(r.muted),
       },
     ];
   });
@@ -222,7 +235,7 @@ export async function listChats(viewerId: string, opts: { unread?: boolean; grou
 
 export async function unreadCount(userId: string) {
   const { rows } = await run(
-    `select count(*) as n from thread_members me where me.user_id = ? and not ${REQUEST}
+    `select count(*) as n from thread_members me where me.user_id = ? and not ${REQUEST} and not ${MUTED}
      and exists (select 1 from messages x where x.thread_id = me.thread_id and x.sender_id != me.user_id and x.created_at > me.last_read_at)`,
     [userId],
   );
@@ -250,7 +263,7 @@ export async function conversation(viewerId: string, id: string): Promise<Conver
   const [found, page, mine] = await Promise.all([
     threadId ? peopleIn([threadId], viewerId) : null,
     threadId ? olderMessages(threadId, null) : { messages: [], more: false },
-    threadId ? readAt(threadId, viewerId) : 0,
+    threadId ? settings(threadId, viewerId) : null,
   ]);
   const solo = threadId ? null : await person(id);
   const people = solo ? [solo] : (found?.get(threadId!)?.people ?? []);
@@ -268,7 +281,9 @@ export async function conversation(viewerId: string, id: string): Promise<Conver
     seenAt: Math.max(0, ...seen.map((x) => x.at)),
     friends: !group && (await areFriends(viewerId, people[0].id)),
     ...page,
-    readAt: mine,
+    readAt: mine?.readAt ?? 0,
+    muted: mine?.muted ?? false,
+    archived: mine?.archived ?? false,
   };
 }
 
@@ -279,8 +294,8 @@ export async function messageFor(viewerId: string, messageId: string) {
   const otherId = members.find((m) => m !== viewerId);
   const group = !!(await threadInfo(message.threadId))?.group;
   if (!members.includes(viewerId) || !(otherId || group)) return null;
-  const { rows } = await run(`select ${REQUEST} as request from thread_members me where me.thread_id = ? and me.user_id = ?`, [message.threadId, viewerId]);
-  return { message, otherId: otherId ?? null, group, request: Boolean(rows[0]?.request) };
+  const { rows } = await run(`select ${REQUEST} as request, ${MUTED} as muted from thread_members me where me.thread_id = ? and me.user_id = ?`, [message.threadId, viewerId]);
+  return { message, otherId: otherId ?? null, group, request: Boolean(rows[0]?.request), muted: Boolean(rows[0]?.muted) };
 }
 
 export async function sendMessage(m: {
@@ -410,6 +425,14 @@ export async function archiveChat(threadId: string, userId: string, on: boolean)
     `update thread_members set archived_at = case when ?1 then (select max(?2, last_message_at) from threads where id = ?3) end where thread_id = ?3 and user_id = ?4`,
     [on ? 1 : 0, Date.now(), threadId, userId],
   );
+  if (rowsAffected) await changed(threadId, userId);
+  return rowsAffected > 0;
+}
+
+export async function muteChat(threadId: string, userId: string, minutes: number | null) {
+  if (minutes !== null && !MUTE_MINUTES.includes(minutes)) return false;
+  const until = minutes === null ? null : minutes ? Date.now() + minutes * 60_000 : Number.MAX_SAFE_INTEGER;
+  const { rowsAffected } = await run("update thread_members set muted_until = ? where thread_id = ? and user_id = ?", [until, threadId, userId]);
   if (rowsAffected) await changed(threadId, userId);
   return rowsAffected > 0;
 }

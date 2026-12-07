@@ -13,7 +13,7 @@ import { markAllRead } from "./actions";
 import { ChatAvatar } from "./ChatAvatar";
 import { ChatMenu, useChatActions } from "./ChatOptions";
 import { chatTitle, preview } from "./format";
-import { ArchiveIcon, ExpandIcon, RequestsIcon } from "./icons";
+import { ArchiveIcon, ExpandIcon, MutedIcon, RequestsIcon } from "./icons";
 
 type Filter = "all" | "unread" | "groups" | "communities";
 
@@ -38,9 +38,9 @@ const fetchChats = (f: Filter | Folder): Promise<Chat[] | null> =>
 
 const round = "grid h-9 w-9 place-items-center rounded-full text-icon hover:bg-hover";
 
-type RowProps = { chat: Chat; meId: string; active: boolean; menuOpen: boolean; onOpen: () => void; onMenu: (el: HTMLElement) => void };
+type RowProps = { chat: Chat; meId: string; active: boolean; muted: boolean; menuOpen: boolean; onOpen: () => void; onMenu: (el: HTMLElement) => void };
 
-function ChatRow({ chat, meId, active, menuOpen, onOpen, onMenu }: RowProps) {
+function ChatRow({ chat, meId, active, muted, menuOpen, onOpen, onMenu }: RowProps) {
   const { other, last, unread } = chat;
   const seenBy = last.senderId === meId ? chat.people.filter((p) => chat.seen.some((s) => s.userId === p.id && s.at >= last.createdAt)) : [];
   return (
@@ -56,6 +56,7 @@ function ChatRow({ chat, meId, active, menuOpen, onOpen, onMenu }: RowProps) {
             </span>
           </div>
         </div>
+        {muted && <MutedIcon width={16} height={16} aria-label="Muted" className="shrink-0 text-muted" />}
         {unread && <span className="h-3 w-3 shrink-0 rounded-full bg-blue" />}
         {seenBy.length > 0 && (
           <span className="flex shrink-0 -space-x-1">
@@ -128,7 +129,7 @@ export function ChatsPanel({
   const [people, setPeople] = useState<Person[] | null>(null);
   const [menu, setMenu] = useState<{ chat: Chat; style: CSSProperties } | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
-  const { items } = useChatActions(onDone);
+  const { items, muted, dialogs } = useChatActions(onDone);
 
   const load = (f: Filter | Folder = folder ?? filter) => fetchChats(f).then((list) => list && setChats(list));
   const go = (f: Folder | null) => {
@@ -194,12 +195,18 @@ export function ChatsPanel({
         chat={c}
         meId={meId}
         active={activeId === c.threadId || activeId === c.other.id}
+        muted={muted(c)}
         menuOpen={menu?.chat.threadId === c.threadId}
         onOpen={() => onOpen(c.other.id, c.threadId, c.group)}
         onMenu={(el) => toggleMenu(c, el)}
       />
     ));
-  const popup = menu && <ChatMenu ref={menuRef} items={items(menu.chat)} style={menu.style} onClose={() => setMenu(null)} />;
+  const popup = (
+    <>
+      {menu && <ChatMenu ref={menuRef} items={items(menu.chat)} style={menu.style} onClose={() => setMenu(null)} />}
+      {dialogs}
+    </>
+  );
 
   const searching = !!q.trim();
 

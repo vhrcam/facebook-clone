@@ -1,11 +1,10 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { MessengerIcon } from "@/components/icons";
 import { useLive } from "@/components/live/LiveProvider";
 import { Badge } from "@/components/shell/Badge";
-import { useDismiss } from "@/components/shell/useDismiss";
 import { ChatsPanel } from "./ChatsPanel";
 
 export function MessengerMenu({ initial, meId, className }: { initial: number; meId: string; className: string }) {
@@ -15,7 +14,21 @@ export function MessengerMenu({ initial, meId, className }: { initial: number; m
   const close = useCallback(() => setOpen(false), []);
   const pathname = usePathname();
   const router = useRouter();
-  useDismiss(ref, open, close);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => {
+      const t = e.target as Element;
+      if (ref.current && !ref.current.contains(t) && !t.closest?.('[role="dialog"]')) close();
+    };
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !document.querySelector('[role="dialog"][aria-modal="true"]') && close();
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open, close]);
 
   const refresh = async () => {
     const res = await fetch("/api/messages?count=1").catch(() => null);

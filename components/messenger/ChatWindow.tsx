@@ -8,6 +8,7 @@ import { Badge } from "@/components/shell/Badge";
 import { useDismiss } from "@/components/shell/useDismiss";
 import { ChatComposer } from "./ChatComposer";
 import { ChatAvatar } from "./ChatAvatar";
+import { useChatActions } from "./ChatOptions";
 import { chatTitle, presence } from "./format";
 import { GroupDialogs, type GroupDialog } from "./GroupSettings";
 import { MinimizeIcon, PhoneIcon, VideoCallIcon } from "./icons";
@@ -34,11 +35,13 @@ export function ChatWindow({ chatId, minimized, right, bottom, focus, onMinimize
   const { convo, messages, typing, unread, send, ping, loadOlder } = useConversation(chatId, me.id, null, !minimized && visible);
   const [menu, setMenu] = useState(false);
   const [dialog, setDialog] = useState<GroupDialog>(null);
+  const actions = useChatActions();
   const menuRef = useRef<HTMLDivElement>(null);
   const closeMenu = useCallback(() => setMenu(false), []);
   useDismiss(menuRef, menu, closeMenu);
   const other = convo?.other;
   const title = convo ? chatTitle(convo) : "";
+  const target = convo?.threadId ? { threadId: convo.threadId, group: convo.group, other: convo.other, archived: convo.archived, muted: convo.muted } : null;
 
   if (minimized)
     return (
@@ -113,6 +116,18 @@ export function ChatWindow({ chatId, minimized, right, bottom, focus, onMinimize
                   View profile
                 </Link>
               )}
+              {target && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    closeMenu();
+                    actions.mute(target);
+                  }}
+                  className={`${item} w-full text-left`}
+                >
+                  {actions.muted(target) ? "Unmute notifications" : "Mute notifications"}
+                </button>
+              )}
             </div>
           )}
         </div>
@@ -149,6 +164,7 @@ export function ChatWindow({ chatId, minimized, right, bottom, focus, onMinimize
       )}
       <ChatComposer onSend={send} onTyping={ping} autoFocus={focus} compact />
       {convo && <GroupDialogs convo={convo} open={dialog} onClose={() => setDialog(null)} onLeft={onClose} />}
+      {actions.dialogs}
     </div>
   );
 }

@@ -8,9 +8,10 @@ import { BellIcon, SearchIcon } from "@/components/icons";
 import type { Conversation } from "@/lib/messages";
 import { ChatComposer } from "./ChatComposer";
 import { ChatAvatar } from "./ChatAvatar";
+import { useChatActions } from "./ChatOptions";
 import { chatTitle, presence } from "./format";
 import { GroupDialogs, GroupInfo, type GroupDialog } from "./GroupSettings";
-import { InfoIcon, PhoneIcon, ProfileIcon, VideoCallIcon } from "./icons";
+import { InfoIcon, MutedIcon, PhoneIcon, ProfileIcon, VideoCallIcon } from "./icons";
 import { GroupIntro, Intro, MessageList } from "./MessageList";
 import { useConversation, usePageVisible } from "./useConversation";
 
@@ -34,10 +35,13 @@ export function ConversationView({ initial }: { initial: Conversation }) {
   const router = useRouter();
   const [info, setInfo] = useState(false);
   const [dialog, setDialog] = useState<GroupDialog>(null);
+  const actions = useChatActions();
   const c = convo ?? initial;
   const other = c.other;
   const title = chatTitle(c);
   const status = c.group ? (c.people.some((p) => p.online) ? "Active now" : null) : presence(other);
+  const target = c.threadId ? { threadId: c.threadId, group: c.group, other, archived: c.archived, muted: c.muted } : null;
+  const muted = !!target && actions.muted(target);
   const who = (
     <>
       <ChatAvatar chat={c} size={40} />
@@ -107,11 +111,9 @@ export function ConversationView({ initial }: { initial: Conversation }) {
                 </span>
                 Profile
               </Link>
-              <button type="button" className="flex flex-col items-center gap-1">
-                <span className="grid h-9 w-9 place-items-center rounded-full bg-btn hover:bg-press">
-                  <BellIcon />
-                </span>
-                Mute
+              <button type="button" disabled={!target} onClick={() => target && actions.mute(target)} className="flex flex-col items-center gap-1">
+                <span className="grid h-9 w-9 place-items-center rounded-full bg-btn hover:bg-press">{muted ? <MutedIcon /> : <BellIcon />}</span>
+                {muted ? "Unmute" : "Mute"}
               </button>
               <button type="button" className="flex flex-col items-center gap-1">
                 <span className="grid h-9 w-9 place-items-center rounded-full bg-btn hover:bg-press">
@@ -124,6 +126,7 @@ export function ConversationView({ initial }: { initial: Conversation }) {
         </aside>
       )}
       <GroupDialogs convo={c} open={dialog} onClose={() => setDialog(null)} onLeft={() => router.push("/messages")} />
+      {actions.dialogs}
     </div>
   );
 }

@@ -140,9 +140,9 @@ export function Dock() {
   useLive<{ type: string; threadId: string; messageId: string; senderId: string }>("message", async (e) => {
     if (e.senderId === me.id || hidden || read(key).some((c) => c.id === e.threadId)) return;
     const res = await fetch(`/api/messages?message=${e.messageId}`).catch(() => null);
-    const data: { group: boolean; request: boolean } | null = res?.ok ? await res.json().catch(() => null) : null;
+    const data: { group: boolean; request: boolean; muted: boolean } | null = res?.ok ? await res.json().catch(() => null) : null;
     const id = data?.group ? e.threadId : e.senderId;
-    if (data && !data.request && !read(key).some((c) => c.id === id)) open(id, false);
+    if (data && !data.request && !data.muted && !read(key).some((c) => c.id === id)) open(id, false);
   });
 
   if (hidden) return null;
