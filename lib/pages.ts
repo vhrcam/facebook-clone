@@ -255,6 +255,11 @@ export async function checkinPlaces(q: string, limit = 8) {
   return rows.map((r) => ({ ...toPageCard(r), address: r.address as string }));
 }
 
+export async function isPlace(id: string) {
+  const { rows } = await run("select 1 from pages where id = ? and address is not null", [id]);
+  return rows.length > 0;
+}
+
 export async function pageName(slug: string) {
   const { rows } = await run("select name from pages where slug = ?", [slug]);
   return (rows[0]?.name as string | undefined) ?? null;
