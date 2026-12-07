@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense, type ReactNode } from "react";
-import { MarketplaceNavPlaceholder } from "@/components/marketplace/MarketplaceNav";
+import { MarketplaceChips, MarketplaceChipsPlaceholder, MarketplaceNavPlaceholder } from "@/components/marketplace/MarketplaceNav";
 import { MarketplaceNavLoader } from "@/components/marketplace/MarketplaceNavLoader";
 
 export const metadata: Metadata = { title: "Marketplace" };
@@ -13,7 +13,12 @@ export default function MarketplaceLayout({ children }: { children: ReactNode })
           <MarketplaceNavLoader />
         </Suspense>
       </aside>
-      <main className="min-w-0 flex-1 px-4 py-5 lg:px-6">{children}</main>
+      <main className="min-w-0 flex-1">
+        <Suspense fallback={<MarketplaceChipsPlaceholder />}>
+          <MarketplaceChips />
+        </Suspense>
+        <div className="px-4 py-5 lg:px-6">{children}</div>
+      </main>
     </div>
   );
 }

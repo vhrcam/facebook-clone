@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { BookmarkIcon, GearIcon, MarketplaceIcon, MessengerIcon, PlusIcon, SearchIcon } from "@/components/icons";
-import { CATEGORIES } from "./categories";
+import { BookmarkIcon, ChevronDown, GearIcon, MarketplaceIcon, MessengerIcon, PlusIcon, SearchIcon } from "@/components/icons";
+import { chipClass, SectionChips } from "@/components/shell/SectionChips";
+import { CATEGORIES, categoryLabel } from "./categories";
 import { MarketIcon } from "./icons";
 
 const ROWS = [
@@ -92,4 +93,45 @@ function Nav({ path, city, search }: { path: string; city: string | null; search
       ))}
     </nav>
   );
+}
+
+function PhoneChips({ path }: { path: string }) {
+  const category = path.startsWith("/marketplace/category/") ? path.split("/")[3] : null;
+  const [open, setOpen] = useState(false);
+  return (
+    <SectionChips
+      title="Marketplace"
+      className="lg:hidden"
+      create={{ href: "/marketplace/create/item", label: "Create new listing" }}
+      search={{ placeholder: "Search Marketplace", href: "/marketplace/search?query=" }}
+      chips={ROWS.map(({ href, label }) => ({ href, label, active: path === href }))}
+      extra={
+        <button type="button" aria-expanded={open} data-active={category ? true : undefined} onClick={() => setOpen(!open)} className={chipClass(!!category)}>
+          {category ? categoryLabel(category) : "Categories"}
+          <ChevronDown width={16} height={16} className={open ? "rotate-180" : ""} />
+        </button>
+      }
+    >
+      {open && (
+        <div className="mt-2 flex flex-wrap gap-2">
+          {CATEGORIES.map((c) => {
+            const href = `/marketplace/category/${c.slug}`;
+            return (
+              <Link key={c.slug} href={href} onClick={() => setOpen(false)} aria-current={c.slug === category ? "page" : undefined} className={chipClass(c.slug === category)}>
+                {c.label}
+              </Link>
+            );
+          })}
+        </div>
+      )}
+    </SectionChips>
+  );
+}
+
+export function MarketplaceChips() {
+  return <PhoneChips path={usePathname() ?? ""} />;
+}
+
+export function MarketplaceChipsPlaceholder() {
+  return <PhoneChips path="" />;
 }
