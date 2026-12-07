@@ -243,3 +243,8 @@ export async function updatePage(pageId: string, p: Partial<PageDetails & { name
   const sets = Object.entries(columns).filter(([, v]) => v !== undefined);
   if (sets.length) await run(`update pages set ${sets.map(([k]) => `${k} = ?`).join(", ")} where id = ?`, [...sets.map(([, v]) => v || null), pageId]);
 }
+
+export async function pageName(slug: string) {
+  const { rows } = await run("select name from pages where slug = ?", [slug]);
+  return (rows[0]?.name as string | undefined) ?? null;
+}
