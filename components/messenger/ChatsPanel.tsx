@@ -4,9 +4,10 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Avatar } from "@/components/Avatar";
 import { Dropdown } from "@/components/groups/Dropdown";
+import { BackIcon } from "@/components/feed/icons";
 import { CheckIcon, ComposeIcon, DotsIcon, SearchIcon } from "@/components/icons";
 import { useLive } from "@/components/live/LiveProvider";
-import type { Chat, Person } from "@/lib/messages";
+import type { Chat, Folder, Person } from "@/lib/messages";
 import { fbAgo } from "@/lib/time";
 import { markAllRead } from "./actions";
 import { ChatAvatar } from "./ChatAvatar";
@@ -22,7 +23,12 @@ const FILTERS: [Filter, string][] = [
   ["communities", "Communities"],
 ];
 
-const fetchChats = (f: Filter): Promise<Chat[] | null> =>
+const FOLDERS: Record<Folder, { title: string; empty: string }> = {
+  requests: { title: "Message requests", empty: "No message requests" },
+  archived: { title: "Archived chats", empty: "No archived chats" },
+};
+
+const fetchChats = (f: Filter | Folder): Promise<Chat[] | null> =>
   f === "communities"
     ? Promise.resolve([])
     : fetch(`/api/messages?filter=${f}`)
@@ -99,11 +105,19 @@ export function ChatsPanel({
   onNew: () => void;
 }) {
   const [filter, setFilter] = useState<Filter>("all");
+  const [folder, setFolder] = useState<Folder | null>(null);
   const [chats, setChats] = useState<Chat[] | null>(initial ?? null);
   const [q, setQ] = useState("");
   const [people, setPeople] = useState<Person[] | null>(null);
 
-  const load = (f: Filter) => fetchChats(f).then((list) => list && setChats(list));
+  const load = (f: Filter | Folder = folder ?? filter) => fetchChats(f).then((list) => list && setChats(list));
+  const go = (f: Folder | null) => {
+    setFolder(f);
+    setQ("");
+    setPeople(null);
+    setChats(null);
+    load(f ?? filter);
+  };
 
   useEffect(() => {
     if (initial) return;
@@ -123,14 +137,40 @@ export function ChatsPanel({
     return () => clearTimeout(timer);
   }, [q]);
 
-  useLive("message", () => load(filter));
-  useLive("seen", () => load(filter));
+  useLive("message", () => load());
+  useLive("seen", () => load());
   useLive<{ type: string; userId: string; online: boolean }>("presence", (e) => {
     const flip = (p: Person) => (p.id === e.userId ? { ...p, online: e.online, activeAt: Date.now() } : p);
     setChats((list) => list?.map((c) => ({ ...c, other: flip(c.other), people: c.people.map(flip) })) ?? null);
   });
 
   const searching = !!q.trim();
+
+  if (folder)
+    return (
+      <div className="flex min-h-0 flex-1 flex-col">
+        <div className="flex items-center gap-2 px-2 pt-3 pb-1">
+          <button type="button" className={round} aria-label="Back" onClick={() => go(null)}>
+            <BackIcon />
+          </button>
+          <h2 className="text-[20px] font-bold">{FOLDERS[folder].title}</h2>
+        </div>
+        {folder === "requests" && (
+          <p className="px-4 pb-2 text-[13px] text-muted">Open a request to see who&apos;s messaging you. They won&apos;t know you&apos;ve seen it until you reply.</p>
+        )}
+        <div className="thin-scrollbar min-h-0 flex-1 overflow-y-auto px-2 pb-2">
+          {chats === null ? (
+            <ChatsSkeleton />
+          ) : chats.length ? (
+            chats.map((c) => (
+              <ChatRow key={c.threadId} chat={c} meId={meId} active={activeId === c.threadId || activeId === c.other.id} onOpen={() => onOpen(c.other.id, c.threadId, c.group)} />
+            ))
+          ) : (
+            <p className="py-6 text-center text-[15px] text-muted">{FOLDERS[folder].empty}</p>
+          )}
+        </div>
+      </div>
+    );
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -141,7 +181,10 @@ export function ChatsPanel({
             label="Options"
             button={<DotsIcon />}
             className={round}
-            items={[{ label: "Mark all as read", icon: <CheckIcon width={18} height={18} />, onSelect: () => markAllRead().then(() => load(filter), () => {}) }]}
+            items={[
+              { label: "Mark all as read", icon: <CheckIcon width={18} height={18} />, onSelect: () => markAllRead().then(() => load(), () => {}) },
+              { label: "Message requests", icon: <RequestsIcon width={18} height={18} />, onSelect: () => go("requests") },
+            ]}
           />
           {menu && (
             <Link href="/messages" className={round} aria-label="See all in Messenger" title="See all in Messenger">
@@ -194,7 +237,7 @@ export function ChatsPanel({
           )
         ) : (
           <>
-            <button type="button" className="flex w-full items-center gap-3 rounded-lg p-2 text-left hover:bg-hover">
+            <button type="button" onClick={() => go("requests")} className="flex w-full items-center gap-3 rounded-lg p-2 text-left hover:bg-hover">
               <span className="grid h-9 w-9 place-items-center rounded-full bg-btn text-text">
                 <RequestsIcon width={18} height={18} />
               </span>

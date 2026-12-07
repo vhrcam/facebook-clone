@@ -37,7 +37,13 @@ export type Chat = Thread & { threadId: string; last: Message; unread: boolean }
 
 export type Conversation = Thread & { friends: boolean; messages: Message[]; more: boolean; readAt: number };
 
+export type Folder = "requests" | "archived";
+
 const PAGE = 30;
+const REQUEST = `(not exists (select 1 from threads g where g.id = me.thread_id and g.is_group = 1)
+  and not exists (select 1 from messages y where y.thread_id = me.thread_id and (y.sender_id = me.user_id or y.listing_id is not null))
+  and not exists (select 1 from thread_members o join friendships f on (f.user_a = o.user_id and f.user_b = me.user_id) or (f.user_a = me.user_id and f.user_b = o.user_id)
+    where o.thread_id = me.thread_id and o.user_id != me.user_id))`;
 const MESSAGE = `m.id as mid, m.thread_id, m.sender_id, m.kind, m.text, m.media_id, m.listing_id, m.created_at, md.width, md.height,
   st.id as story_id, st.author_id as story_author, st.media_id as story_media, st.text as story_text, st.background as story_background,
   st.expires_at > strftime('%s', 'now') * 1000 as story_active,
@@ -163,9 +169,9 @@ async function getMessage(id: string) {
   return rows[0] ? (await withListings(rows))[0] : null;
 }
 
-export async function listChats(viewerId: string, opts: { unread?: boolean; groups?: boolean; q?: string; limit?: number } = {}): Promise<Chat[]> {
+export async function listChats(viewerId: string, opts: { unread?: boolean; groups?: boolean; folder?: Folder; q?: string; limit?: number } = {}): Promise<Chat[]> {
   const args: InValue[] = [viewerId];
-  let where = "";
+  let where = opts.folder === "requests" ? ` and ${REQUEST}` : ` and not ${REQUEST}`;
   if (opts.unread) where += " and m.sender_id != ?1 and m.created_at > me.last_read_at";
   if (opts.groups) where += " and t.is_group = 1";
   const q = opts.q?.trim().toLowerCase();
@@ -213,7 +219,7 @@ export async function listChats(viewerId: string, opts: { unread?: boolean; grou
 
 export async function unreadCount(userId: string) {
   const { rows } = await run(
-    `select count(*) as n from thread_members me where me.user_id = ?
+    `select count(*) as n from thread_members me where me.user_id = ? and not ${REQUEST}
      and exists (select 1 from messages x where x.thread_id = me.thread_id and x.sender_id != me.user_id and x.created_at > me.last_read_at)`,
     [userId],
   );
@@ -269,7 +275,9 @@ export async function messageFor(viewerId: string, messageId: string) {
   const members = await memberIds(message.threadId);
   const otherId = members.find((m) => m !== viewerId);
   const group = !!(await threadInfo(message.threadId))?.group;
-  return members.includes(viewerId) && (otherId || group) ? { message, otherId: otherId ?? null, group } : null;
+  if (!members.includes(viewerId) || !(otherId || group)) return null;
+  const { rows } = await run(`select ${REQUEST} as request from thread_members me where me.thread_id = ? and me.user_id = ?`, [message.threadId, viewerId]);
+  return { message, otherId: otherId ?? null, group, request: Boolean(rows[0]?.request) };
 }
 
 export async function sendMessage(m: {
