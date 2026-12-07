@@ -17,6 +17,7 @@ import { deleteStory, muteStories, reportStory, viewStory } from "./actions";
 import { EyeIcon, PauseIcon, PlayIcon, SoundOffIcon, SoundOnIcon } from "./icons";
 import { ReplyBar } from "./ReplyBar";
 import { StoryFrame } from "./StoryFrame";
+import { StorySettings } from "./StorySettings";
 
 type Me = { id: string; name: string; avatar: string | null };
 type Pos = { a: number; s: number };
@@ -90,7 +91,7 @@ export function StoryViewer({ me, initial, userId, storyId, actions }: { me: Me;
   const [paused, setPaused] = useState(false);
   const [muted, setMuted] = useState(true);
   const [menu, setMenu] = useState(false);
-  const [dialog, setDialog] = useState<"delete" | "mute" | "report" | null>(null);
+  const [dialog, setDialog] = useState<"delete" | "mute" | "report" | "settings" | null>(null);
   const [replying, setReplying] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const closeMenu = useCallback(() => setMenu(false), []);
@@ -198,7 +199,7 @@ export function StoryViewer({ me, initial, userId, storyId, actions }: { me: Me;
             Archive
           </Link>
           {" · "}
-          <button type="button" className="hover:underline">
+          <button type="button" onClick={() => setDialog("settings")} className="hover:underline">
             Settings
           </button>
         </div>
@@ -335,6 +336,7 @@ export function StoryViewer({ me, initial, userId, storyId, actions }: { me: Me;
           onClose={() => setDialog(null)}
         />
       )}
+      {dialog === "settings" && <StorySettings onClose={() => setDialog(null)} />}
       {dialog === "report" && author && story && (
         <ReportDialog what="story" who={author.user.firstName} thanks onSubmit={(reason) => void reportStory(story.id, reason).catch(() => false)} onClose={() => setDialog(null)} />
       )}

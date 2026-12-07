@@ -28,6 +28,11 @@ export async function muteStories(userId: string, on: boolean) {
   return stories.setStoryMute(me.id, userId, on);
 }
 
+export async function mutedPeople() {
+  const me = await currentUser();
+  return stories.mutedStoryPeople(me.id);
+}
+
 export async function reportStory(storyId: string, reason: string) {
   const me = await currentUser();
   if (!(await stories.storyAuthor(storyId, me.id))) return false;
