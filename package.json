@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "seed": "node --conditions=react-server --import tsx scripts/seed-people.ts && node --conditions=react-server --import tsx scripts/seed-content.ts && node --conditions=react-server --import tsx scripts/seed-stories.ts && node --conditions=react-server --import tsx scripts/seed-groups.ts && node --conditions=react-server --import tsx scripts/seed-marketplace.ts && node --conditions=react-server --import tsx scripts/seed-events.ts && node --conditions=react-server --import tsx scripts/seed-group-chats.ts && node --conditions=react-server --import tsx scripts/seed-memories.ts && node --conditions=react-server --import tsx scripts/seed-ads.ts && node --conditions=react-server --import tsx scripts/seed-videos.ts",
+    "seed": "node --conditions=react-server --import tsx scripts/seed-people.ts && node --conditions=react-server --import tsx scripts/seed-content.ts && node --conditions=react-server --import tsx scripts/seed-stories.ts && node --conditions=react-server --import tsx scripts/seed-groups.ts && node --conditions=react-server --import tsx scripts/seed-marketplace.ts && node --conditions=react-server --import tsx scripts/seed-events.ts && node --conditions=react-server --import tsx scripts/seed-group-chats.ts && node --conditions=react-server --import tsx scripts/seed-memories.ts && node --conditions=react-server --import tsx scripts/seed-ads.ts && node --conditions=react-server --import tsx scripts/seed-videos.ts && node --conditions=react-server --import tsx scripts/seed-pages.ts",
     "seed:stories": "node --conditions=react-server --import tsx scripts/seed-stories.ts",
     "seed:groups": "node --conditions=react-server --import tsx scripts/seed-groups.ts",
     "seed:marketplace": "node --conditions=react-server --import tsx scripts/seed-marketplace.ts",
@@ -15,7 +15,8 @@
     "seed:chats": "node --conditions=react-server --import tsx scripts/seed-group-chats.ts",
     "seed:memories": "node --conditions=react-server --import tsx scripts/seed-memories.ts",
     "seed:ads": "node --conditions=react-server --import tsx scripts/seed-ads.ts",
-    "seed:videos": "node --conditions=react-server --import tsx scripts/seed-videos.ts"
+    "seed:videos": "node --conditions=react-server --import tsx scripts/seed-videos.ts",
+    "seed:pages": "node --conditions=react-server --import tsx scripts/seed-pages.ts"
   },
   "dependencies": {
     "@libsql/client": "^0.18.0",
