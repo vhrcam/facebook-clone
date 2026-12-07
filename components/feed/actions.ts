@@ -1,6 +1,6 @@
 "use server";
 
-import { setAdHidden } from "@/lib/ads";
+import { setAdHidden, setAdvertiserHidden } from "@/lib/ads";
 import * as comments from "@/lib/comments";
 import { feedPage } from "@/lib/feed";
 import { friendIds, friendsOf } from "@/lib/friends";
@@ -204,6 +204,12 @@ export async function loadReactors(postId: string) {
 export async function hideAd(adId: string, hidden: boolean) {
   const me = await currentUser();
   await setAdHidden(me.id, adId, hidden);
+  return true;
+}
+
+export async function hideAdvertiser(adId: string, hidden: boolean) {
+  const me = await currentUser();
+  await setAdvertiserHidden(me.id, adId, hidden);
   return true;
 }
 
