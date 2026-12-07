@@ -182,6 +182,95 @@ const PAGES: Seed[] = [
   },
 ];
 
+type SeedPost = { text: string; photo?: number };
+
+const POSTS: Record<string, SeedPost[]> = {
+  bluedoorcoffee: [
+    { text: "New single-origin on the bar this week: a washed Ethiopian with notes of peach and black tea. Ask for it as a pour-over ☕", photo: 63 },
+    { text: "We're closing at noon on Thursday for a staff training day. Back to regular hours Friday at 6:30!" },
+    { text: "Pumpkin bread is back. That's the post 🎃" },
+    { text: "Huge thanks to everyone who came out for latte art night. Congrats to Maya for taking home the golden pitcher!" },
+  ],
+  riversidebikeworks: [
+    { text: "Saturday group ride leaves at 8 sharp from the shop. 18 miles, no-drop pace, coffee stop at the halfway point.", photo: 16 },
+    { text: "Winter tune-up special: $49 through the end of the month. Drop your bike off and we'll have it back in two days." },
+    { text: "Just in: a batch of used commuter bikes, all checked over and ready to ride. Come take one for a spin." },
+    { text: "Views from Sunday's long loop along the river 🚴", photo: 10 },
+  ],
+  pixelpinegames: [
+    { text: "Playtest build 0.4 is out to our testers! Thank you for every bug report, even the one about the frog that walks through walls 🐸" },
+    { text: "Some of the places that inspired the forest in our next game 🌲", photo: 19 },
+    { text: "Devlog: we rewrote the lantern lighting this week and the night levels finally feel cozy instead of spooky.", photo: 33 },
+    { text: "We're a team of three, so every share helps more than you know. Thank you for following along!" },
+  ],
+  mapleandryebakery: [
+    { text: "Raspberry almond tarts are in the case this weekend only 🍓", photo: 429 },
+    { text: "Holiday pie orders open Monday: apple, pecan and our maple pumpkin. Pickup December 23 and 24." },
+    { text: "Sourdough sold out by 10 today. Thank you! We'll bake a few extra loaves tomorrow." },
+    { text: "Strawberry yogurt parfaits are new on the breakfast menu.", photo: 493 },
+  ],
+  northsideanimalrescue: [
+    { text: "Meet Biscuit and Waffles! These bonded brothers are looking for a home together. They love naps and long sniffs on walks.", photo: 169 },
+    { text: "Our foster team needs you! We're short on homes for big dogs this month. Fostering costs you nothing; we cover food and vet bills." },
+    { text: "Adoption day this Saturday, 11 to 4 at the shelter. 14 dogs and 9 cats are hoping to meet you ❤️", photo: 1025 },
+    { text: "Luna went home today after 212 days with us. Happy tears all around.", photo: 659 },
+  ],
+  thelanternbookshop: [
+    { text: "Author night next Thursday at 7: a local debut novelist reads from her new mystery. Free, and there will be cookies." },
+    { text: "The staff picks shelf just got a refresh. Lots of cozy winter reads on it right now 📚", photo: 24 },
+    { text: "Used book buyback is open Tuesdays and Saturdays. Bring up to two bags and we'll make you an offer." },
+  ],
+  summitstrengthgym: [
+    { text: "New Year challenge sign-ups are open: 6 weeks, 3 classes a week, all levels welcome. Your first class is always free." },
+    { text: "Saturday's sunrise hike crew 🌄 Strength training doesn't only happen inside the gym.", photo: 27 },
+    { text: "Holiday hours: we're open 24/7 as always, but classes pause December 24-26." },
+  ],
+  sundaystatic: [
+    { text: "The EP is mixed! Four songs, way too many guitar pedals. Release date coming soon 🎸" },
+    { text: "Cover art first look 👀", photo: 1069 },
+    { text: "Playing the back room at the brewery on 3rd this Friday at 9. Free show, bring earplugs." },
+  ],
+  greenthumbgardencenter: [
+    { text: "Winter is a great time to plan next year's garden. Seed catalogs are in, and our staff is happy to help you sketch a plan." },
+    { text: "Holiday greenery is here: wreaths, garland and live trees in pots you can plant in the spring.", photo: 25 },
+    { text: "Houseplant tip: most plants want less water in winter. Check the soil an inch down before you water." },
+  ],
+  tacowagon34: [
+    { text: "Today we're parked outside the brewery on 3rd from 4 to 9. Al pastor is back! 🌮" },
+    { text: "Taco Tuesday deal: 3 tacos and a horchata for $10, all day." },
+    { text: "New side dish: chili-lime chopped salad 🥗", photo: 488 },
+  ],
+  dailybloomnews: [
+    { text: "Meet Clover, the newest resident of a family farm north of town. Visitors are welcome on Saturday mornings 🐮", photo: 200 },
+    { text: "Volunteers planted 300 trees along the river trail this weekend. That's a lot of shade for next summer 🌳" },
+    { text: "The old lighthouse on the lake is getting a fresh coat of paint and opens for tours in the spring.", photo: 870 },
+    { text: "Spotted: a pelican visiting the reservoir, a long way from home. Local birders are thrilled.", photo: 244 },
+  ],
+  rileycarterphotography: [
+    { text: "Booking spring portrait sessions now! Golden hour slots go fast, so send me a message if you want one.", photo: 65 },
+    { text: "A few favorites from last week's trip to the coast 🌊", photo: 13 },
+    { text: "Prints are now available in 8x10 and 11x14. Every order ships in a recycled tube.", photo: 15 },
+  ],
+};
+
+const COMMENTS = [
+  "Love this! ❤️",
+  "Can't wait!",
+  "See you Saturday!",
+  "This is great news",
+  "Saving this for later",
+  "Wow 😍",
+  "Count me in!",
+  "So good",
+  "Thank you for sharing!",
+  "Beautiful!",
+  "Adding this to my weekend plans",
+  "Is this still going on next week?",
+  "Best in town, no question",
+];
+
+const REACTIONS: [string, number][] = [["like", 12], ["love", 7], ["care", 1], ["haha", 1], ["wow", 2]];
+
 const logo = ([bg, fg, mark]: Seed["logo"]) => {
   const size = mark.length > 2 ? 118 : 156;
   return sharp(
@@ -219,8 +308,10 @@ async function main() {
   const slugs = PAGES.map((p) => p.slug);
   const old = (
     await run(
-      `select m.id, m.path from media m join pages pg on pg.avatar_id = m.id or pg.cover_id = m.id where pg.slug in (${placeholders(slugs.length)})`,
-      slugs,
+      `select m.id, m.path from media m join pages pg on pg.avatar_id = m.id or pg.cover_id = m.id where pg.slug in (${placeholders(slugs.length)})
+       union select m.id, m.path from media m join post_media pm on pm.media_id = m.id join posts p on p.id = pm.post_id
+       join pages pg on pg.id = p.page_id where pg.slug in (${placeholders(slugs.length)})`,
+      [...slugs, ...slugs],
     )
   ).rows;
   await run(`delete from pages where slug in (${placeholders(slugs.length)})`, slugs);
@@ -230,13 +321,14 @@ async function main() {
   }
 
   const statements: InStatement[] = [];
-  const made: { id: string; seed: Seed; owner: string }[] = [];
+  const made: { id: string; seed: Seed; owner: string; createdAt: number; crowd: string[] }[] = [];
   let follows = 0;
   for (const seed of PAGES) {
     const id = randomUUID();
     const owner = seed.riley === "own" ? riley : people[int(0, people.length - 1)];
     const createdAt = seed.riley === "own" ? now - 60 * DAY : now - int(200, 2000) * DAY;
-    made.push({ id, seed, owner });
+    const entry = { id, seed, owner, createdAt, crowd: [] as string[] };
+    made.push(entry);
     statements.push({
       sql: `insert into pages (id, slug, name, category, bio, owner_id, website, phone, email, address, hours, price, created_at)
             values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -249,6 +341,7 @@ async function main() {
     follow(owner, createdAt);
     const pool = seed.riley === "own" ? [...shuffle(people.filter((p) => friends.has(p))).slice(0, 8), ...shuffle(people.filter((p) => !friends.has(p)))] : shuffle(people);
     const fans = pool.filter((p) => p !== owner).slice(0, int(...seed.followers));
+    entry.crowd.push(...fans);
     for (const [i, fan] of fans.entries()) {
       const at = seed.riley === "own" && i < 3 ? now - (i * 7 + int(1, 5)) * 3_600_000 : createdAt + Math.floor(r() * (now - createdAt) * 0.95);
       follow(fan, at);
@@ -259,7 +352,10 @@ async function main() {
         });
       }
     }
-    if (seed.riley === "follow") follow(riley, now - int(10, 300) * DAY);
+    if (seed.riley === "follow") {
+      follow(riley, now - int(10, 300) * DAY);
+      entry.crowd.push(riley);
+    }
     if (seed.riley === "invited") {
       const inviter = fans.find((f) => friends.has(f)) ?? fans[0];
       const at = now - 3 * 3_600_000;
@@ -278,7 +374,45 @@ async function main() {
     await run("update pages set avatar_id = ?, cover_id = ? where id = ?", [avatar.id, cover?.id ?? null, id]);
   });
 
-  console.log(`Seeded ${PAGES.length} Pages with ${follows} follows. Riley owns 1, follows ${PAGES.filter((p) => p.riley === "follow").length} and has 1 invite.`);
+  const weighted = (list: [string, number][]) => {
+    let roll = r() * list.reduce((n, [, w]) => n + w, 0);
+    for (const [value, w] of list) if ((roll -= w) < 0) return value;
+    return list[0][0];
+  };
+  let postCount = 0;
+  for (const { id, seed, owner, createdAt, crowd } of made) {
+    let at = now - int(2, 30) * 3_600_000;
+    const writes: InStatement[] = [];
+    for (const post of POSTS[seed.slug] ?? []) {
+      const postId = randomUUID();
+      const when = Math.max(createdAt + DAY, at);
+      const buf = post.photo ? await fetchCached(`https://picsum.photos/id/${post.photo}/1200/900`) : null;
+      const media = buf ? await saveImage(buf, owner, { folder: "seed", max: 1200 }) : null;
+      writes.push({
+        sql: "insert into posts (id, author_id, kind, text, audience, page_id, created_at) values (?, ?, 'status', ?, 'public', ?, ?)",
+        args: [postId, owner, post.text, id, when],
+      });
+      if (media) writes.push({ sql: "insert into post_media (post_id, media_id, position) values (?, ?, 0)", args: [postId, media.id] });
+      for (const fan of shuffle(crowd).slice(0, int(2, Math.min(18, crowd.length)))) {
+        writes.push({
+          sql: "insert into reactions (post_id, user_id, type, created_at) values (?, ?, ?, ?)",
+          args: [postId, fan, weighted(REACTIONS), when + Math.floor(r() * (now - when))],
+        });
+      }
+      const talkers = shuffle(crowd).slice(0, int(0, 3));
+      for (const [i, talker] of talkers.entries()) {
+        writes.push({
+          sql: "insert into comments (id, post_id, author_id, text, created_at) values (?, ?, ?, ?, ?)",
+          args: [randomUUID(), postId, talker, COMMENTS[int(0, COMMENTS.length - 1)], when + Math.floor(((i + r()) / talkers.length) * (now - when))],
+        });
+      }
+      postCount++;
+      at -= int(18, 140) * 3_600_000;
+    }
+    await batch(writes);
+  }
+
+  console.log(`Seeded ${PAGES.length} Pages with ${follows} follows and ${postCount} posts. Riley owns 1, follows ${PAGES.filter((p) => p.riley === "follow").length} and has 1 invite.`);
 }
 
 main();
