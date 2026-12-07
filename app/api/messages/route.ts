@@ -1,5 +1,5 @@
 import { isOnline } from "@/lib/live";
-import { conversation, listChats, memberIds, messageFor, olderMessages, sendTyping, unreadCount } from "@/lib/messages";
+import { conversation, listChats, memberIds, messageFor, olderMessages, searchThread, sendTyping, unreadCount } from "@/lib/messages";
 import { viewer } from "@/lib/session";
 import { searchUsers } from "@/lib/users";
 
@@ -13,6 +13,7 @@ export async function GET(req: Request) {
   const thread = p.get("thread");
   if (thread) {
     if (!(await memberIds(thread)).includes(me.id)) return Response.json(null, { status: 404 });
+    if (p.has("q")) return Response.json(await searchThread(thread, me.id, p.get("q") ?? ""));
     return Response.json(await olderMessages(thread, p.get("before"), me.id));
   }
   const id = p.get("with");

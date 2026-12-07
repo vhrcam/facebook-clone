@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { Avatar } from "@/components/Avatar";
 import { LikeSolid } from "@/components/feed/icons";
 import { formatPrice } from "@/components/marketplace/categories";
@@ -26,7 +26,22 @@ function shape(mine: boolean, first: boolean, last: boolean) {
   return `rounded-[18px] ${first ? "" : side[0]} ${last ? "" : side[1]}`;
 }
 
-function Body({ m, mine, first, last, compact, onImage }: { m: Msg; mine: boolean; first: boolean; last: boolean; compact?: boolean; onImage: () => void }) {
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+function marked(text: string | null, q?: string) {
+  if (!text || !q) return text;
+  return text.split(new RegExp(`(${escapeRe(q)})`, "gi")).map((part, i) =>
+    i % 2 ? (
+      <mark key={i} className="rounded-sm bg-[#ffd75e] text-[#050505]">
+        {part}
+      </mark>
+    ) : (
+      part
+    ),
+  );
+}
+
+function Body({ m, mine, first, last, compact, q, onImage }: { m: Msg; mine: boolean; first: boolean; last: boolean; compact?: boolean; q?: string; onImage: () => void }) {
   const title = stamp(m.createdAt);
   if (m.kind === "like") return <LikeSolid width={compact ? 32 : 40} height={compact ? 32 : 40} className="text-blue" aria-label="Like" />;
   if (m.kind === "photo" && m.photo)
@@ -47,7 +62,7 @@ function Body({ m, mine, first, last, compact, onImage }: { m: Msg; mine: boolea
       title={title}
       className={`whitespace-pre-wrap break-words px-3 py-2 text-[15px] leading-5 ${shape(mine, first, last)} ${mine ? "bg-blue text-white" : "bg-bubble text-text"}`}
     >
-      {m.text}
+      {marked(m.text, q)}
     </div>
   );
 }
@@ -121,6 +136,7 @@ export function MessageList({
   more,
   intro,
   compact,
+  find,
   onTop,
 }: {
   messages: Msg[];
@@ -132,6 +148,7 @@ export function MessageList({
   more: boolean;
   intro: ReactNode;
   compact?: boolean;
+  find?: { id: string; q: string } | null;
   onTop: () => void;
 }) {
   const other = people[0];
@@ -150,6 +167,14 @@ export function MessageList({
     firstId.current = messages[0]?.id ?? null;
     height.current = el.scrollHeight;
   }, [messages, typing, meId]);
+
+  useEffect(() => {
+    const el = box.current;
+    const target = find && el?.querySelector<HTMLElement>(`[data-mid="${find.id}"]`);
+    if (!el || !target) return;
+    stick.current = false;
+    el.scrollTop += target.getBoundingClientRect().top - el.getBoundingClientRect().top - el.clientHeight / 2 + target.offsetHeight / 2;
+  }, [find, messages]);
 
   const toBottom = () => {
     const el = box.current;
@@ -214,7 +239,7 @@ export function MessageList({
             </div>
           );
         return (
-          <div key={m.id}>
+          <div key={m.id} data-mid={m.id}>
             {stampRow}
             {group && !mine && first && <div className={`mt-2 ml-9 px-3 text-[12px] text-muted`}>{m.sender?.firstName ?? ""}</div>}
             <div className={`flex items-end gap-2 ${mine ? "justify-end" : ""} ${first && !time && !(group && !mine) ? "mt-2" : "mt-0.5"}`}>
@@ -222,7 +247,7 @@ export function MessageList({
               <div className={`flex min-w-0 flex-col ${compact ? "max-w-[75%]" : "max-w-[min(65%,560px)]"} ${mine ? "items-end" : "items-start"}`}>
                 {m.story && <StoryReply message={m} mine={mine} />}
                 {m.listing && <Listing listing={m.listing} compact={compact} />}
-                <Body m={m} mine={mine} first={first} last={last} compact={compact} onImage={toBottom} />
+                <Body m={m} mine={mine} first={first} last={last} compact={compact} q={find?.q} onImage={toBottom} />
               </div>
             </div>
             {seenHere && (

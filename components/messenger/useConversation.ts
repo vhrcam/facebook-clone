@@ -163,5 +163,25 @@ export function useConversation(chatId: string, meId: string, initial: Conversat
     setConvo((c) => c && { ...c, more: data.more });
   };
 
-  return { convo, messages, typing, unread, send, ping, loadOlder };
+  const loadUntil = async (id: string) => {
+    if (messages.some((m) => m.id === id)) return true;
+    const first = messages.find((m) => !m.status);
+    if (!threadId || !first || !convo?.more) return false;
+    const got: Message[] = [];
+    let before = `${first.createdAt}_${first.id}`;
+    let more = true;
+    while (more) {
+      const data: { messages: Message[]; more: boolean } | null = await getJSON(`/api/messages?thread=${threadId}&before=${before}`);
+      if (!data?.messages.length) break;
+      got.unshift(...data.messages);
+      more = data.more;
+      if (data.messages.some((m) => m.id === id)) break;
+      before = `${data.messages[0].createdAt}_${data.messages[0].id}`;
+    }
+    setMessages((list) => [...got.filter((m) => !list.some((x) => x.id === m.id)), ...list]);
+    setConvo((c) => c && { ...c, more });
+    return got.some((m) => m.id === id);
+  };
+
+  return { convo, messages, typing, unread, send, ping, loadOlder, loadUntil };
 }

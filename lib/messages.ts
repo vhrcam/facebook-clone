@@ -258,6 +258,18 @@ export async function olderMessages(threadId: string, before: string | null, vie
   return { messages: (await withListings(rows.slice(0, PAGE))).reverse(), more: rows.length > PAGE };
 }
 
+export async function searchThread(threadId: string, viewerId: string, q: string) {
+  const term = q.trim().toLowerCase().slice(0, 100);
+  if (!term) return [];
+  const { rows } = await run(
+    `select m.id, m.created_at from messages m where m.thread_id = ?1 and m.kind = 'text'
+     and m.created_at > coalesce((select cleared_at from thread_members where thread_id = ?1 and user_id = ?2), 0)
+     and lower(m.text) like ?3 escape '\\' order by m.created_at desc, m.id desc limit 100`,
+    [threadId, viewerId, `%${term.replace(/[\\%_]/g, (c) => `\\${c}`)}%`],
+  );
+  return rows.map((r) => ({ id: r.id as string, createdAt: Number(r.created_at) }));
+}
+
 export async function conversation(viewerId: string, id: string): Promise<Conversation | null> {
   const thread = await threadInfo(id);
   if (thread && !(await memberIds(id)).includes(viewerId)) return null;
