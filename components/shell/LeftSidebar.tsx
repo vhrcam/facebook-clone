@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Avatar } from "@/components/Avatar";
 import { CakeIcon, GamingIcon, GiftIcon, HeartIcon, MessengerIcon, VideoIcon } from "@/components/icons";
 import { GroupThumb } from "@/components/groups/GroupsNav";
+import { FlagIcon } from "@/components/pages/icons";
 import { joinedGroups } from "@/lib/groups";
 import { currentUser } from "@/lib/session";
 import { SeeMore } from "./SeeMore";
@@ -33,6 +34,7 @@ const MORE = [
   { href: "/gaming/videos", label: "Gaming Video", icon: <Tile bg="#1877f2"><GamingIcon filled {...glyph} /></Tile> },
   { href: "/messages", label: "Messenger", icon: <Tile bg="#a033ff"><MessengerIcon {...glyph} /></Tile> },
   { href: "/pay", label: "Orders and payments", icon: <Tile bg="#2abba7"><GiftIcon {...glyph} /></Tile> },
+  { href: "/pages", label: "Pages", icon: <Tile bg="#f7923b"><FlagIcon {...glyph} /></Tile> },
   { href: "/gaming", label: "Play games", icon: <Tile bg="#7b61ff"><GamingIcon filled {...glyph} /></Tile> },
   { href: "/watch", label: "Video", icon: <Tile bg="#1877f2"><VideoIcon filled {...glyph} /></Tile> },
 ];
