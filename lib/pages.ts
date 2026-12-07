@@ -244,6 +244,17 @@ export async function updatePage(pageId: string, p: Partial<PageDetails & { name
   if (sets.length) await run(`update pages set ${sets.map(([k]) => `${k} = ?`).join(", ")} where id = ?`, [...sets.map(([, v]) => v || null), pageId]);
 }
 
+export async function checkinPlaces(q: string, limit = 8) {
+  const like = `%${q.trim().toLowerCase()}%`;
+  const { rows } = await run(
+    `select ${COLUMNS}, pg.address from pages pg where pg.address is not null
+       and (lower(pg.name) like ?1 or lower(pg.address) like ?1 or lower(pg.category) like ?1)
+     order by followers desc limit ?2`,
+    [like, limit],
+  );
+  return rows.map((r) => ({ ...toPageCard(r), address: r.address as string }));
+}
+
 export async function pageName(slug: string) {
   const { rows } = await run("select name from pages where slug = ?", [slug]);
   return (rows[0]?.name as string | undefined) ?? null;
