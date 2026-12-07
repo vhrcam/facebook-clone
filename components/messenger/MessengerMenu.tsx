@@ -42,6 +42,7 @@ export function MessengerMenu({ initial, meId, className }: { initial: number; m
           <ChatsPanel
             meId={meId}
             menu
+            onDone={close}
             onOpen={(userId, threadId, group) => {
               close();
               const unhandled = window.dispatchEvent(new CustomEvent("open-chat", { detail: group ? { threadId } : { userId }, cancelable: true }));

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Avatar } from "@/components/Avatar";
 import { Dropdown } from "@/components/groups/Dropdown";
 import { BackIcon } from "@/components/feed/icons";
@@ -11,8 +11,9 @@ import type { Chat, Folder, Person } from "@/lib/messages";
 import { fbAgo } from "@/lib/time";
 import { markAllRead } from "./actions";
 import { ChatAvatar } from "./ChatAvatar";
+import { ChatMenu, useChatActions } from "./ChatOptions";
 import { chatTitle, preview } from "./format";
-import { ExpandIcon, RequestsIcon } from "./icons";
+import { ArchiveIcon, ExpandIcon, RequestsIcon } from "./icons";
 
 type Filter = "all" | "unread" | "groups" | "communities";
 
@@ -37,30 +38,44 @@ const fetchChats = (f: Filter | Folder): Promise<Chat[] | null> =>
 
 const round = "grid h-9 w-9 place-items-center rounded-full text-icon hover:bg-hover";
 
-function ChatRow({ chat, meId, active, onOpen }: { chat: Chat; meId: string; active: boolean; onOpen: () => void }) {
+type RowProps = { chat: Chat; meId: string; active: boolean; menuOpen: boolean; onOpen: () => void; onMenu: (el: HTMLElement) => void };
+
+function ChatRow({ chat, meId, active, menuOpen, onOpen, onMenu }: RowProps) {
   const { other, last, unread } = chat;
   const seenBy = last.senderId === meId ? chat.people.filter((p) => chat.seen.some((s) => s.userId === p.id && s.at >= last.createdAt)) : [];
   return (
-    <button type="button" onClick={onOpen} className={`flex w-full items-center gap-3 rounded-lg p-2 text-left ${active ? "bg-blue-wash" : "hover:bg-hover"}`}>
-      <ChatAvatar chat={chat} size={56} />
-      <div className="min-w-0 flex-1">
-        <div className={`truncate text-[15px] ${unread ? "font-semibold" : "font-medium"}`}>{chatTitle(chat)}</div>
-        <div className={`flex text-[13px] ${unread ? "font-semibold text-text" : "text-muted"}`}>
-          <span className="truncate">{preview(last, meId, other, chat.group)}</span>
-          <span className="shrink-0 whitespace-pre" suppressHydrationWarning>
-            {` · ${fbAgo(last.createdAt)}`}
-          </span>
+    <div className="group relative">
+      <button type="button" onClick={onOpen} className={`flex w-full items-center gap-3 rounded-lg p-2 text-left ${active ? "bg-blue-wash" : "hover:bg-hover"}`}>
+        <ChatAvatar chat={chat} size={56} />
+        <div className="min-w-0 flex-1">
+          <div className={`truncate text-[15px] ${unread ? "font-semibold" : "font-medium"}`}>{chatTitle(chat)}</div>
+          <div className={`flex text-[13px] ${unread ? "font-semibold text-text" : "text-muted"}`}>
+            <span className="truncate">{preview(last, meId, other, chat.group)}</span>
+            <span className="shrink-0 whitespace-pre" suppressHydrationWarning>
+              {` · ${fbAgo(last.createdAt)}`}
+            </span>
+          </div>
         </div>
-      </div>
-      {unread && <span className="h-3 w-3 shrink-0 rounded-full bg-blue" />}
-      {seenBy.length > 0 && (
-        <span className="flex shrink-0 -space-x-1">
-          {seenBy.slice(0, 3).map((p) => (
-            <Avatar key={p.id} user={p} size={14} />
-          ))}
-        </span>
-      )}
-    </button>
+        {unread && <span className="h-3 w-3 shrink-0 rounded-full bg-blue" />}
+        {seenBy.length > 0 && (
+          <span className="flex shrink-0 -space-x-1">
+            {seenBy.slice(0, 3).map((p) => (
+              <Avatar key={p.id} user={p} size={14} />
+            ))}
+          </span>
+        )}
+      </button>
+      <button
+        type="button"
+        data-chat-options
+        aria-label={`More options for ${chatTitle(chat)}`}
+        aria-expanded={menuOpen}
+        onClick={(e) => onMenu(e.currentTarget)}
+        className={`absolute top-1/2 right-4 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full bg-card text-icon shadow-[0_1px_4px_var(--shadow-strong)] hover:bg-hover focus-visible:opacity-100 ${menuOpen ? "opacity-100" : "opacity-0 group-hover:opacity-100"}`}
+      >
+        <DotsIcon width={16} height={16} />
+      </button>
+    </div>
   );
 }
 
@@ -93,9 +108,10 @@ export function ChatsPanel({
   meId,
   initial,
   activeId,
-  menu,
+  menu: dropdown,
   onOpen,
   onNew,
+  onDone,
 }: {
   meId: string;
   initial?: Chat[];
@@ -103,12 +119,16 @@ export function ChatsPanel({
   menu?: boolean;
   onOpen: (userId: string, threadId?: string, group?: boolean) => void;
   onNew: () => void;
+  onDone?: () => void;
 }) {
   const [filter, setFilter] = useState<Filter>("all");
   const [folder, setFolder] = useState<Folder | null>(null);
   const [chats, setChats] = useState<Chat[] | null>(initial ?? null);
   const [q, setQ] = useState("");
   const [people, setPeople] = useState<Person[] | null>(null);
+  const [menu, setMenu] = useState<{ chat: Chat; style: CSSProperties } | null>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const { items } = useChatActions(onDone);
 
   const load = (f: Filter | Folder = folder ?? filter) => fetchChats(f).then((list) => list && setChats(list));
   const go = (f: Folder | null) => {
@@ -144,11 +164,48 @@ export function ChatsPanel({
     setChats((list) => list?.map((c) => ({ ...c, other: flip(c.other), people: c.people.map(flip) })) ?? null);
   });
 
+  useEffect(() => {
+    if (!menu) return;
+    const onDown = (e: PointerEvent) => {
+      const t = e.target as Element;
+      if (!menuRef.current?.contains(t) && !t.closest?.("[data-chat-options]")) setMenu(null);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMenu(null);
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [menu]);
+
+  const toggleMenu = (chat: Chat, el: HTMLElement) => {
+    const panel = el.closest("[data-chats-panel]");
+    if (menu?.chat.threadId === chat.threadId || !panel) return setMenu(null);
+    const box = panel.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    setMenu({ chat, style: r.bottom + 240 > box.bottom ? { bottom: box.bottom - r.top + 4 } : { top: r.bottom - box.top + 4 } });
+  };
+  const closeMenu = () => menu && setMenu(null);
+  const rows = (list: Chat[]) =>
+    list.map((c) => (
+      <ChatRow
+        key={c.threadId}
+        chat={c}
+        meId={meId}
+        active={activeId === c.threadId || activeId === c.other.id}
+        menuOpen={menu?.chat.threadId === c.threadId}
+        onOpen={() => onOpen(c.other.id, c.threadId, c.group)}
+        onMenu={(el) => toggleMenu(c, el)}
+      />
+    ));
+  const popup = menu && <ChatMenu ref={menuRef} items={items(menu.chat)} style={menu.style} onClose={() => setMenu(null)} />;
+
   const searching = !!q.trim();
 
   if (folder)
     return (
-      <div className="flex min-h-0 flex-1 flex-col">
+      <div data-chats-panel className="relative flex min-h-0 flex-1 flex-col">
         <div className="flex items-center gap-2 px-2 pt-3 pb-1">
           <button type="button" className={round} aria-label="Back" onClick={() => go(null)}>
             <BackIcon />
@@ -158,22 +215,15 @@ export function ChatsPanel({
         {folder === "requests" && (
           <p className="px-4 pb-2 text-[13px] text-muted">Open a request to see who&apos;s messaging you. They won&apos;t know you&apos;ve seen it until you reply.</p>
         )}
-        <div className="thin-scrollbar min-h-0 flex-1 overflow-y-auto px-2 pb-2">
-          {chats === null ? (
-            <ChatsSkeleton />
-          ) : chats.length ? (
-            chats.map((c) => (
-              <ChatRow key={c.threadId} chat={c} meId={meId} active={activeId === c.threadId || activeId === c.other.id} onOpen={() => onOpen(c.other.id, c.threadId, c.group)} />
-            ))
-          ) : (
-            <p className="py-6 text-center text-[15px] text-muted">{FOLDERS[folder].empty}</p>
-          )}
+        <div onScroll={closeMenu} className="thin-scrollbar min-h-0 flex-1 overflow-y-auto px-2 pb-2">
+          {chats === null ? <ChatsSkeleton /> : chats.length ? rows(chats) : <p className="py-6 text-center text-[15px] text-muted">{FOLDERS[folder].empty}</p>}
         </div>
+        {popup}
       </div>
     );
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div data-chats-panel className="relative flex min-h-0 flex-1 flex-col">
       <div className="flex items-center justify-between px-4 pt-3 pb-1">
         <h2 className="text-[24px] font-bold">Chats</h2>
         <div className="flex">
@@ -184,9 +234,10 @@ export function ChatsPanel({
             items={[
               { label: "Mark all as read", icon: <CheckIcon width={18} height={18} />, onSelect: () => markAllRead().then(() => load(), () => {}) },
               { label: "Message requests", icon: <RequestsIcon width={18} height={18} />, onSelect: () => go("requests") },
+              { label: "Archived chats", icon: <ArchiveIcon width={18} height={18} />, onSelect: () => go("archived") },
             ]}
           />
-          {menu && (
+          {dropdown && (
             <Link href="/messages" className={round} aria-label="See all in Messenger" title="See all in Messenger">
               <ExpandIcon width={18} height={18} />
             </Link>
@@ -226,7 +277,7 @@ export function ChatsPanel({
           ))}
         </div>
       )}
-      <div className="thin-scrollbar min-h-0 flex-1 overflow-y-auto px-2 pb-2">
+      <div onScroll={closeMenu} className="thin-scrollbar min-h-0 flex-1 overflow-y-auto px-2 pb-2">
         {searching ? (
           people === null ? (
             <ChatsSkeleton />
@@ -246,26 +297,19 @@ export function ChatsPanel({
             {chats === null ? (
               <ChatsSkeleton />
             ) : chats.length ? (
-              chats.map((c) => (
-                <ChatRow
-                  key={c.threadId}
-                  chat={c}
-                  meId={meId}
-                  active={activeId === c.threadId || activeId === c.other.id}
-                  onOpen={() => onOpen(c.other.id, c.threadId, c.group)}
-                />
-              ))
+              rows(chats)
             ) : (
               <p className="py-6 text-center text-[15px] text-muted">{filter === "unread" ? "No unread chats" : filter === "groups" ? "No group chats" : "No chats"}</p>
             )}
           </>
         )}
       </div>
-      {menu && (
+      {dropdown && (
         <Link href="/messages" className="block shrink-0 border-t border-line py-3 text-center text-[15px] font-semibold text-link hover:underline">
           See all in Messenger
         </Link>
       )}
+      {popup}
     </div>
   );
 }

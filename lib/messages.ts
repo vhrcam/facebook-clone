@@ -33,7 +33,7 @@ export type Seen = { userId: string; at: number };
 
 export type Thread = { threadId: string | null; group: boolean; name: string | null; photo: string | null; people: Person[]; other: Person; seen: Seen[]; seenAt: number };
 
-export type Chat = Thread & { threadId: string; last: Message; unread: boolean };
+export type Chat = Thread & { threadId: string; last: Message; unread: boolean; archived: boolean };
 
 export type Conversation = Thread & { friends: boolean; messages: Message[]; more: boolean; readAt: number };
 
@@ -44,6 +44,7 @@ const REQUEST = `(not exists (select 1 from threads g where g.id = me.thread_id 
   and not exists (select 1 from messages y where y.thread_id = me.thread_id and (y.sender_id = me.user_id or y.listing_id is not null))
   and not exists (select 1 from thread_members o join friendships f on (f.user_a = o.user_id and f.user_b = me.user_id) or (f.user_a = me.user_id and f.user_b = o.user_id)
     where o.thread_id = me.thread_id and o.user_id != me.user_id))`;
+const ARCHIVED = "coalesce(me.archived_at, 0) >= m.created_at";
 const MESSAGE = `m.id as mid, m.thread_id, m.sender_id, m.kind, m.text, m.media_id, m.listing_id, m.created_at, md.width, md.height,
   st.id as story_id, st.author_id as story_author, st.media_id as story_media, st.text as story_text, st.background as story_background,
   st.expires_at > strftime('%s', 'now') * 1000 as story_active,
@@ -172,6 +173,7 @@ async function getMessage(id: string) {
 export async function listChats(viewerId: string, opts: { unread?: boolean; groups?: boolean; folder?: Folder; q?: string; limit?: number } = {}): Promise<Chat[]> {
   const args: InValue[] = [viewerId];
   let where = opts.folder === "requests" ? ` and ${REQUEST}` : ` and not ${REQUEST}`;
+  where += opts.folder === "archived" ? ` and ${ARCHIVED}` : ` and not ${ARCHIVED}`;
   if (opts.unread) where += " and m.sender_id != ?1 and m.created_at > me.last_read_at";
   if (opts.groups) where += " and t.is_group = 1";
   const q = opts.q?.trim().toLowerCase();
@@ -183,7 +185,7 @@ export async function listChats(viewerId: string, opts: { unread?: boolean; grou
   }
   args.push(opts.limit ?? 50);
   const { rows } = await run(
-    `select ${MESSAGE}, me.last_read_at as my_read, t.is_group, t.name as thread_name, t.photo_id as thread_photo
+    `select ${MESSAGE}, me.last_read_at as my_read, me.archived_at as my_archived, t.is_group, t.name as thread_name, t.photo_id as thread_photo
      from thread_members me
      join threads t on t.id = me.thread_id
      join messages m on m.id = (select x.id from messages x where x.thread_id = t.id order by x.created_at desc, x.id desc limit 1)
@@ -212,6 +214,7 @@ export async function listChats(viewerId: string, opts: { unread?: boolean; grou
         seenAt: Math.max(0, ...p.seen.map((x) => x.at)),
         last,
         unread: last.senderId !== viewerId && last.createdAt > Number(r.my_read),
+        archived: Number(r.my_archived ?? 0) >= last.createdAt,
       },
     ];
   });
@@ -396,6 +399,19 @@ export async function markAllRead(userId: string) {
     [at, userId],
   );
   for (const r of rows) publish(await memberIds(r.thread_id as string), { type: "seen", threadId: r.thread_id as string, userId, at });
+}
+
+async function changed(threadId: string, userId: string) {
+  publish(userId, { type: "seen", threadId, userId, at: await readAt(threadId, userId) });
+}
+
+export async function archiveChat(threadId: string, userId: string, on: boolean) {
+  const { rowsAffected } = await run(
+    `update thread_members set archived_at = case when ?1 then (select max(?2, last_message_at) from threads where id = ?3) end where thread_id = ?3 and user_id = ?4`,
+    [on ? 1 : 0, Date.now(), threadId, userId],
+  );
+  if (rowsAffected) await changed(threadId, userId);
+  return rowsAffected > 0;
 }
 
 export async function sendTyping(threadId: string, userId: string, typing: boolean) {

@@ -110,3 +110,9 @@ export const ProfileIcon = (p: P) => (
     <path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 4a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7zm0 14a8 8 0 0 1-5.9-2.6c.9-1.8 3-3 5.9-3s5 1.2 5.9 3A8 8 0 0 1 12 20z" />
   </svg>
 );
+
+export const ArchiveIcon = (p: P) => (
+  <svg {...line(p)}>
+    <path d="M3.5 5h17v4h-17zM5 9v9.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V9M10 13h4" />
+  </svg>
+);
