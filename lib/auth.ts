@@ -22,7 +22,7 @@ export async function findLogin(email: string) {
 }
 
 export const RESERVED = new Set(
-  "home login signup logout friends messages notifications search settings saved stories photo media api watch marketplace gaming groups memories reels feeds dating meta-ai events pages unavailable help privacy terms".split(" "),
+  "home login signup logout friends messages notifications search settings saved stories photo media api watch marketplace gaming groups memories reels feeds dating meta-ai events pages p menu unavailable help privacy terms".split(" "),
 );
 
 export async function uniqueUsername(first: string, last: string) {
