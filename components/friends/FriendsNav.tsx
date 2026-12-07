@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChevronRight, FriendsIcon, GearIcon, GiftIcon, PersonAddIcon, PersonCheckIcon } from "@/components/icons";
+import { SectionChips } from "@/components/shell/SectionChips";
 
 const ITEMS = [
   { href: "/friends", label: "Home", icon: <FriendsIcon filled width={20} height={20} />, arrow: false },
@@ -45,4 +46,22 @@ function Nav({ path }: { path: string }) {
       })}
     </nav>
   );
+}
+
+function PhoneChips({ path }: { path: string }) {
+  return (
+    <SectionChips
+      title="Friends"
+      className="md:hidden"
+      chips={ITEMS.map(({ href, label }, i) => ({ href, label, active: i === 0 ? path === href : path === href || path.startsWith(`${href}/`) }))}
+    />
+  );
+}
+
+export function FriendsChips() {
+  return <PhoneChips path={usePathname() ?? ""} />;
+}
+
+export function FriendsChipsPlaceholder() {
+  return <PhoneChips path="" />;
 }

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense, type ReactNode } from "react";
-import { FriendsNav, FriendsNavPlaceholder } from "@/components/friends/FriendsNav";
+import { FriendsChips, FriendsChipsPlaceholder, FriendsNav, FriendsNavPlaceholder } from "@/components/friends/FriendsNav";
 
 export const metadata: Metadata = { title: "Friends" };
 
@@ -12,7 +12,12 @@ export default function FriendsLayout({ children }: { children: ReactNode }) {
           <FriendsNav />
         </Suspense>
       </aside>
-      <main className="min-w-0 flex-1 px-4 py-6 md:px-8">{children}</main>
+      <main className="min-w-0 flex-1">
+        <Suspense fallback={<FriendsChipsPlaceholder />}>
+          <FriendsChips />
+        </Suspense>
+        <div className="px-4 py-6 md:px-8">{children}</div>
+      </main>
     </div>
   );
 }
