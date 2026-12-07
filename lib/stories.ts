@@ -103,6 +103,16 @@ export async function storyViewers(storyId: string, authorId: string) {
   return rows.map(toCard);
 }
 
+export async function archivedStories(userId: string) {
+  const { rows } = await run(
+    `select s.id as sid, s.author_id, s.media_id, s.text, s.background, s.created_at, md.width, md.height, 1 as seen,
+       (select count(*) from story_views v where v.story_id = s.id and v.viewer_id != s.author_id) as views
+     from stories s left join media md on md.id = s.media_id where s.author_id = ? order by s.created_at desc`,
+    [userId],
+  );
+  return rows.map(toStory);
+}
+
 export async function setStoryMute(userId: string, mutedId: string, on: boolean) {
   if (userId === mutedId) return false;
   if (on) await run("insert or ignore into story_mutes (user_id, muted_id, muted_at) select ?, id, ? from users where id = ?", [userId, Date.now(), mutedId]);

@@ -50,7 +50,7 @@ function locate(authors: StoryAuthor[], userId: string, storyId: string): Pos | 
   return { a, s: s < 0 ? firstUnseen(authors[a]) : s };
 }
 
-function StoryContent({ story }: { story: Story }) {
+export function StoryContent({ story }: { story: Story }) {
   if (story.photo)
     return (
       <>
@@ -194,9 +194,9 @@ export function StoryViewer({ me, initial, userId, storyId, actions }: { me: Me;
       <div className="px-2">
         <h1 className="text-[24px] font-bold">Stories</h1>
         <div className="mt-1 text-[15px] text-link">
-          <button type="button" className="hover:underline">
+          <Link href="/stories/archive" className="hover:underline">
             Archive
-          </button>
+          </Link>
           {" · "}
           <button type="button" className="hover:underline">
             Settings
