@@ -7,6 +7,7 @@ import { Avatar } from "@/components/Avatar";
 import { GroupThumb } from "@/components/groups/GroupsNav";
 import { GroupsIcon } from "@/components/groups/icons";
 import { NameLink } from "@/components/NameLink";
+import { PageAvatar } from "@/components/pages/PageAvatar";
 import { AudienceFriendsIcon, CloseIcon, GlobeIcon, LockIcon } from "@/components/icons";
 import type { Audience, Post, PostBody, PostGroup } from "@/lib/posts";
 import { hidePost, reactToPost } from "./actions";
@@ -24,8 +25,8 @@ import { reactionIcon, reactionOf, type ReactionSummary, type ReactionType } fro
 import { ReactionButton } from "./ReactionPicker";
 import { patchPost, refreshPost, useLivePost } from "./store";
 
-export const postHref = (p: { id: string; author: { username: string }; group?: { slug: string } | null }) =>
-  p.group ? `/groups/${p.group.slug}/posts/${p.id}` : `/${p.author.username}/posts/${p.id}`;
+export const postHref = (p: { id: string; author: { username: string }; group?: { slug: string } | null; page?: { slug: string } | null }) =>
+  p.page ? `/p/${p.page.slug}/posts/${p.id}` : p.group ? `/groups/${p.group.slug}/posts/${p.id}` : `/${p.author.username}/posts/${p.id}`;
 
 export const compact = (n: number) => new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(n);
 
@@ -57,6 +58,27 @@ function GroupPrivacyIcon({ group }: { group: PostGroup }) {
 
 function Byline({ post, inGroup, className = "" }: { post: PostBody; inGroup?: boolean; className?: string }) {
   const group = inGroup ? null : post.group;
+  if (post.page)
+    return (
+      <>
+        <Link href={`/p/${post.page.slug}`} className="shrink-0">
+          <PageAvatar page={post.page} size={40} />
+        </Link>
+        <div className={`min-w-0 ${className}`}>
+          <span className="leading-5">
+            <Link href={`/p/${post.page.slug}`} className="text-[15px] font-semibold hover:underline">
+              {post.page.name}
+            </Link>
+            {post.feeling && ` is ${feelingEmoji(post.feeling)} feeling ${post.feeling}.`}
+          </span>
+          <div className="mt-0.5 flex items-center gap-1 text-[13px] leading-4 text-muted">
+            <Stamp at={post.createdAt} href={postHref(post)} />
+            <span>·</span>
+            <AudienceIcon audience="public" />
+          </div>
+        </div>
+      </>
+    );
   return (
     <>
       {group ? (

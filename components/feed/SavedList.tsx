@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useRef, useState } from "react";
 import { Avatar } from "@/components/Avatar";
+import { PageAvatar } from "@/components/pages/PageAvatar";
 import { DotsIcon } from "@/components/icons";
 import { useDismiss } from "@/components/shell/useDismiss";
 import type { Post } from "@/lib/posts";
@@ -36,7 +37,8 @@ function Item({ post, onUnsave }: { post: Post; onUnsave: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const close = useCallback(() => setMenu(false), []);
   useDismiss(ref, menu, close);
-  const title = post.text || post.shared?.text || `${post.author.name}'s post`;
+  const owner = post.page?.name ?? post.author.name;
+  const title = post.text || post.shared?.text || `${owner}'s post`;
   const button = "h-9 rounded-md bg-btn px-3 text-[15px] font-semibold hover:bg-press";
   return (
     <div className="flex gap-4 rounded-lg bg-card p-4 shadow-card">
@@ -49,11 +51,11 @@ function Item({ post, onUnsave }: { post: Post; onUnsave: () => void }) {
         </Link>
         <div className="mt-1 text-[13px] text-muted">Post</div>
         <div className="mt-2 flex items-center gap-1.5 text-[13px] text-muted">
-          <Avatar user={post.author} size={20} />
+          {post.page ? <PageAvatar page={post.page} size={20} /> : <Avatar user={post.author} size={20} />}
           <span className="truncate">
             Saved from{" "}
             <Link href={postHref(post)} scroll={false} className="font-semibold text-text hover:underline">
-              {post.author.name}&apos;s post
+              {owner}&apos;s post
             </Link>
           </span>
         </div>

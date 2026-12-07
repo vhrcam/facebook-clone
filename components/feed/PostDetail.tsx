@@ -97,7 +97,7 @@ export function PostDetail({ post: initial, comments, more, modal }: { post: Pos
   );
   if (modal)
     return (
-      <PostModal title={`${post.author.name}'s Post`}>
+      <PostModal title={`${post.page?.name ?? post.author.name}'s Post`}>
         <div ref={root} className="contents">
           {body}
         </div>
