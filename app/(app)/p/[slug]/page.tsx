@@ -1,5 +1,6 @@
 import { Suspense } from "react";
-import { EmptyCard } from "@/components/pages/PageCards";
+import { Feed } from "@/components/feed/Feed";
+import { FeedSkeleton } from "@/components/feed/FeedList";
 import { IntroCard, PhotosCard } from "@/components/pages/PageInfo";
 import { loadPage } from "@/components/pages/load";
 import { pagePhotos } from "@/lib/pages";
@@ -19,7 +20,9 @@ async function Content({ params }: Props) {
         <div className="rounded-lg bg-card px-4 py-3 shadow-card">
           <h2 className="text-[20px] font-bold">Posts</h2>
         </div>
-        <EmptyCard>No posts yet</EmptyCard>
+        <Suspense fallback={<FeedSkeleton />}>
+          <Feed source={{ kind: "page", pageId: page.id }} />
+        </Suspense>
       </div>
     </div>
   );
