@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { BookmarkIcon, GearIcon, SearchIcon, VideoIcon } from "@/components/icons";
+import { SectionChips } from "@/components/shell/SectionChips";
 import { ReelsColor } from "@/components/shell/SidebarIcons";
 
 const ROWS = [
@@ -71,4 +72,23 @@ function Nav({ path, search }: { path: string; search: ReactNode }) {
       })}
     </nav>
   );
+}
+
+function PhoneChips({ path }: { path: string }) {
+  return (
+    <SectionChips
+      title="Video"
+      className="lg:hidden"
+      search={{ placeholder: "Search videos", href: "/search/videos?q=" }}
+      chips={ROWS.map(({ href, label }) => ({ href, label, active: path === href }))}
+    />
+  );
+}
+
+export function WatchChips() {
+  return <PhoneChips path={usePathname() ?? ""} />;
+}
+
+export function WatchChipsPlaceholder() {
+  return <PhoneChips path="" />;
 }

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense, type ReactNode } from "react";
-import { WatchNav, WatchNavPlaceholder } from "@/components/watch/WatchNav";
+import { WatchChips, WatchChipsPlaceholder, WatchNav, WatchNavPlaceholder } from "@/components/watch/WatchNav";
 
 export const metadata: Metadata = { title: "Video" };
 
@@ -12,7 +12,12 @@ export default function WatchLayout({ children }: { children: ReactNode }) {
           <WatchNav />
         </Suspense>
       </aside>
-      <main className="min-w-0 flex-1">{children}</main>
+      <main className="min-w-0 flex-1">
+        <Suspense fallback={<WatchChipsPlaceholder />}>
+          <WatchChips />
+        </Suspense>
+        {children}
+      </main>
     </div>
   );
 }
