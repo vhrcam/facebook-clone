@@ -13,9 +13,10 @@ export type FeedSource =
   | { kind: "page"; pageId: string }
   | { kind: "groups" }
   | { kind: "videos" }
-  | { kind: "feeds"; filter: "all" | "favorites" | "friends" | "groups" };
+  | { kind: "feeds"; filter: "all" | "favorites" | "friends" | "groups" | "pages" };
 
 const MY_GROUPS = "p.group_id in (select group_id from group_members where user_id = ?1)";
+const MY_PAGES = "p.page_id in (select page_id from page_follows where user_id = ?1)";
 const MINE_AND_FRIENDS = `(p.group_id is null and p.page_id is null and (p.author_id = ?1 or p.target_id = ?1 or p.author_id in ${FRIENDS_OF_VIEWER}))`;
 const NOT_HIDDEN = "p.id not in (select post_id from hidden_posts where user_id = ?1)";
 const CLOSE_FRIENDS = "(select m.user_id from friend_list_members m join friend_lists l on l.id = m.list_id where l.owner_id = ?1 and l.kind = 'close')";
@@ -64,7 +65,7 @@ export function parseSource(params: URLSearchParams): FeedSource {
   if (kind === "videos") return { kind };
   if (kind === "feeds") {
     const filter = params.get("filter");
-    return { kind, filter: filter === "favorites" || filter === "friends" || filter === "groups" ? filter : "all" };
+    return { kind, filter: filter === "favorites" || filter === "friends" || filter === "groups" || filter === "pages" ? filter : "all" };
   }
   if (kind === "group") return { kind, groupId: params.get("group") ?? "" };
   if (kind === "page") return { kind, pageId: params.get("page") ?? "" };
@@ -77,10 +78,11 @@ export async function feedPage(source: FeedSource, viewerId: string, cursor: str
   const arg = (v: InValue) => `?${args.push(v)}`;
   let where = `${VISIBLE} and p.kind != 'reel'`;
   if (source.kind === "home" || (source.kind === "feeds" && source.filter === "all")) {
-    where += ` and (${MY_GROUPS} or ${MINE_AND_FRIENDS}) and ${NOT_HIDDEN}`;
+    where += ` and (${MY_GROUPS} or ${MINE_AND_FRIENDS} or ${MY_PAGES}) and ${NOT_HIDDEN}`;
   } else if (source.kind === "feeds") {
     if (source.filter === "friends") where += ` and ${MINE_AND_FRIENDS} and ${NOT_HIDDEN}`;
     if (source.filter === "groups") where += ` and ${MY_GROUPS} and ${NOT_HIDDEN}`;
+    if (source.filter === "pages") where += ` and ${MY_PAGES} and ${NOT_HIDDEN}`;
     if (source.filter === "favorites") where += ` and p.author_id in ${CLOSE_FRIENDS} and p.page_id is null and (p.group_id is null or ${MY_GROUPS}) and ${NOT_HIDDEN}`;
   } else if (source.kind === "profile") {
     const user = arg(source.userId);

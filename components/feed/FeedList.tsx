@@ -41,7 +41,8 @@ const fits = (source: FeedSource, p: Post) => {
   if (source.kind === "group") return p.group?.id === source.groupId;
   if (source.kind === "page") return p.page?.id === source.pageId;
   if (source.kind === "videos") return p.photos.some((x) => x.video);
-  if (source.kind === "feeds") return source.filter === "all" || (source.filter === "friends" ? !p.group && !p.page : source.filter === "groups" && !!p.group);
+  if (source.kind === "feeds")
+    return source.filter === "all" || (source.filter === "friends" ? !p.group && !p.page : source.filter === "groups" ? !!p.group : source.filter === "pages" && !!p.page);
   return source.kind === "groups" && !!p.group;
 };
 
