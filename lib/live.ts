@@ -8,7 +8,15 @@ export type LiveEvent =
   | { type: "presence"; userId: string; online: boolean }
   | { type: "message"; threadId: string; messageId: string; senderId: string }
   | { type: "typing"; threadId: string; userId: string; typing: boolean }
-  | { type: "seen"; threadId: string; userId: string; at: number };
+  | { type: "seen"; threadId: string; userId: string; at: number }
+  | {
+      type: "call";
+      event: "ring" | "answer" | "declined" | "ended" | "taken";
+      callId: string;
+      from?: { id: string; name: string; username: string; avatar: string | null };
+      video?: boolean;
+      sdp?: string;
+    };
 
 type Listener = (event: LiveEvent) => void;
 
