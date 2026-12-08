@@ -14,15 +14,17 @@ export function CallMessage({ call, peer, mine }: { call: CallInfo; peer: CallPe
   const missed = call.duration == null;
   const first = peer.name.split(" ")[0];
   return (
-    <div className="flex w-[240px] max-w-full items-center gap-3 rounded-2xl bg-bubble px-3 py-2.5">
-      <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-full ${missed ? "bg-red text-white" : "bg-btn text-text"}`}>
-        {call.video ? <CamIcon width={20} height={20} /> : <PhoneIcon width={20} height={20} />}
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-[15px] font-semibold">{callSummary(call, mine, first)}</p>
-        <p className="text-[13px] text-muted">{missed ? (call.status === "declined" ? "Declined" : "No answer") : length(call.duration!)}</p>
+    <div className="w-[248px] max-w-full rounded-2xl bg-bubble p-3">
+      <div className="flex items-center gap-3">
+        <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-full ${missed ? "bg-red text-white" : "bg-btn text-text"}`}>
+          {call.video ? <CamIcon width={20} height={20} /> : <PhoneIcon width={20} height={20} />}
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-[15px] font-semibold leading-5">{callSummary(call, mine, first)}</p>
+          <p className="text-[13px] text-muted">{missed ? (call.status === "declined" ? "Declined" : "No answer") : length(call.duration!)}</p>
+        </div>
       </div>
-      <button type="button" onClick={() => startCall(peer, call.video)} className="h-8 shrink-0 rounded-md bg-btn px-2.5 text-[13px] font-semibold hover:bg-press">
+      <button type="button" onClick={() => startCall(peer, call.video)} className="mt-2.5 h-8 w-full rounded-md bg-btn text-[13px] font-semibold hover:bg-press">
         {mine ? "Call again" : "Call back"}
       </button>
     </div>
