@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { Avatar } from "@/components/Avatar";
 import { LikeSolid } from "@/components/feed/icons";
+import { CallMessage } from "@/components/calls/CallMessage";
 import { Sticker } from "@/components/feed/Stickers";
 import { formatPrice } from "@/components/marketplace/categories";
 import type { ListingCard } from "@/lib/marketplace";
@@ -43,11 +44,14 @@ function marked(text: string | null, q?: string) {
   );
 }
 
-function Body({ m, mine, first, last, compact, q, onImage }: { m: Msg; mine: boolean; first: boolean; last: boolean; compact?: boolean; q?: string; onImage: () => void }) {
+type BodyProps = { m: Msg; mine: boolean; first: boolean; last: boolean; compact?: boolean; q?: string; peer: Person; onImage: () => void };
+
+function Body({ m, mine, first, last, compact, q, peer, onImage }: BodyProps) {
   const title = stamp(m.createdAt);
   if (m.kind === "like") return <LikeSolid width={compact ? 32 : 40} height={compact ? 32 : 40} className="text-blue" aria-label="Like" />;
   if (m.kind === "sticker") return <Sticker id={m.sticker} size={compact ? 96 : 120} />;
   if (m.kind === "audio" && m.audio) return <VoiceClip id={m.id} url={m.audio.url} duration={m.audio.duration} mine={mine} />;
+  if (m.kind === "call" && m.call) return <CallMessage call={m.call} peer={peer} mine={mine} />;
   if (m.kind === "photo" && m.photo)
     return (
       // eslint-disable-next-line @next/next/no-img-element
@@ -251,7 +255,7 @@ export function MessageList({
               <div className={`flex min-w-0 flex-col ${compact ? "max-w-[75%]" : "max-w-[min(65%,560px)]"} ${mine ? "items-end" : "items-start"}`}>
                 {m.story && <StoryReply message={m} mine={mine} />}
                 {m.listing && <Listing listing={m.listing} compact={compact} />}
-                <Body m={m} mine={mine} first={first} last={last} compact={compact} q={find?.q} onImage={toBottom} />
+                <Body m={m} mine={mine} first={first} last={last} compact={compact} q={find?.q} peer={group ? (m.sender ? { ...other, ...m.sender } : other) : other} onImage={toBottom} />
               </div>
             </div>
             {seenHere && (

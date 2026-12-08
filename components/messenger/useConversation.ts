@@ -148,7 +148,7 @@ export function useConversation(chatId: string, meId: string, initial: Conversat
     const audio = d.audio ? { url: URL.createObjectURL(d.audio.file), duration: d.audio.duration } : null;
     setMessages((list) => [
       ...list,
-      { id, threadId: threadId ?? "", senderId: meId, kind, text: d.text ?? null, photo, sticker: d.sticker ?? null, audio, story: null, sender: null, target: null, listing: null, createdAt: Date.now(), status: "sending" },
+      { id, threadId: threadId ?? "", senderId: meId, kind, text: d.text ?? null, photo, sticker: d.sticker ?? null, audio, call: null, story: null, sender: null, target: null, listing: null, createdAt: Date.now(), status: "sending" },
     ]);
     const form = draftForm(d);
     form.set("to", threadId ?? chatId);

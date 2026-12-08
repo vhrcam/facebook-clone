@@ -1,6 +1,7 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import type { InValue, Row } from "@libsql/client";
+import { callsByIds, type CallInfo } from "./calls";
 import { batch, run } from "./db";
 import { areFriends } from "./friends";
 import { isOnline, publish } from "./live";
@@ -9,7 +10,7 @@ import { mediaUrl } from "./media";
 import type { Photo } from "./posts";
 import { CARD_COLUMNS, toCard, type UserCard } from "./users";
 
-export type MessageKind = "text" | "like" | "photo" | "sticker" | "audio" | "created" | "named" | "added" | "left" | "icon";
+export type MessageKind = "text" | "like" | "photo" | "sticker" | "audio" | "call" | "created" | "named" | "added" | "left" | "icon";
 
 export type StoryRef = { id: string; authorId: string; photo: string | null; text: string | null; background: string | null; active: boolean };
 
@@ -22,6 +23,7 @@ export type Message = {
   photo: Photo | null;
   sticker: string | null;
   audio: { url: string; duration: number } | null;
+  call: CallInfo | null;
   story: StoryRef | null;
   sender: UserCard | null;
   target: UserCard | null;
@@ -50,7 +52,7 @@ const ARCHIVED = "coalesce(me.archived_at, 0) >= m.created_at";
 const MUTED = "coalesce(me.muted_until, 0) > strftime('%s', 'now') * 1000";
 const CLEARED = "coalesce(me.cleared_at, 0) >= m.created_at";
 const MUTE_MINUTES = [15, 60, 480, 1440, 0];
-const MESSAGE = `m.id as mid, m.thread_id, m.sender_id, m.kind, m.text, m.sticker, m.media_id, m.listing_id, m.created_at, md.width, md.height, md.duration,
+const MESSAGE = `m.id as mid, m.thread_id, m.sender_id, m.kind, m.text, m.sticker, m.call_id, m.media_id, m.listing_id, m.created_at, md.width, md.height, md.duration,
   st.id as story_id, st.author_id as story_author, st.media_id as story_media, st.text as story_text, st.background as story_background,
   st.expires_at > strftime('%s', 'now') * 1000 as story_active,
   su.first_name as s_first, su.last_name as s_last, su.username as s_username, su.avatar_id as s_avatar, su.gender as s_gender,
@@ -84,6 +86,7 @@ const toMessage = (r: Row): Message => ({
       : null,
   sticker: (r.sticker as string | null) ?? null,
   audio: r.kind === "audio" && r.media_id ? { url: mediaUrl(r.media_id as string)!, duration: Number(r.duration ?? 0) } : null,
+  call: null,
   story: r.story_id
     ? {
         id: r.story_id as string,
@@ -100,10 +103,15 @@ const toMessage = (r: Row): Message => ({
   createdAt: Number(r.created_at),
 });
 
+const callsFor = (rows: Row[]) => callsByIds([...new Set(rows.map((r) => r.call_id as string | null).filter((id): id is string => !!id))]);
+
 async function withListings(rows: Row[]) {
   const ids = [...new Set(rows.map((r) => r.listing_id as string | null).filter((id): id is string => !!id))];
-  const cards = new Map((await Promise.all(ids.map(getListingCard))).filter((c): c is ListingCard => !!c).map((c) => [c.id, c]));
-  return rows.map((r) => ({ ...toMessage(r), listing: cards.get(r.listing_id as string) ?? null }));
+  const [cards, calls] = await Promise.all([
+    Promise.all(ids.map(getListingCard)).then((list) => new Map(list.filter((c): c is ListingCard => !!c).map((c) => [c.id, c]))),
+    callsFor(rows),
+  ]);
+  return rows.map((r) => ({ ...toMessage(r), listing: cards.get(r.listing_id as string) ?? null, call: calls.get(r.call_id as string) ?? null }));
 }
 
 const toPerson = (r: Row): Person => ({
@@ -215,12 +223,15 @@ export async function listChats(viewerId: string, opts: { unread?: boolean; grou
      order by m.created_at desc, m.id desc limit ?${args.length}`,
     args,
   );
-  const people = await peopleIn(
-    rows.map((r) => r.thread_id as string),
-    viewerId,
-  );
+  const [people, calls] = await Promise.all([
+    peopleIn(
+      rows.map((r) => r.thread_id as string),
+      viewerId,
+    ),
+    callsFor(rows),
+  ]);
   return rows.flatMap((r) => {
-    const last = toMessage(r);
+    const last = { ...toMessage(r), call: calls.get(r.call_id as string) ?? null };
     const p = people.get(last.threadId);
     if (!p?.people.length) return [];
     return [

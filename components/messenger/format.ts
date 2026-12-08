@@ -1,3 +1,4 @@
+import { callSummary } from "@/components/calls/summary";
 import type { Message, Person, Thread } from "@/lib/messages";
 
 const MIN = 60_000;
@@ -18,7 +19,7 @@ export function eventText(m: Message, meId: string) {
   return null;
 }
 
-export const isEvent = (m: Message) => m.kind !== "text" && m.kind !== "like" && m.kind !== "photo" && m.kind !== "sticker" && m.kind !== "audio";
+export const isEvent = (m: Message) => m.kind !== "text" && m.kind !== "like" && m.kind !== "photo" && m.kind !== "sticker" && m.kind !== "audio" && m.kind !== "call";
 
 export function preview(m: Message, meId: string, other: { firstName: string }, group = false) {
   const event = eventText(m, meId);
@@ -28,9 +29,12 @@ export function preview(m: Message, meId: string, other: { firstName: string }, 
   if (m.kind === "photo") return `${name} sent a photo.`;
   if (m.kind === "sticker") return `${name} sent a sticker.`;
   if (m.kind === "audio") return `${name} sent a voice message.`;
+  if (m.kind === "call") return m.call ? callSummary(m.call, mine, other.firstName) : "Call";
   const body = m.kind === "like" ? "👍" : (m.text ?? "");
   return mine || group ? `${name}: ${body}` : body;
 }
+
+export const peerOf = (p: Person) => ({ id: p.id, name: p.name, username: p.username, avatar: p.avatar });
 
 export function presence(p: Person, now = Date.now()) {
   if (p.online) return "Active now";
