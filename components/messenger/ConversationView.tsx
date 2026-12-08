@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { startCall } from "@/components/calls/startCall";
 import { BackIcon } from "@/components/feed/icons";
 import { useMe } from "@/components/feed/me";
 import { BellIcon, ChevronDown, SearchIcon } from "@/components/icons";
@@ -10,7 +11,7 @@ import type { Conversation } from "@/lib/messages";
 import { ChatComposer } from "./ChatComposer";
 import { ChatAvatar } from "./ChatAvatar";
 import { useChatActions } from "./ChatOptions";
-import { chatTitle, presence } from "./format";
+import { chatTitle, peerOf, presence } from "./format";
 import { GroupDialogs, GroupInfo, type GroupDialog } from "./GroupSettings";
 import { InfoIcon, MutedIcon, PhoneIcon, ProfileIcon, VideoCallIcon } from "./icons";
 import { GroupIntro, Intro, MessageList } from "./MessageList";
@@ -89,12 +90,16 @@ export function ConversationView({ initial }: { initial: Conversation }) {
             </Link>
           )}
           <div className="ml-auto flex">
-            <button type="button" className={hbtn} aria-label="Start a voice call" title="Start a voice call">
-              <PhoneIcon />
-            </button>
-            <button type="button" className={hbtn} aria-label="Start a video call" title="Start a video call">
-              <VideoCallIcon />
-            </button>
+            {!c.group && (
+              <>
+                <button type="button" className={hbtn} aria-label="Start a voice call" title="Start a voice call" onClick={() => startCall(peerOf(other), false)}>
+                  <PhoneIcon />
+                </button>
+                <button type="button" className={hbtn} aria-label="Start a video call" title="Start a video call" onClick={() => startCall(peerOf(other), true)}>
+                  <VideoCallIcon />
+                </button>
+              </>
+            )}
             <button
               type="button"
               className={`${hbtn} ${info ? "bg-hover" : ""}`}

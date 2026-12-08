@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useRef, useState } from "react";
+import { startCall } from "@/components/calls/startCall";
 import { useMe } from "@/components/feed/me";
 import { ChevronDown, CloseIcon } from "@/components/icons";
 import { Badge } from "@/components/shell/Badge";
@@ -9,7 +10,7 @@ import { useDismiss } from "@/components/shell/useDismiss";
 import { ChatComposer } from "./ChatComposer";
 import { ChatAvatar } from "./ChatAvatar";
 import { useChatActions } from "./ChatOptions";
-import { chatTitle, presence } from "./format";
+import { chatTitle, peerOf, presence } from "./format";
 import { GroupDialogs, type GroupDialog } from "./GroupSettings";
 import { MinimizeIcon, PhoneIcon, VideoCallIcon } from "./icons";
 import { GroupIntro, Intro, MessageList } from "./MessageList";
@@ -143,12 +144,16 @@ export function ChatWindow({ chatId, minimized, right, bottom, focus, onMinimize
             </div>
           )}
         </div>
-        <button type="button" className={hbtn} aria-label="Start a voice call" title="Start a voice call">
-          <PhoneIcon width={18} height={18} />
-        </button>
-        <button type="button" className={hbtn} aria-label="Start a video call" title="Start a video call">
-          <VideoCallIcon width={18} height={18} />
-        </button>
+        {convo && !convo.group && (
+          <>
+            <button type="button" className={hbtn} aria-label="Start a voice call" title="Start a voice call" onClick={() => startCall(peerOf(convo.other), false)}>
+              <PhoneIcon width={18} height={18} />
+            </button>
+            <button type="button" className={hbtn} aria-label="Start a video call" title="Start a video call" onClick={() => startCall(peerOf(convo.other), true)}>
+              <VideoCallIcon width={18} height={18} />
+            </button>
+          </>
+        )}
         <button type="button" className={hbtn} aria-label="Minimize chat" title="Minimize chat" onClick={onMinimize}>
           <MinimizeIcon width={18} height={18} />
         </button>
