@@ -24,7 +24,7 @@ async function Memories() {
 export default function MemoriesPage() {
   const row = "flex w-full items-center gap-3 rounded-lg p-2 text-left text-[15px] font-semibold";
   return (
-    <div className="flex min-h-[calc(100vh-56px)]">
+    <div className="flex min-h-page">
       <aside className="sticky top-14 hidden h-[calc(100vh-56px)] w-[360px] shrink-0 overflow-y-auto bg-card shadow-[1px_0_2px_var(--shadow)] md:block">
         <h1 className="px-4 pt-5 pb-3 text-2xl font-bold">Memories</h1>
         <div className="space-y-1 px-2">
