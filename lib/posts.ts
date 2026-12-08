@@ -324,7 +324,11 @@ export async function hideFromProfile(userId: string, postIds: string[]) {
 
 export async function setSaved(postId: string, userId: string, saved: boolean) {
   if (saved) await run("insert or ignore into saved (user_id, post_id, saved_at) values (?, ?, ?)", [userId, postId, Date.now()]);
-  else await run("delete from saved where user_id = ? and post_id = ?", [userId, postId]);
+  else
+    await batch([
+      { sql: "delete from saved where user_id = ? and post_id = ?", args: [userId, postId] },
+      { sql: "delete from saved_collection_items where post_id = ? and collection_id in (select id from saved_collections where owner_id = ?)", args: [postId, userId] },
+    ]);
 }
 
 export async function setHidden(postId: string, userId: string, hidden: boolean) {
