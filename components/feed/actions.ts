@@ -17,6 +17,7 @@ import { currentUser } from "@/lib/session";
 import { BACKGROUND_MAX, backgroundOf } from "./backgrounds";
 import { FEELINGS } from "./feelings";
 import { parseLifeEvent } from "./lifeEvents";
+import { stickerOf } from "./stickerPacks";
 import { isReaction, type CommentReaction, type ReactionType } from "./reactions";
 
 async function signal(postId: string) {
@@ -55,7 +56,8 @@ export async function addComment(form: FormData) {
   const text = String(form.get("text") ?? "").trim().slice(0, 8000) || null;
   const photo = form.get("photo");
   const file = photo instanceof File && photo.size ? photo : null;
-  if ((!text && !file) || !(await canSee(postId, me.id))) return null;
+  const sticker = stickerOf(form.get("sticker")) ? String(form.get("sticker")) : null;
+  if ((!text && !file && !sticker) || !(await canSee(postId, me.id))) return null;
   const owner = await postOwner(postId);
   if (owner?.groupId && !(await isMember(owner.groupId, me.id))) return null;
   let parentId = String(form.get("parentId") ?? "") || null;
@@ -63,7 +65,7 @@ export async function addComment(form: FormData) {
   if (parentId && (!parent || parent.postId !== postId)) return null;
   if (parent?.parentId) parentId = parent.parentId;
   const media = file ? await saveUpload(file, me.id) : null;
-  const id = await comments.addComment({ postId, parentId, authorId: me.id, text, mediaId: media?.id ?? null });
+  const id = await comments.addComment({ postId, parentId, authorId: me.id, text: sticker ? null : text, mediaId: sticker ? null : (media?.id ?? null), sticker });
   if (parent) await notify({ userId: parent.authorId, actorId: me.id, type: "comment_reply", postId, commentId: id });
   else if (owner) await notify({ userId: owner.authorId, actorId: me.id, type: "post_comment", postId, commentId: id });
   await signal(postId);

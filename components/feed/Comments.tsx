@@ -14,6 +14,7 @@ import { AvatarStickerIcon, CameraOutline, DislikeIcon, DislikeSolid, GifIcon, L
 import { useMe } from "./me";
 import { reactionIcon, reactionOf, type CommentReaction, type ReactionSummary, type ReactionType } from "./reactions";
 import { ReactionButton } from "./ReactionPicker";
+import { Sticker, StickerPicker } from "./Stickers";
 import { refreshPost } from "./store";
 
 export const EMOJI = "😀 😃 😄 😁 😆 😅 😂 🤣 😊 😇 🙂 😉 😍 🥰 😘 😋 😜 🤪 😎 🤩 🥳 😏 😢 😭 😤 😡 🤯 😱 🤔 🙄 😴 🥹 👍 👏 🙌 🙏 💪 ❤️ 🔥 🎉".split(" ");
@@ -73,23 +74,31 @@ export function CommentBox({
   const [photo, setPhoto] = useState<{ file: File; url: string } | null>(null);
   const [focused, setFocused] = useState(!!autoFocus);
   const [emoji, setEmoji] = useState(false);
+  const [stickers, setStickers] = useState(false);
   const [busy, setBusy] = useState(false);
   const area = useRef<HTMLTextAreaElement>(null);
   const file = useRef<HTMLInputElement>(null);
   const ready = (!!text.trim() || !!photo) && !busy;
   const open = focused || !!text || !!photo || emoji;
 
-  const submit = async () => {
-    if (!ready) return;
+  const submit = async (sticker?: string) => {
+    if (!sticker && !ready) return;
     setBusy(true);
     const form = new FormData();
     form.set("postId", postId);
-    form.set("text", text);
     if (parentId) form.set("parentId", parentId);
-    if (photo) form.set("photo", photo.file);
+    if (sticker) form.set("sticker", sticker);
+    else {
+      form.set("text", text);
+      if (photo) form.set("photo", photo.file);
+    }
     const c = await addComment(form).catch(() => null);
     setBusy(false);
     if (!c) return;
+    if (sticker) {
+      refreshPost(postId);
+      return onAdded(c);
+    }
     setText("");
     setPhoto(null);
     requestAnimationFrame(() => grow(area.current));
@@ -150,10 +159,28 @@ export function CommentBox({
               <button type="button" className={`${tool} ${open ? "" : "@max-[420px]:hidden"}`} title="Comment with a GIF">
                 <GifIcon width={16} height={16} />
               </button>
-              <button type="button" className={`${tool} ${open ? "" : "@max-[420px]:hidden"}`} title="Comment with a sticker">
+              <button
+                type="button"
+                className={`${tool} ${open ? "" : "@max-[420px]:hidden"}`}
+                title="Comment with a sticker"
+                aria-expanded={stickers}
+                onClick={() => {
+                  setEmoji(false);
+                  setStickers(!stickers);
+                }}
+              >
                 <StickerIcon width={16} height={16} />
               </button>
               {emoji && <EmojiPicker onPick={insert} className="bottom-full left-0 mb-1" />}
+              {stickers && (
+                <StickerPicker
+                  className="right-0 bottom-full mb-1"
+                  onPick={(id) => {
+                    setStickers(false);
+                    submit(id);
+                  }}
+                />
+              )}
             </div>
             {open && (
               <button
@@ -161,7 +188,7 @@ export function CommentBox({
                 aria-label="Comment"
                 disabled={!ready}
                 onMouseDown={(e) => e.preventDefault()}
-                onClick={submit}
+                onClick={() => submit()}
                 className={`grid h-8 w-8 place-items-center rounded-full ${ready ? "text-blue hover:bg-hover" : "text-disabled"}`}
               >
                 <SendIcon width={16} height={16} />
@@ -331,6 +358,11 @@ function Bubble({
             </div>
           )}
         </div>
+        {c.sticker && (
+          <div className="mt-1">
+            <Sticker id={c.sticker} size={96} />
+          </div>
+        )}
         {c.photo && (
           <Image src={c.photo.url} alt="" width={c.photo.width} height={c.photo.height} className="mt-1 h-auto max-h-[200px] w-auto max-w-[240px] rounded-2xl object-cover" />
         )}

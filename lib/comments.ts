@@ -15,6 +15,7 @@ export type Comment = {
   author: UserCard;
   text: string | null;
   photo: Photo | null;
+  sticker: string | null;
   createdAt: number;
   editedAt: number | null;
   reactions: ReactionSummary<CommentReaction>;
@@ -23,7 +24,7 @@ export type Comment = {
 
 export type CommentSort = "relevant" | "newest";
 
-const COLS = "c.id, c.post_id, c.parent_id, c.author_id, c.text, c.media_id, c.created_at, c.edited_at";
+const COLS = "c.id, c.post_id, c.parent_id, c.author_id, c.text, c.sticker, c.media_id, c.created_at, c.edited_at";
 const SCORE = `((select count(*) from comment_reactions r where r.comment_id = c.id and r.type != 'dislike')
   + (select count(*) from comments x where x.parent_id = c.id))`;
 
@@ -50,6 +51,7 @@ async function hydrate(rows: Row[], viewerId: string): Promise<Comment[]> {
       author: users.get(r.author_id as string)!,
       text: (r.text as string | null) || null,
       photo: r.media_id ? (photos.get(r.media_id as string) ?? null) : null,
+      sticker: (r.sticker as string | null) ?? null,
       createdAt: Number(r.created_at),
       editedAt: r.edited_at == null ? null : Number(r.edited_at),
       reactions: reactions.get(r.id as string)!,
@@ -99,14 +101,15 @@ export async function commentInfo(id: string) {
     : null;
 }
 
-export async function addComment(c: { postId: string; parentId: string | null; authorId: string; text: string | null; mediaId: string | null }) {
+export async function addComment(c: { postId: string; parentId: string | null; authorId: string; text: string | null; mediaId: string | null; sticker?: string | null }) {
   const id = randomUUID();
-  await run("insert into comments (id, post_id, parent_id, author_id, text, media_id, created_at) values (?, ?, ?, ?, ?, ?, ?)", [
+  await run("insert into comments (id, post_id, parent_id, author_id, text, sticker, media_id, created_at) values (?, ?, ?, ?, ?, ?, ?, ?)", [
     id,
     c.postId,
     c.parentId,
     c.authorId,
     c.text,
+    c.sticker ?? null,
     c.mediaId,
     Date.now(),
   ]);
