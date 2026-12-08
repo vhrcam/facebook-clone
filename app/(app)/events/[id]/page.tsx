@@ -39,7 +39,7 @@ async function EventPage({ params }: Props) {
   const length = duration(event.startsAt, event.endsAt);
   const friendsGoing = people.going.filter((p) => p.friend);
   return (
-    <div className="min-h-[calc(100vh-56px)]">
+    <div className="min-h-page">
       <div className="bg-card shadow-card">
         <div className="mx-auto max-w-[1100px]">
           <div className="relative aspect-[1100/420] w-full overflow-hidden rounded-b-lg bg-btn">

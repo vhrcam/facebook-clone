@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Video" };
 
 export default function WatchLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="flex min-h-[calc(100vh-56px)]">
+    <div className="flex min-h-page">
       <aside className="thin-scrollbar sticky top-14 hidden h-[calc(100vh-56px)] w-[360px] shrink-0 overflow-y-auto bg-card shadow-[1px_0_2px_var(--shadow)] lg:block">
         <Suspense fallback={<WatchNavPlaceholder />}>
           <WatchNav />

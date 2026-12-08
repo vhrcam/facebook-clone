@@ -19,7 +19,7 @@ async function Form() {
 
 export default function CreateGroupPage() {
   return (
-    <Suspense fallback={<div className="min-h-[calc(100vh-56px)] w-[360px] bg-card" />}>
+    <Suspense fallback={<div className="min-h-page w-[360px] bg-card" />}>
       <Form />
     </Suspense>
   );

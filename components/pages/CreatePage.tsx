@@ -50,7 +50,7 @@ export function CreatePage() {
   const ready = name.trim() && category.trim();
 
   return (
-    <div className="flex min-h-[calc(100vh-56px)] flex-col lg:flex-row">
+    <div className="flex min-h-page flex-col lg:flex-row">
       <form
         onSubmit={(e) => {
           e.preventDefault();

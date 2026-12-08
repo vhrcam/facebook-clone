@@ -30,7 +30,7 @@ export function CreateGroup({ me, friends }: { me: Person; friends: Person[] }) 
   const ready = name.trim() && privacy;
 
   return (
-    <div className="flex min-h-[calc(100vh-56px)] flex-col lg:flex-row">
+    <div className="flex min-h-page flex-col lg:flex-row">
       <form
         onSubmit={(e) => {
           e.preventDefault();

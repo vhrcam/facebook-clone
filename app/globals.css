@@ -97,6 +97,13 @@
   }
 }
 
+@utility min-h-page {
+  min-height: calc(100dvh - 92px);
+  @media (width >= 48rem) {
+    min-height: calc(100dvh - 56px);
+  }
+}
+
 @utility thin-scrollbar {
   scrollbar-width: thin;
   scrollbar-color: transparent transparent;

@@ -53,7 +53,7 @@ export function CreateListing({ me, city }: { me: Me; city: string | null }) {
   };
 
   return (
-    <div className="flex min-h-[calc(100vh-56px)] flex-col lg:flex-row">
+    <div className="flex min-h-page flex-col lg:flex-row">
       <div className="flex w-full shrink-0 flex-col bg-card shadow-[1px_0_2px_var(--shadow)] lg:sticky lg:top-14 lg:h-[calc(100vh-56px)] lg:w-[360px]">
         <div className="thin-scrollbar flex-1 space-y-3 overflow-y-auto p-4">
           <p className="flex items-center gap-1 text-[13px] text-muted">

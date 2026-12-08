@@ -16,7 +16,7 @@ async function Header({ params }: { params: Props["params"] }) {
 
 export default function ProfileLayout({ params, children }: Props) {
   return (
-    <div className="min-h-[calc(100vh-56px)]">
+    <div className="min-h-page">
       <Suspense fallback={<ProfileHeaderFallback />}>
         <Header params={params} />
       </Suspense>
