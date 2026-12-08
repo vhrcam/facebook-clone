@@ -11,6 +11,7 @@ import type { ListingCard } from "@/lib/marketplace";
 import type { Person, Seen, Thread } from "@/lib/messages";
 import { ChatAvatar } from "./ChatAvatar";
 import { chatTitle, eventText, isEvent, stamp } from "./format";
+import { VoiceClip } from "./VoiceClip";
 import { SendingIcon, SentIcon } from "./icons";
 import { StoryReply } from "./StoryReply";
 import type { Msg } from "./useConversation";
@@ -46,6 +47,7 @@ function Body({ m, mine, first, last, compact, q, onImage }: { m: Msg; mine: boo
   const title = stamp(m.createdAt);
   if (m.kind === "like") return <LikeSolid width={compact ? 32 : 40} height={compact ? 32 : 40} className="text-blue" aria-label="Like" />;
   if (m.kind === "sticker") return <Sticker id={m.sticker} size={compact ? 96 : 120} />;
+  if (m.kind === "audio" && m.audio) return <VoiceClip id={m.id} url={m.audio.url} duration={m.audio.duration} mine={mine} />;
   if (m.kind === "photo" && m.photo)
     return (
       // eslint-disable-next-line @next/next/no-img-element

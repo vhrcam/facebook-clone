@@ -7,7 +7,7 @@ import { markRead, sendMessage } from "./actions";
 import { isEvent } from "./format";
 
 export type Msg = Message & { status?: "sending" | "failed" };
-export type Draft = { text?: string; like?: boolean; file?: File; sticker?: string };
+export type Draft = { text?: string; like?: boolean; file?: File; sticker?: string; audio?: { file: File; duration: number } };
 
 type MessageEvent = { type: string; threadId: string; messageId: string; senderId: string };
 type TypingEvent = { type: string; threadId: string; userId: string; typing: boolean };
@@ -43,6 +43,7 @@ const measure = (file: File) =>
 export function draftForm(d: Draft) {
   const form = new FormData();
   if (d.file) form.set("photo", d.file);
+  else if (d.audio) form.set("audio", d.audio.file);
   else if (d.sticker) form.set("sticker", d.sticker);
   else if (d.like) form.set("like", "1");
   else form.set("text", d.text ?? "");
@@ -143,10 +144,11 @@ export function useConversation(chatId: string, meId: string, initial: Conversat
   const send = async (d: Draft) => {
     const id = `tmp-${++seq.current}`;
     const photo = d.file ? { id, ...(await measure(d.file)) } : null;
-    const kind = d.file ? "photo" : d.sticker ? "sticker" : d.like ? "like" : "text";
+    const kind = d.file ? "photo" : d.audio ? "audio" : d.sticker ? "sticker" : d.like ? "like" : "text";
+    const audio = d.audio ? { url: URL.createObjectURL(d.audio.file), duration: d.audio.duration } : null;
     setMessages((list) => [
       ...list,
-      { id, threadId: threadId ?? "", senderId: meId, kind, text: d.text ?? null, photo, sticker: d.sticker ?? null, story: null, sender: null, target: null, listing: null, createdAt: Date.now(), status: "sending" },
+      { id, threadId: threadId ?? "", senderId: meId, kind, text: d.text ?? null, photo, sticker: d.sticker ?? null, audio, story: null, sender: null, target: null, listing: null, createdAt: Date.now(), status: "sending" },
     ]);
     const form = draftForm(d);
     form.set("to", threadId ?? chatId);

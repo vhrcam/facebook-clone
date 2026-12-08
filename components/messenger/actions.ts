@@ -9,6 +9,11 @@ import { currentUser } from "@/lib/session";
 export async function sendMessage(form: FormData) {
   const me = await currentUser();
   const to = String(form.get("to") ?? "");
+  const audio = form.get("audio");
+  if (audio instanceof File && audio.size) {
+    const media = await saveUpload(audio, me.id);
+    return media.audio ? messages.sendMessage({ senderId: me.id, to, kind: "audio", mediaId: media.id }) : null;
+  }
   const photo = form.get("photo");
   if (photo instanceof File && photo.size) {
     const media = await saveUpload(photo, me.id);

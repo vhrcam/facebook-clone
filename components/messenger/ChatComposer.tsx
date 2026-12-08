@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { EmojiPicker } from "@/components/feed/Comments";
 import { LikeSolid, SendIcon } from "@/components/feed/icons";
 import { StickerPicker } from "@/components/feed/Stickers";
@@ -8,6 +8,11 @@ import { CloseIcon } from "@/components/icons";
 import { useDismiss } from "@/components/shell/useDismiss";
 import { GalleryIcon, GifIcon, MicIcon, PlusCircleIcon, SmileSolid, StickerIcon } from "./icons";
 import type { Draft } from "./useConversation";
+import { clipTime } from "./VoiceClip";
+
+const MAX_CLIP = 60_000;
+
+type Recording = { recorder: MediaRecorder; stream: MediaStream; started: number };
 
 const tool = "grid h-9 w-9 shrink-0 place-items-center rounded-full text-blue hover:bg-hover";
 
@@ -36,9 +41,61 @@ export function ChatComposer({
   const root = useRef<HTMLDivElement>(null);
   const closeStickers = useCallback(() => setStickers(false), []);
   useDismiss(root, stickers, closeStickers);
+  const [rec, setRec] = useState<Recording | null>(null);
+  const [elapsed, setElapsed] = useState(0);
+  const [micError, setMicError] = useState("");
+  const keep = useRef(false);
   const area = useRef<HTMLTextAreaElement>(null);
   const picker = useRef<HTMLInputElement>(null);
   const ready = !!text.trim() || files.length > 0;
+
+  const stopClip = useCallback(
+    (send: boolean) => {
+      if (!rec) return;
+      keep.current = send;
+      if (rec.recorder.state !== "inactive") rec.recorder.stop();
+      setRec(null);
+    },
+    [rec],
+  );
+
+  useEffect(() => {
+    if (!rec) return;
+    const timer = setInterval(() => {
+      const ms = Date.now() - rec.started;
+      setElapsed(ms);
+      if (ms >= MAX_CLIP) stopClip(true);
+    }, 200);
+    return () => clearInterval(timer);
+  }, [rec, stopClip]);
+
+  useEffect(() => () => rec?.stream.getTracks().forEach((t) => t.stop()), [rec]);
+
+  const startClip = async () => {
+    setMicError("");
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mimeType = MediaRecorder.isTypeSupported("audio/webm;codecs=opus") ? "audio/webm;codecs=opus" : "";
+      const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
+      const chunks: Blob[] = [];
+      const started = Date.now();
+      recorder.ondataavailable = (e) => {
+        if (e.data.size) chunks.push(e.data);
+      };
+      recorder.onstop = () => {
+        stream.getTracks().forEach((t) => t.stop());
+        if (!keep.current || !chunks.length) return;
+        const type = (recorder.mimeType || "audio/webm").split(";")[0];
+        const file = new File(chunks, "voice-clip.webm", { type });
+        onSend({ audio: { file, duration: Math.min(MAX_CLIP, Date.now() - started) } });
+      };
+      recorder.start(250);
+      setElapsed(0);
+      setRec({ recorder, stream, started });
+    } catch {
+      setMicError("Allow microphone access to send voice clips.");
+    }
+  };
   const collapsed = compact && ready && !tools;
 
   const submit = () => {
@@ -65,8 +122,30 @@ export function ChatComposer({
     });
   };
 
+  if (rec)
+    return (
+      <div className="flex shrink-0 items-center gap-1 px-1.5 py-2">
+        <button type="button" className={tool} aria-label="Cancel voice clip" title="Cancel" onClick={() => stopClip(false)}>
+          <CloseIcon />
+        </button>
+        <div className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-full bg-blue px-3 text-white">
+          <span className="h-2.5 w-2.5 shrink-0 animate-pulse rounded-full bg-white" />
+          <span className="min-w-0 flex-1 truncate text-[13px] font-semibold">Recording</span>
+          <span className="shrink-0 text-[13px] font-semibold tabular-nums">{clipTime(elapsed)}</span>
+        </div>
+        <button type="button" className={tool} aria-label="Send voice clip" title="Send" onClick={() => stopClip(true)}>
+          <SendIcon />
+        </button>
+      </div>
+    );
+
   return (
     <div ref={root} className="relative flex shrink-0 items-end gap-0.5 px-1.5 py-2">
+      {micError && (
+        <button type="button" onClick={() => setMicError("")} className="absolute right-2 bottom-full left-2 mb-1 rounded-md bg-card px-3 py-2 text-left text-[13px] text-muted shadow-menu">
+          {micError}
+        </button>
+      )}
       {stickers && (
         <StickerPicker
           className="bottom-full left-1.5 mb-1"
@@ -82,7 +161,7 @@ export function ChatComposer({
         </button>
       ) : (
         <>
-          <button type="button" className={tool} aria-label="Send a voice clip" title="Send a voice clip">
+          <button type="button" className={tool} aria-label="Send a voice clip" title="Send a voice clip" onClick={startClip}>
             <MicIcon />
           </button>
           <button type="button" className={tool} aria-label="Attach a file" title="Attach a file" onClick={() => picker.current?.click()}>
