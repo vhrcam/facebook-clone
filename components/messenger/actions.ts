@@ -1,6 +1,7 @@
 "use server";
 
 import { report } from "@/lib/content-reports";
+import { stickerOf } from "@/components/feed/stickerPacks";
 import { saveUpload } from "@/lib/media";
 import * as messages from "@/lib/messages";
 import { currentUser } from "@/lib/session";
@@ -14,6 +15,8 @@ export async function sendMessage(form: FormData) {
     return messages.sendMessage({ senderId: me.id, to, kind: "photo", mediaId: media.id });
   }
   if (form.get("like")) return messages.sendMessage({ senderId: me.id, to, kind: "like" });
+  const sticker = String(form.get("sticker") ?? "");
+  if (sticker) return stickerOf(sticker) ? messages.sendMessage({ senderId: me.id, to, kind: "sticker", sticker }) : null;
   const text = String(form.get("text") ?? "").trim().slice(0, 5000);
   return text ? messages.sendMessage({ senderId: me.id, to, kind: "text", text }) : null;
 }

@@ -9,7 +9,7 @@ import { mediaUrl } from "./media";
 import type { Photo } from "./posts";
 import { CARD_COLUMNS, toCard, type UserCard } from "./users";
 
-export type MessageKind = "text" | "like" | "photo" | "created" | "named" | "added" | "left" | "icon";
+export type MessageKind = "text" | "like" | "photo" | "sticker" | "created" | "named" | "added" | "left" | "icon";
 
 export type StoryRef = { id: string; authorId: string; photo: string | null; text: string | null; background: string | null; active: boolean };
 
@@ -20,6 +20,7 @@ export type Message = {
   kind: MessageKind;
   text: string | null;
   photo: Photo | null;
+  sticker: string | null;
   story: StoryRef | null;
   sender: UserCard | null;
   target: UserCard | null;
@@ -48,7 +49,7 @@ const ARCHIVED = "coalesce(me.archived_at, 0) >= m.created_at";
 const MUTED = "coalesce(me.muted_until, 0) > strftime('%s', 'now') * 1000";
 const CLEARED = "coalesce(me.cleared_at, 0) >= m.created_at";
 const MUTE_MINUTES = [15, 60, 480, 1440, 0];
-const MESSAGE = `m.id as mid, m.thread_id, m.sender_id, m.kind, m.text, m.media_id, m.listing_id, m.created_at, md.width, md.height,
+const MESSAGE = `m.id as mid, m.thread_id, m.sender_id, m.kind, m.text, m.sticker, m.media_id, m.listing_id, m.created_at, md.width, md.height,
   st.id as story_id, st.author_id as story_author, st.media_id as story_media, st.text as story_text, st.background as story_background,
   st.expires_at > strftime('%s', 'now') * 1000 as story_active,
   su.first_name as s_first, su.last_name as s_last, su.username as s_username, su.avatar_id as s_avatar, su.gender as s_gender,
@@ -77,6 +78,7 @@ const toMessage = (r: Row): Message => ({
   kind: r.kind as MessageKind,
   text: (r.text as string | null) ?? null,
   photo: r.media_id && r.width != null ? { id: r.media_id as string, url: mediaUrl(r.media_id as string)!, width: Number(r.width), height: Number(r.height) } : null,
+  sticker: (r.sticker as string | null) ?? null,
   story: r.story_id
     ? {
         id: r.story_id as string,
@@ -318,6 +320,7 @@ export async function sendMessage(m: {
   to: string;
   kind: MessageKind;
   text?: string | null;
+  sticker?: string | null;
   mediaId?: string | null;
   storyId?: string | null;
   listingId?: string | null;
@@ -331,8 +334,8 @@ export async function sendMessage(m: {
   const listingId = m.listingId && (await getListingCard(m.listingId)) ? m.listingId : null;
   await batch([
     {
-      sql: "insert into messages (id, thread_id, sender_id, kind, text, media_id, story_id, listing_id, created_at) values (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-      args: [id, threadId, m.senderId, m.kind, m.text ?? null, m.mediaId ?? null, m.storyId ?? null, listingId, at],
+      sql: "insert into messages (id, thread_id, sender_id, kind, text, sticker, media_id, story_id, listing_id, created_at) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      args: [id, threadId, m.senderId, m.kind, m.text ?? null, m.sticker ?? null, m.mediaId ?? null, m.storyId ?? null, listingId, at],
     },
     { sql: "update threads set last_message_at = ? where id = ?", args: [at, threadId] },
     { sql: "update thread_members set last_read_at = ? where thread_id = ? and user_id = ?", args: [at, threadId, m.senderId] },

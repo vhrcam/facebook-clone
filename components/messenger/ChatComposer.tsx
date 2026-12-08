@@ -1,9 +1,11 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { EmojiPicker } from "@/components/feed/Comments";
 import { LikeSolid, SendIcon } from "@/components/feed/icons";
+import { StickerPicker } from "@/components/feed/Stickers";
 import { CloseIcon } from "@/components/icons";
+import { useDismiss } from "@/components/shell/useDismiss";
 import { GalleryIcon, GifIcon, MicIcon, PlusCircleIcon, SmileSolid, StickerIcon } from "./icons";
 import type { Draft } from "./useConversation";
 
@@ -30,6 +32,10 @@ export function ChatComposer({
   const [files, setFiles] = useState<{ file: File; url: string }[]>([]);
   const [tools, setTools] = useState(false);
   const [emoji, setEmoji] = useState(false);
+  const [stickers, setStickers] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const closeStickers = useCallback(() => setStickers(false), []);
+  useDismiss(root, stickers, closeStickers);
   const area = useRef<HTMLTextAreaElement>(null);
   const picker = useRef<HTMLInputElement>(null);
   const ready = !!text.trim() || files.length > 0;
@@ -60,7 +66,16 @@ export function ChatComposer({
   };
 
   return (
-    <div className="flex shrink-0 items-end gap-0.5 px-1.5 py-2">
+    <div ref={root} className="relative flex shrink-0 items-end gap-0.5 px-1.5 py-2">
+      {stickers && (
+        <StickerPicker
+          className="bottom-full left-1.5 mb-1"
+          onPick={(id) => {
+            setStickers(false);
+            onSend({ sticker: id });
+          }}
+        />
+      )}
       {collapsed ? (
         <button type="button" className={tool} aria-label="Open more actions" onClick={() => setTools(true)}>
           <PlusCircleIcon />
@@ -73,7 +88,7 @@ export function ChatComposer({
           <button type="button" className={tool} aria-label="Attach a file" title="Attach a file" onClick={() => picker.current?.click()}>
             <GalleryIcon />
           </button>
-          <button type="button" className={tool} aria-label="Choose a sticker" title="Choose a sticker">
+          <button type="button" className={tool} aria-label="Choose a sticker" title="Choose a sticker" aria-expanded={stickers} onClick={() => setStickers(!stickers)}>
             <StickerIcon />
           </button>
           <button type="button" className={tool} aria-label="Choose a GIF" title="Choose a GIF">

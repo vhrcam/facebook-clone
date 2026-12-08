@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { Avatar } from "@/components/Avatar";
 import { LikeSolid } from "@/components/feed/icons";
+import { Sticker } from "@/components/feed/Stickers";
 import { formatPrice } from "@/components/marketplace/categories";
 import type { ListingCard } from "@/lib/marketplace";
 import type { Person, Seen, Thread } from "@/lib/messages";
@@ -44,6 +45,7 @@ function marked(text: string | null, q?: string) {
 function Body({ m, mine, first, last, compact, q, onImage }: { m: Msg; mine: boolean; first: boolean; last: boolean; compact?: boolean; q?: string; onImage: () => void }) {
   const title = stamp(m.createdAt);
   if (m.kind === "like") return <LikeSolid width={compact ? 32 : 40} height={compact ? 32 : 40} className="text-blue" aria-label="Like" />;
+  if (m.kind === "sticker") return <Sticker id={m.sticker} size={compact ? 96 : 120} />;
   if (m.kind === "photo" && m.photo)
     return (
       // eslint-disable-next-line @next/next/no-img-element
