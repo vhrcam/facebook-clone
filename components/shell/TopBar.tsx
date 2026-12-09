@@ -25,6 +25,11 @@ async function Tabs() {
   return <NavTabs requests={await requestCount(user.id)} />;
 }
 
+async function Search() {
+  const user = await currentUser();
+  return <SearchBox username={user.username} />;
+}
+
 async function Actions() {
   const user = await currentUser();
   await ensureBirthdayNotifications(user.id);
@@ -72,7 +77,7 @@ async function PhoneBar() {
         <div className="flex items-center gap-2">
           <MobileCreate className={smallRound} />
           <Suspense fallback={<SearchPlaceholder />}>
-            <SearchBox />
+            <SearchBox username={user.username} />
           </Suspense>
           <Link href="/messages" aria-label="Messenger" className={smallRound}>
             <MessengerIcon width={20} height={20} />
@@ -103,7 +108,7 @@ export function TopBar() {
             <FLogo size={40} />
           </Link>
           <Suspense fallback={<SearchPlaceholder />}>
-            <SearchBox />
+            <Search />
           </Suspense>
         </div>
         <div className="absolute left-1/2 top-0 h-full -translate-x-1/2">

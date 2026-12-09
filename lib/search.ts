@@ -6,7 +6,7 @@ import { mediaUrl } from "./media";
 import { CARD_COLUMNS, getUsers, toCard, type UserCard } from "./users";
 
 export type PersonResult = { user: UserCard; rel: Relationship; mutual: number; city: string | null; work: string | null };
-export type Recent = { id: string; query: string | null; hit: Hit | null };
+export type Recent = { id: string; query: string | null; hit: Hit | null; at: number };
 export type SearchEntry = { query?: string; targetId?: string; pageId?: string; groupId?: string };
 export type Hit =
   | { kind: "person"; id: string; name: string; username: string; avatar: string | null; detail?: string }
@@ -114,7 +114,7 @@ export async function recordSearch(userId: string, entry: SearchEntry) {
 
 export async function recentSearches(userId: string, limit = 8): Promise<Recent[]> {
   const { rows } = await run(
-    `select r.id, r.query, r.target_id, pg.id as page_id, pg.slug as page_slug, pg.name as page_name, pg.avatar_id as page_avatar,
+    `select r.id, r.query, r.target_id, r.searched_at, pg.id as page_id, pg.slug as page_slug, pg.name as page_name, pg.avatar_id as page_avatar,
        g.id as group_id, g.slug as group_slug, g.name as group_name, g.cover_id as group_cover
      from recent_searches r left join pages pg on pg.id = r.page_id left join groups g on g.id = r.group_id
      where r.user_id = ? order by r.searched_at desc limit ?`,
@@ -130,8 +130,17 @@ export async function recentSearches(userId: string, limit = 8): Promise<Recent[
         : r.group_id
           ? { kind: "group", id: r.group_id as string, slug: r.group_slug as string, name: r.group_name as string, cover: mediaUrl(r.group_cover as string | null) }
           : null;
-    return { id: r.id as string, query: (r.query as string | null) ?? null, hit };
+    return { id: r.id as string, query: (r.query as string | null) ?? null, hit, at: Number(r.searched_at) };
   });
+}
+
+export async function searchHistory(userId: string) {
+  const [items, { rows }] = await Promise.all([recentSearches(userId, 300), run("select cast(strftime('%s', 'now') as integer) * 1000 as now")]);
+  return { items, now: Number(rows[0].now) };
+}
+
+export async function clearSearches(userId: string) {
+  await run("delete from recent_searches where user_id = ?", [userId]);
 }
 
 export async function removeRecent(userId: string, id: string) {

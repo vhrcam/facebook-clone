@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Avatar } from "@/components/Avatar";
@@ -13,9 +14,9 @@ import { useDismiss } from "./useDismiss";
 
 type Row = { key: string; go: () => void; node: React.ReactNode };
 
-const hrefOf = (hit: Hit) => (hit.kind === "page" ? `/p/${hit.slug}` : hit.kind === "group" ? `/groups/${hit.slug}` : `/${hit.username}`);
+export const hrefOf = (hit: Hit) => (hit.kind === "page" ? `/p/${hit.slug}` : hit.kind === "group" ? `/groups/${hit.slug}` : `/${hit.username}`);
 
-function Thumb({ hit }: { hit: Hit }) {
+export function Thumb({ hit }: { hit: Hit }) {
   if (hit.kind === "page") return <PageAvatar page={hit} size={36} />;
   if (hit.kind === "group") return <GroupThumb cover={hit.cover} name={hit.name} size={36} />;
   return <Avatar user={hit} size={36} />;
@@ -35,7 +36,7 @@ export function SearchPlaceholder() {
   );
 }
 
-export function SearchBox() {
+export function SearchBox({ username }: { username: string }) {
   const router = useRouter();
   const compact = usePathname().startsWith("/messages");
   const [q, setQ] = useState("");
@@ -199,7 +200,9 @@ export function SearchBox() {
           {!typing && (
             <div className="flex items-center justify-between px-2 py-1">
               <h3 className="text-[17px] font-semibold">Recent</h3>
-              <span className="rounded-md px-2 py-1 text-[15px] text-link hover:bg-hover">Edit</span>
+              <Link href={`/${username}/allactivity?category_key=SEARCH`} onClick={close} className="rounded-md px-2 py-1 text-[15px] text-link hover:bg-hover">
+                Edit
+              </Link>
             </div>
           )}
           {!typing && recent?.length === 0 && <p className="px-2 py-6 text-center text-[15px] text-muted">No recent searches</p>}
