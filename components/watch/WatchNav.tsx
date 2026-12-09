@@ -4,11 +4,13 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { BookmarkIcon, GearIcon, SearchIcon, VideoIcon } from "@/components/icons";
+import { LiveIcon } from "@/components/livevideo/Pills";
 import { SectionChips } from "@/components/shell/SectionChips";
 import { ReelsColor } from "@/components/shell/SidebarIcons";
 
 const ROWS = [
   { href: "/watch", label: "Home", icon: <VideoIcon filled width={20} height={20} /> },
+  { href: "/watch/live", label: "Live", icon: <LiveIcon width={20} height={20} /> },
   { href: "/reels", label: "Reels", icon: <ReelsColor /> },
   { href: "/saved", label: "Saved videos", icon: <BookmarkIcon width={20} height={20} /> },
 ];

@@ -6,6 +6,15 @@ export function EyeIcon({ width = 16, height = 16 }: { width?: number; height?: 
   );
 }
 
+export function LiveIcon({ width = 20, height = 20 }: { width?: number; height?: number }) {
+  return (
+    <svg viewBox="0 0 24 24" width={width} height={height} fill="currentColor" aria-hidden>
+      <circle cx="12" cy="12" r="2.6" />
+      <path d="M7.4 7.3a1 1 0 0 1 0 1.4 4.7 4.7 0 0 0 0 6.6 1 1 0 1 1-1.4 1.4 6.7 6.7 0 0 1 0-9.4 1 1 0 0 1 1.4 0zm9.2 0a1 1 0 0 1 1.4 0 6.7 6.7 0 0 1 0 9.4 1 1 0 0 1-1.4-1.4 4.7 4.7 0 0 0 0-6.6 1 1 0 0 1 0-1.4zM4.6 4.5a1 1 0 0 1 0 1.4 8.6 8.6 0 0 0 0 12.2 1 1 0 1 1-1.4 1.4 10.6 10.6 0 0 1 0-15 1 1 0 0 1 1.4 0zm14.8 0a1 1 0 0 1 1.4 0 10.6 10.6 0 0 1 0 15 1 1 0 1 1-1.4-1.4 8.6 8.6 0 0 0 0-12.2 1 1 0 0 1 0-1.4z" />
+    </svg>
+  );
+}
+
 export function LivePill() {
   return <span className="rounded bg-[#e41e3f] px-1.5 py-0.5 text-[13px] font-bold uppercase leading-4 tracking-wide text-white">Live</span>;
 }
