@@ -239,6 +239,11 @@ const TABLES = [
     caller_id text not null references users(id) on delete cascade, video integer not null default 0,
     status text not null default 'ringing', created_at integer not null, answered_at integer, ended_at integer)`,
   `create index if not exists calls_thread on calls (thread_id, created_at)`,
+  `create table if not exists ad_responses (
+    id text primary key, ad_id text not null references ads(id) on delete cascade,
+    user_id text not null references users(id) on delete cascade,
+    kind text not null, data text not null, created_at integer not null)`,
+  `create index if not exists ad_responses_user on ad_responses (user_id, ad_id)`,
 ];
 
 const COLUMNS: [table: string, column: string, definition: string][] = [
@@ -267,6 +272,7 @@ const COLUMNS: [table: string, column: string, definition: string][] = [
   ["comments", "gif", "text"],
   ["recent_searches", "page_id", "text references pages(id) on delete cascade"],
   ["recent_searches", "group_id", "text references groups(id) on delete cascade"],
+  ["ads", "experience", "text"],
 ];
 
 const LATE_INDEXES = [`create index if not exists posts_group on posts (group_id, created_at)`, `create index if not exists posts_page on posts (page_id, created_at)`];
