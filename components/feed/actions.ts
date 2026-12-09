@@ -231,6 +231,21 @@ export async function reportAd(adId: string, reason: string) {
   return ads.reportAd(me.id, adId, reason);
 }
 
+export async function adContact() {
+  const me = await currentUser();
+  return ads.contactOf(me.id);
+}
+
+export async function submitAdForm(adId: string, contact: { name: string; email: string }, answers: Record<string, string>) {
+  const me = await currentUser();
+  return ads.submitLead(me.id, adId, contact, answers);
+}
+
+export async function placeAdOrder(adId: string, cart: { id: string; qty: number }[], ship: ads.Shipping) {
+  const me = await currentUser();
+  return ads.placeOrder(me.id, adId, cart, ship);
+}
+
 export async function profileYears(userId: string) {
   const me = await currentUser();
   return posts.postYears(userId, me.id);
