@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import type { Row } from "@libsql/client";
 import { batch, placeholders, run } from "./db";
 import { isOnline, publish } from "./live";
-import { canSee, createPost, type Audience } from "./posts";
+import { canSee, createPost, postAudience, type Audience } from "./posts";
 import { CARD_COLUMNS, toCard, type UserCard } from "./users";
 
 export type LiveStatus = "live" | "ended";
@@ -73,6 +73,7 @@ export async function endLive(userId: string, liveId: string) {
     { sql: "update live_viewers set left_at = ? where live_id = ? and left_at is null", args: [at, liveId] },
   ]);
   publish([userId, ...ids], { type: "broadcast", event: "ended", liveId });
+  publish(await postAudience(live.postId), { type: "post", postId: live.postId });
 }
 
 export async function endLivesFor(userId: string) {
