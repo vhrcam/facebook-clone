@@ -5,6 +5,7 @@ import { Avatar } from "@/components/Avatar";
 import { useLive } from "@/components/live/LiveProvider";
 import { answerCall, declineCall, hangUp, placeCall } from "./actions";
 import { CamIcon, HangUpIcon, MicIcon, PhoneIcon } from "./icons";
+import { gathered } from "./rtc";
 import { CALL_EVENT, type CallPeer } from "./startCall";
 
 type LiveCall = { type: "call"; event: "ring" | "answer" | "declined" | "ended" | "taken"; callId: string; from?: CallPeer; video?: boolean; sdp?: string };
@@ -17,15 +18,6 @@ type State =
   | { phase: "over"; peer: CallPeer; video: boolean; text: string };
 
 const RING_MS = 30_000;
-
-async function gathered(pc: RTCPeerConnection) {
-  if (pc.iceGatheringState === "complete") return;
-  await new Promise<void>((resolve) => {
-    const check = () => pc.iceGatheringState === "complete" && resolve();
-    pc.addEventListener("icegatheringstatechange", check);
-    setTimeout(resolve, 3000);
-  });
-}
 
 function useTone(kind: "ring" | "back" | null) {
   useEffect(() => {
