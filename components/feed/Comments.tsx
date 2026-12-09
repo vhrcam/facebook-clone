@@ -10,6 +10,8 @@ import type { Comment, CommentSort } from "@/lib/comments";
 import { fbAgo, fbFull } from "@/lib/time";
 import { addComment, deleteComment, editComment, loadComments, loadReplies, reactToComment } from "./actions";
 import { Confirm } from "./Dialog";
+import type { Gif } from "./gif";
+import { GifImage, GifPicker } from "./Gifs";
 import { AvatarStickerIcon, CameraOutline, DislikeIcon, DislikeSolid, GifIcon, LikeIcon, LikeSolid, SendIcon, SmileIcon, StickerIcon } from "./icons";
 import { useMe } from "./me";
 import { reactionIcon, reactionOf, type CommentReaction, type ReactionSummary, type ReactionType } from "./reactions";
@@ -75,14 +77,15 @@ export function CommentBox({
   const [focused, setFocused] = useState(!!autoFocus);
   const [emoji, setEmoji] = useState(false);
   const [stickers, setStickers] = useState(false);
+  const [gifs, setGifs] = useState(false);
   const [busy, setBusy] = useState(false);
   const area = useRef<HTMLTextAreaElement>(null);
   const file = useRef<HTMLInputElement>(null);
   const ready = (!!text.trim() || !!photo) && !busy;
-  const open = focused || !!text || !!photo || emoji;
+  const open = focused || !!text || !!photo || emoji || gifs;
 
-  const submit = async (sticker?: string) => {
-    if (!sticker && !ready) return;
+  const submit = async (sticker?: string, gif?: Gif) => {
+    if (!sticker && !gif && !ready) return;
     setBusy(true);
     const form = new FormData();
     form.set("postId", postId);
@@ -90,7 +93,8 @@ export function CommentBox({
     if (sticker) form.set("sticker", sticker);
     else {
       form.set("text", text);
-      if (photo) form.set("photo", photo.file);
+      if (gif) form.set("gif", JSON.stringify(gif));
+      else if (photo) form.set("photo", photo.file);
     }
     const c = await addComment(form).catch(() => null);
     setBusy(false);
@@ -100,7 +104,7 @@ export function CommentBox({
       return onAdded(c);
     }
     setText("");
-    setPhoto(null);
+    if (!gif) setPhoto(null);
     requestAnimationFrame(() => grow(area.current));
     refreshPost(postId);
     onAdded(c);
@@ -156,7 +160,17 @@ export function CommentBox({
               <button type="button" className={tool} title="Attach a photo" onClick={() => file.current?.click()}>
                 <CameraOutline width={16} height={16} />
               </button>
-              <button type="button" className={`${tool} ${open ? "" : "@max-[420px]:hidden"}`} title="Comment with a GIF">
+              <button
+                type="button"
+                className={`${tool} ${open ? "" : "@max-[420px]:hidden"}`}
+                title="Comment with a GIF"
+                aria-expanded={gifs}
+                onClick={() => {
+                  setEmoji(false);
+                  setStickers(false);
+                  setGifs(!gifs);
+                }}
+              >
                 <GifIcon width={16} height={16} />
               </button>
               <button
@@ -166,6 +180,7 @@ export function CommentBox({
                 aria-expanded={stickers}
                 onClick={() => {
                   setEmoji(false);
+                  setGifs(false);
                   setStickers(!stickers);
                 }}
               >
@@ -178,6 +193,15 @@ export function CommentBox({
                   onPick={(id) => {
                     setStickers(false);
                     submit(id);
+                  }}
+                />
+              )}
+              {gifs && (
+                <GifPicker
+                  className="right-0 bottom-full mb-1"
+                  onPick={(gif) => {
+                    setGifs(false);
+                    submit(undefined, gif);
                   }}
                 />
               )}
@@ -363,6 +387,7 @@ function Bubble({
             <Sticker id={c.sticker} size={96} />
           </div>
         )}
+        {c.gif && <GifImage gif={c.gif} className="mt-1 rounded-2xl" />}
         {c.photo && (
           <Image src={c.photo.url} alt="" width={c.photo.width} height={c.photo.height} className="mt-1 h-auto max-h-[200px] w-auto max-w-[240px] rounded-2xl object-cover" />
         )}
