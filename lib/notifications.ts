@@ -24,7 +24,8 @@ export type NotificationType =
   | "event_invite"
   | "event_going"
   | "page_follow"
-  | "page_invite";
+  | "page_invite"
+  | "live";
 
 type Target = {
   userId: string;
@@ -72,6 +73,7 @@ export type Notification = {
   at: number;
   read: boolean;
   pending: boolean;
+  liveNow: boolean;
 };
 
 export async function listNotifications(userId: string, opts: { unread?: boolean; limit?: number } = {}): Promise<Notification[]> {
@@ -90,7 +92,8 @@ export async function listNotifications(userId: string, opts: { unread?: boolean
          when n.type = 'group_invite' then exists(select 1 from group_invites gi where gi.group_id = n.group_id and gi.user_id = n.user_id)
          when n.type = 'page_invite' then exists(select 1 from page_invites pi where pi.page_id = n.page_id and pi.user_id = n.user_id)
          when n.type = 'event_invite' then not exists(select 1 from event_responses er where er.event_id = n.event_id and er.user_id = n.user_id)
-         else exists(select 1 from friend_requests fr where fr.from_id = n.actor_id and fr.to_id = n.user_id) end as pending
+         else exists(select 1 from friend_requests fr where fr.from_id = n.actor_id and fr.to_id = n.user_id) end as pending,
+       n.type = 'live' and exists(select 1 from live_videos lv where lv.post_id = n.post_id and lv.status = 'live') as live_now
      from notifications n
      join users a on a.id = n.actor_id
      left join posts p on p.id = n.post_id
@@ -123,6 +126,7 @@ export async function listNotifications(userId: string, opts: { unread?: boolean
     at: Number(r.at),
     read: r.read_at != null,
     pending: Boolean(r.pending),
+    liveNow: Boolean(r.live_now),
   }));
 }
 
