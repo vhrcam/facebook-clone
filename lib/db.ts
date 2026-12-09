@@ -244,6 +244,16 @@ const TABLES = [
     user_id text not null references users(id) on delete cascade,
     kind text not null, data text not null, created_at integer not null)`,
   `create index if not exists ad_responses_user on ad_responses (user_id, ad_id)`,
+  `create table if not exists live_videos (
+    id text primary key, user_id text not null references users(id) on delete cascade,
+    post_id text unique references posts(id) on delete cascade,
+    status text not null default 'live', started_at integer not null, ended_at integer,
+    peak_viewers integer not null default 0, replay_id text references media(id) on delete set null)`,
+  `create index if not exists live_videos_status on live_videos (status, started_at)`,
+  `create table if not exists live_viewers (
+    live_id text not null references live_videos(id) on delete cascade,
+    peer_id text not null, user_id text not null references users(id) on delete cascade,
+    joined_at integer not null, left_at integer, primary key (live_id, peer_id))`,
 ];
 
 const COLUMNS: [table: string, column: string, definition: string][] = [
