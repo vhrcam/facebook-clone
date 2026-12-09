@@ -76,6 +76,17 @@ export async function endLive(userId: string, liveId: string) {
   publish(await postAudience(live.postId), { type: "post", postId: live.postId });
 }
 
+export async function saveReplay(userId: string, liveId: string, mediaId: string) {
+  const live = await getLive(liveId);
+  if (!live || live.userId !== userId || live.status !== "ended" || live.replay) return false;
+  await batch([
+    { sql: "insert into post_media (post_id, media_id, position) values (?, ?, 0)", args: [live.postId, mediaId] },
+    { sql: "update live_videos set replay_id = ? where id = ?", args: [mediaId, liveId] },
+  ]);
+  publish(await postAudience(live.postId), { type: "post", postId: live.postId });
+  return true;
+}
+
 export async function endLivesFor(userId: string) {
   const { rows } = await run("select id from live_videos where user_id = ? and status = 'live'", [userId]);
   for (const r of rows) await endLive(userId, r.id as string);
