@@ -67,21 +67,22 @@ export async function saveAudio(input: Buffer, ownerId: string, opts: { folder?:
   return { id, url: `/media/${id}`, width: 0, height: 0, audio: { duration } };
 }
 
-export async function saveVideo(input: Buffer, ownerId: string, opts: { type?: string; folder?: string } = {}): Promise<Media> {
+export async function saveVideo(input: Buffer | string, ownerId: string, opts: { type?: string; folder?: string } = {}): Promise<Media> {
   const id = randomUUID();
   const folder = opts.folder ?? new Date().toISOString().slice(0, 7);
   const dir = path.join(UPLOADS, folder);
   await mkdir(dir, { recursive: true });
   const rel = `${folder}/${id}.mp4`;
   const target = path.join(UPLOADS, rel);
-  if (!opts.type || opts.type === "video/mp4") await writeFile(target, input);
+  const onDisk = typeof input === "string";
+  if (!onDisk && (!opts.type || opts.type === "video/mp4")) await writeFile(target, input);
   else {
-    const source = path.join(dir, `${id}.source`);
-    await writeFile(source, input);
+    const source = onDisk ? input : path.join(dir, `${id}.source`);
+    if (!onDisk) await writeFile(source, input);
     try {
       await exec(FFMPEG, ["-v", "error", "-y", "-i", source, "-c:v", "libx264", "-preset", "veryfast", "-crf", "26", "-pix_fmt", "yuv420p", "-c:a", "aac", "-movflags", "+faststart", target]);
     } finally {
-      await unlink(source).catch(() => {});
+      if (!onDisk) await unlink(source).catch(() => {});
     }
   }
   const { width, height, duration } = await probe(target);
