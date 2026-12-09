@@ -16,6 +16,15 @@ export type LiveEvent =
       from?: { id: string; name: string; username: string; avatar: string | null };
       video?: boolean;
       sdp?: string;
+    }
+  | {
+      type: "broadcast";
+      event: "join" | "answer" | "leave" | "count" | "ended";
+      liveId: string;
+      peerId?: string;
+      viewerId?: string;
+      sdp?: string;
+      viewers?: number;
     };
 
 type Listener = (event: LiveEvent) => void;
