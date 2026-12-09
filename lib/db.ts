@@ -263,6 +263,8 @@ const COLUMNS: [table: string, column: string, definition: string][] = [
   ["messages", "sticker", "text"],
   ["comments", "sticker", "text"],
   ["messages", "call_id", "text references calls(id) on delete set null"],
+  ["messages", "gif", "text"],
+  ["comments", "gif", "text"],
 ];
 
 const LATE_INDEXES = [`create index if not exists posts_group on posts (group_id, created_at)`, `create index if not exists posts_page on posts (page_id, created_at)`];
