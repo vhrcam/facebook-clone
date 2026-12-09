@@ -1,7 +1,7 @@
 "use server";
 
 import { listComments } from "@/lib/comments";
-import { answerViewer, endLive, goLive, joinLive, leaveLive } from "@/lib/livevideo";
+import { answerViewer, endLive, goLive, joinLive } from "@/lib/livevideo";
 import { canSee, isAudience } from "@/lib/posts";
 import { currentUser } from "@/lib/session";
 
@@ -26,11 +26,6 @@ export async function sendAnswer(liveId: string, peerId: string, viewerId: strin
 export async function watchLive(liveId: string, peerId: string, offer: string) {
   const me = await currentUser();
   return joinLive(me.id, liveId, peerId, offer);
-}
-
-export async function unwatchLive(liveId: string, peerId: string) {
-  const me = await currentUser();
-  await leaveLive(me.id, liveId, peerId);
 }
 
 export async function liveComments(postId: string): Promise<LiveComment[]> {
