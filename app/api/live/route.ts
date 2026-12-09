@@ -2,6 +2,7 @@ import { currentSessionId } from "@/lib/auth";
 import { endCallsFor } from "@/lib/calls";
 import { friendIds } from "@/lib/friends";
 import { isOnline, onSessionEnd, publish, subscribe, type LiveEvent } from "@/lib/live";
+import { endLivesFor, leaveLivesFor } from "@/lib/livevideo";
 import { viewer } from "@/lib/session";
 import { touchActive } from "@/lib/users";
 
@@ -39,6 +40,8 @@ export async function GET(req: Request) {
           publish(friends, { type: "presence", userId: user.id, online: false });
           touchActive(user.id).catch(() => {});
           endCallsFor(user.id).catch(() => {});
+          endLivesFor(user.id).catch(() => {});
+          leaveLivesFor(user.id).catch(() => {});
         }
         try {
           controller.close();
