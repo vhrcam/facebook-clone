@@ -1,6 +1,7 @@
 "use server";
 
 import { report } from "@/lib/content-reports";
+import { parseGif } from "@/components/feed/gif";
 import { stickerOf } from "@/components/feed/stickerPacks";
 import { saveUpload } from "@/lib/media";
 import * as messages from "@/lib/messages";
@@ -22,6 +23,10 @@ export async function sendMessage(form: FormData) {
   if (form.get("like")) return messages.sendMessage({ senderId: me.id, to, kind: "like" });
   const sticker = String(form.get("sticker") ?? "");
   if (sticker) return stickerOf(sticker) ? messages.sendMessage({ senderId: me.id, to, kind: "sticker", sticker }) : null;
+  if (form.get("gif")) {
+    const gif = parseGif(form.get("gif"));
+    return gif ? messages.sendMessage({ senderId: me.id, to, kind: "gif", gif: JSON.stringify(gif) }) : null;
+  }
   const text = String(form.get("text") ?? "").trim().slice(0, 5000);
   return text ? messages.sendMessage({ senderId: me.id, to, kind: "text", text }) : null;
 }

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { EmojiPicker } from "@/components/feed/Comments";
 import { LikeSolid, SendIcon } from "@/components/feed/icons";
+import { GifPicker } from "@/components/feed/Gifs";
 import { StickerPicker } from "@/components/feed/Stickers";
 import { CloseIcon } from "@/components/icons";
 import { useDismiss } from "@/components/shell/useDismiss";
@@ -38,9 +39,13 @@ export function ChatComposer({
   const [tools, setTools] = useState(false);
   const [emoji, setEmoji] = useState(false);
   const [stickers, setStickers] = useState(false);
+  const [gifs, setGifs] = useState(false);
   const root = useRef<HTMLDivElement>(null);
-  const closeStickers = useCallback(() => setStickers(false), []);
-  useDismiss(root, stickers, closeStickers);
+  const closePickers = useCallback(() => {
+    setStickers(false);
+    setGifs(false);
+  }, []);
+  useDismiss(root, stickers || gifs, closePickers);
   const [rec, setRec] = useState<Recording | null>(null);
   const [elapsed, setElapsed] = useState(0);
   const [micError, setMicError] = useState("");
@@ -155,6 +160,15 @@ export function ChatComposer({
           }}
         />
       )}
+      {gifs && (
+        <GifPicker
+          className="bottom-full left-1.5 mb-1"
+          onPick={(gif) => {
+            setGifs(false);
+            onSend({ gif });
+          }}
+        />
+      )}
       {collapsed ? (
         <button type="button" className={tool} aria-label="Open more actions" onClick={() => setTools(true)}>
           <PlusCircleIcon />
@@ -167,10 +181,30 @@ export function ChatComposer({
           <button type="button" className={tool} aria-label="Attach a file" title="Attach a file" onClick={() => picker.current?.click()}>
             <GalleryIcon />
           </button>
-          <button type="button" className={tool} aria-label="Choose a sticker" title="Choose a sticker" aria-expanded={stickers} onClick={() => setStickers(!stickers)}>
+          <button
+            type="button"
+            className={tool}
+            aria-label="Choose a sticker"
+            title="Choose a sticker"
+            aria-expanded={stickers}
+            onClick={() => {
+              setGifs(false);
+              setStickers(!stickers);
+            }}
+          >
             <StickerIcon />
           </button>
-          <button type="button" className={tool} aria-label="Choose a GIF" title="Choose a GIF">
+          <button
+            type="button"
+            className={tool}
+            aria-label="Choose a GIF"
+            title="Choose a GIF"
+            aria-expanded={gifs}
+            onClick={() => {
+              setStickers(false);
+              setGifs(!gifs);
+            }}
+          >
             <GifIcon />
           </button>
         </>

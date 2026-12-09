@@ -19,7 +19,7 @@ export function eventText(m: Message, meId: string) {
   return null;
 }
 
-export const isEvent = (m: Message) => m.kind !== "text" && m.kind !== "like" && m.kind !== "photo" && m.kind !== "sticker" && m.kind !== "audio" && m.kind !== "call";
+export const isEvent = (m: Message) => m.kind !== "text" && m.kind !== "like" && m.kind !== "photo" && m.kind !== "sticker" && m.kind !== "gif" && m.kind !== "audio" && m.kind !== "call";
 
 export function preview(m: Message, meId: string, other: { firstName: string }, group = false) {
   const event = eventText(m, meId);
@@ -28,6 +28,7 @@ export function preview(m: Message, meId: string, other: { firstName: string }, 
   const name = mine ? "You" : group ? (m.sender?.firstName ?? other.firstName) : other.firstName;
   if (m.kind === "photo") return `${name} sent a photo.`;
   if (m.kind === "sticker") return `${name} sent a sticker.`;
+  if (m.kind === "gif") return `${name} sent a GIF.`;
   if (m.kind === "audio") return `${name} sent a voice message.`;
   if (m.kind === "call") return m.call ? callSummary(m.call, mine, other.firstName) : "Call";
   const body = m.kind === "like" ? "👍" : (m.text ?? "");

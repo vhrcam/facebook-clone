@@ -1,6 +1,7 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import type { InValue, Row } from "@libsql/client";
+import { parseGif, type Gif } from "@/components/feed/gif";
 import { callsByIds, type CallInfo } from "./calls";
 import { batch, run } from "./db";
 import { areFriends } from "./friends";
@@ -10,7 +11,7 @@ import { mediaUrl } from "./media";
 import type { Photo } from "./posts";
 import { CARD_COLUMNS, toCard, type UserCard } from "./users";
 
-export type MessageKind = "text" | "like" | "photo" | "sticker" | "audio" | "call" | "created" | "named" | "added" | "left" | "icon";
+export type MessageKind = "text" | "like" | "photo" | "sticker" | "gif" | "audio" | "call" | "created" | "named" | "added" | "left" | "icon";
 
 export type StoryRef = { id: string; authorId: string; photo: string | null; text: string | null; background: string | null; active: boolean };
 
@@ -22,6 +23,7 @@ export type Message = {
   text: string | null;
   photo: Photo | null;
   sticker: string | null;
+  gif: Gif | null;
   audio: { url: string; duration: number } | null;
   call: CallInfo | null;
   story: StoryRef | null;
@@ -52,7 +54,7 @@ const ARCHIVED = "coalesce(me.archived_at, 0) >= m.created_at";
 const MUTED = "coalesce(me.muted_until, 0) > strftime('%s', 'now') * 1000";
 const CLEARED = "coalesce(me.cleared_at, 0) >= m.created_at";
 const MUTE_MINUTES = [15, 60, 480, 1440, 0];
-const MESSAGE = `m.id as mid, m.thread_id, m.sender_id, m.kind, m.text, m.sticker, m.call_id, m.media_id, m.listing_id, m.created_at, md.width, md.height, md.duration,
+const MESSAGE = `m.id as mid, m.thread_id, m.sender_id, m.kind, m.text, m.sticker, m.gif, m.call_id, m.media_id, m.listing_id, m.created_at, md.width, md.height, md.duration,
   st.id as story_id, st.author_id as story_author, st.media_id as story_media, st.text as story_text, st.background as story_background,
   st.expires_at > strftime('%s', 'now') * 1000 as story_active,
   su.first_name as s_first, su.last_name as s_last, su.username as s_username, su.avatar_id as s_avatar, su.gender as s_gender,
@@ -85,6 +87,7 @@ const toMessage = (r: Row): Message => ({
       ? { id: r.media_id as string, url: mediaUrl(r.media_id as string)!, width: Number(r.width), height: Number(r.height) }
       : null,
   sticker: (r.sticker as string | null) ?? null,
+  gif: parseGif(r.gif),
   audio: r.kind === "audio" && r.media_id ? { url: mediaUrl(r.media_id as string)!, duration: Number(r.duration ?? 0) } : null,
   call: null,
   story: r.story_id
@@ -337,6 +340,7 @@ export async function sendMessage(m: {
   kind: MessageKind;
   text?: string | null;
   sticker?: string | null;
+  gif?: string | null;
   mediaId?: string | null;
   storyId?: string | null;
   listingId?: string | null;
@@ -350,8 +354,8 @@ export async function sendMessage(m: {
   const listingId = m.listingId && (await getListingCard(m.listingId)) ? m.listingId : null;
   await batch([
     {
-      sql: "insert into messages (id, thread_id, sender_id, kind, text, sticker, media_id, story_id, listing_id, created_at) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-      args: [id, threadId, m.senderId, m.kind, m.text ?? null, m.sticker ?? null, m.mediaId ?? null, m.storyId ?? null, listingId, at],
+      sql: "insert into messages (id, thread_id, sender_id, kind, text, sticker, gif, media_id, story_id, listing_id, created_at) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      args: [id, threadId, m.senderId, m.kind, m.text ?? null, m.sticker ?? null, m.gif ?? null, m.mediaId ?? null, m.storyId ?? null, listingId, at],
     },
     { sql: "update threads set last_message_at = ? where id = ?", args: [at, threadId] },
     { sql: "update thread_members set last_read_at = ? where thread_id = ? and user_id = ?", args: [at, threadId, m.senderId] },

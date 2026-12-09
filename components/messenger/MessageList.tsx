@@ -6,6 +6,7 @@ import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { Avatar } from "@/components/Avatar";
 import { LikeSolid } from "@/components/feed/icons";
 import { CallMessage } from "@/components/calls/CallMessage";
+import { GifImage } from "@/components/feed/Gifs";
 import { Sticker } from "@/components/feed/Stickers";
 import { formatPrice } from "@/components/marketplace/categories";
 import type { ListingCard } from "@/lib/marketplace";
@@ -50,6 +51,7 @@ function Body({ m, mine, first, last, compact, q, peer, onImage }: BodyProps) {
   const title = stamp(m.createdAt);
   if (m.kind === "like") return <LikeSolid width={compact ? 32 : 40} height={compact ? 32 : 40} className="text-blue" aria-label="Like" />;
   if (m.kind === "sticker") return <Sticker id={m.sticker} size={compact ? 96 : 120} />;
+  if (m.kind === "gif" && m.gif) return <GifImage gif={m.gif} max={compact ? 200 : 240} title={title} className={`${shape(mine, first, last)} ${m.status ? "opacity-70" : ""}`} />;
   if (m.kind === "audio" && m.audio) return <VoiceClip id={m.id} url={m.audio.url} duration={m.audio.duration} mine={mine} />;
   if (m.kind === "call" && m.call) return <CallMessage call={m.call} peer={peer} mine={mine} />;
   if (m.kind === "photo" && m.photo)
