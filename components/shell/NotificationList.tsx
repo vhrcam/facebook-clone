@@ -34,6 +34,7 @@ function message(n: Notification) {
     case "birthday": return "";
     case "relationship_request": return " added you to their relationship status.";
     case "relationship_accept": return " confirmed your relationship.";
+    case "live": return `${n.liveNow ? " is live now" : " was live"}${quote(n.postText)}`;
     default: return ".";
   }
 }
@@ -108,6 +109,15 @@ function TypeBadge({ n }: { n: Notification }) {
       <span className={`${wrap} bg-blue`}>
         <svg viewBox="0 0 20 20" width="16" height="16" fill="#fff" aria-hidden>
           <path d="M10 3.5a2.75 2.75 0 1 1 0 5.5 2.75 2.75 0 0 1 0-5.5zm-5.75 1.5a2.1 2.1 0 1 1 0 4.2 2.1 2.1 0 0 1 0-4.2zm11.5 0a2.1 2.1 0 1 1 0 4.2 2.1 2.1 0 0 1 0-4.2zM10 10.25c2.9 0 4.75 1.5 4.75 3.75v1.25c0 .4-.35.75-.75.75H6a.75.75 0 0 1-.75-.75V14c0-2.25 1.85-3.75 4.75-3.75zm-5.9.45c.5 0 .95.05 1.35.15A4.8 4.8 0 0 0 4.25 14v.75H1.6a.6.6 0 0 1-.6-.6v-.65c0-1.65 1.25-2.8 3.1-2.8zm11.8 0c1.85 0 3.1 1.15 3.1 2.8v.65a.6.6 0 0 1-.6.6h-2.65V14c0-1.25-.45-2.3-1.2-3.15.4-.1.85-.15 1.35-.15z" />
+        </svg>
+      </span>
+    );
+  }
+  if (n.type === "live") {
+    return (
+      <span className={`${wrap} bg-[#e41e3f]`}>
+        <svg viewBox="0 0 20 20" width="15" height="15" fill="#fff" aria-hidden>
+          <path d="M2 6.5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2zm12.5 1.6 2.7-1.8a.8.8 0 0 1 1.3.7v6a.8.8 0 0 1-1.3.7l-2.7-1.8z" />
         </svg>
       </span>
     );
