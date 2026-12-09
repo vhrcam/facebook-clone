@@ -13,6 +13,7 @@ import { clock, DarkPill, EyeIcon, LivePill } from "./Pills";
 
 type Me = { name: string; username: string; avatar: string | null; defaultAudience: string };
 type Phase = "starting" | "blocked" | "ready" | "going" | "live" | "ended";
+type Save = "saving" | "saved" | "failed" | null;
 type Session = { liveId: string; postId: string; startedAt: number };
 type Broadcast = { type: "broadcast"; event: "join" | "answer" | "leave" | "count" | "ended"; liveId: string; peerId?: string; viewerId?: string; sdp?: string; viewers?: number };
 
@@ -22,6 +23,8 @@ const AUDIENCES = [
   ["only_me", "Only me", "Only you can see it", LockIcon],
 ] as const;
 
+const RECORD_TYPES = ["video/webm;codecs=vp8,opus", "video/webm", "video/mp4"];
+
 const heading = "mb-2 mt-5 text-[17px] font-semibold";
 const center = "absolute inset-0 grid place-items-center p-6 text-center text-white";
 
@@ -29,6 +32,11 @@ export function Producer({ me }: { me: Me }) {
   const preview = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | null>(null);
   const peers = useRef(new Map<string, RTCPeerConnection>());
+  const recorder = useRef<MediaRecorder | null>(null);
+  const recording = useRef<Blob[]>([]);
+  const replay = useRef<Blob | null>(null);
+  const ending = useRef(false);
+  const [save, setSave] = useState<Save>(null);
   const [attempt, setAttempt] = useState(0);
   const [phase, setPhase] = useState<Phase>("starting");
   const [session, setSession] = useState<Session | null>(null);
@@ -85,6 +93,13 @@ export function Producer({ me }: { me: Me }) {
     };
   }, [session, phase]);
 
+  useEffect(() => {
+    if (save !== "saving") return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [save]);
+
   const connect = async (liveId: string, peerId: string, viewerId: string, sdp: string) => {
     const media = stream.current;
     if (!media) return;
@@ -103,14 +118,57 @@ export function Producer({ me }: { me: Me }) {
     }
   };
 
+  const record = () => {
+    const media = stream.current;
+    const type = RECORD_TYPES.find((t) => MediaRecorder.isTypeSupported(t));
+    if (!media || !type) return;
+    recording.current = [];
+    const rec = new MediaRecorder(media, { mimeType: type, videoBitsPerSecond: 1_000_000, audioBitsPerSecond: 64_000 });
+    rec.ondataavailable = (e) => {
+      if (e.data.size) recording.current.push(e.data);
+    };
+    rec.start(1000);
+    recorder.current = rec;
+  };
+
+  const stopRecording = () =>
+    new Promise<Blob | null>((resolve) => {
+      const rec = recorder.current;
+      recorder.current = null;
+      if (!rec) return resolve(null);
+      const done = () => resolve(recording.current.length ? new Blob(recording.current, { type: rec.mimeType }) : null);
+      if (rec.state === "inactive") return done();
+      rec.onstop = done;
+      rec.stop();
+    });
+
+  const upload = async (liveId: string) => {
+    const blob = replay.current;
+    if (!blob) return;
+    setSave("saving");
+    setError("");
+    const res = await fetch(`/api/livevideo/${liveId}/replay`, { method: "POST", headers: { "content-type": blob.type }, body: blob }).catch(() => null);
+    if (res?.ok) {
+      replay.current = null;
+      setSave("saved");
+      return;
+    }
+    const body = await res?.json().catch(() => null);
+    setError(body?.error ?? "We couldn't save your video. Check your connection and try again.");
+    setSave("failed");
+  };
+
   const finish = async () => {
-    if (!session) return;
+    if (!session || ending.current) return;
+    ending.current = true;
     setNow(Date.now());
     setPhase("ended");
+    replay.current = await stopRecording();
     peers.current.forEach((pc) => pc.close());
     peers.current.clear();
     stream.current?.getTracks().forEach((t) => t.stop());
     await stopLive(session.liveId);
+    await upload(session.liveId);
   };
 
   useLive<Broadcast>("broadcast", (e) => {
@@ -140,6 +198,7 @@ export function Producer({ me }: { me: Me }) {
     setSession({ ...result, startedAt });
     setNow(startedAt);
     setPhase("live");
+    record();
   };
 
   const elapsed = session ? clock(now - session.startedAt) : "0:00";
@@ -203,7 +262,7 @@ export function Producer({ me }: { me: Me }) {
             <button onClick={finish} className="h-9 w-full rounded-md bg-[#e41e3f] text-[15px] font-semibold text-white hover:brightness-95">
               End live video
             </button>
-          ) : phase === "ended" && session ? (
+          ) : phase === "ended" && session && save !== "saving" ? (
             <Link
               href={`/${me.username}/posts/${session.postId}`}
               className="flex h-9 w-full items-center justify-center rounded-md bg-blue text-[15px] font-semibold text-white hover:bg-blue-hover"
@@ -216,7 +275,7 @@ export function Producer({ me }: { me: Me }) {
               disabled={phase !== "ready"}
               className="h-9 w-full rounded-md bg-blue text-[15px] font-semibold text-white hover:bg-blue-hover disabled:bg-btn disabled:text-muted"
             >
-              {phase === "going" ? "Going live..." : "Go live"}
+              {phase === "going" ? "Going live..." : phase === "ended" ? "Saving your video..." : "Go live"}
             </button>
           )}
         </div>
@@ -278,6 +337,19 @@ export function Producer({ me }: { me: Me }) {
                       <p className="text-[13px] text-white/70">Peak viewers</p>
                     </div>
                   </div>
+                  {save && (
+                    <p className="mt-4 text-[15px] text-white/70">
+                      {save === "saving" ? "Saving your video..." : save === "saved" ? "Your video was saved to your post." : "Your video wasn't saved."}
+                    </p>
+                  )}
+                  {save === "failed" && session && (
+                    <button
+                      onClick={() => upload(session.liveId)}
+                      className="mt-3 h-9 rounded-md bg-white px-4 text-[15px] font-semibold text-black hover:bg-white/90"
+                    >
+                      Try again
+                    </button>
+                  )}
                 </div>
               </div>
             )}
