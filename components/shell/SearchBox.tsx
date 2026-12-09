@@ -3,14 +3,23 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Avatar } from "@/components/Avatar";
+import { GroupThumb } from "@/components/groups/GroupsNav";
 import { ChevronLeft, ClockIcon, CloseIcon, SearchIcon } from "@/components/icons";
+import { PageAvatar } from "@/components/pages/PageAvatar";
 import { BRAND } from "@/lib/brand";
-import type { Recent } from "@/lib/search";
+import type { Hit, Recent } from "@/lib/search";
 import { forget, getRecent, remember, typeahead } from "./search-actions";
 import { useDismiss } from "./useDismiss";
 
-type Person = { id: string; name: string; username: string; avatar: string | null; detail: string };
 type Row = { key: string; go: () => void; node: React.ReactNode };
+
+const hrefOf = (hit: Hit) => (hit.kind === "page" ? `/p/${hit.slug}` : hit.kind === "group" ? `/groups/${hit.slug}` : `/${hit.username}`);
+
+function Thumb({ hit }: { hit: Hit }) {
+  if (hit.kind === "page") return <PageAvatar page={hit} size={36} />;
+  if (hit.kind === "group") return <GroupThumb cover={hit.cover} name={hit.name} size={36} />;
+  return <Avatar user={hit} size={36} />;
+}
 
 export function SearchPlaceholder() {
   return (
@@ -32,7 +41,7 @@ export function SearchBox() {
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
   const [recent, setRecent] = useState<Recent[] | null>(null);
-  const [people, setPeople] = useState<Person[]>([]);
+  const [hits, setHits] = useState<Hit[]>([]);
   const [active, setActive] = useState(-1);
   const ref = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -44,7 +53,7 @@ export function SearchBox() {
 
   useEffect(() => {
     if (!open || !q.trim()) return;
-    const id = setTimeout(() => typeahead(q).then(setPeople), 150);
+    const id = setTimeout(() => typeahead(q).then(setHits), 150);
     return () => clearTimeout(id);
   }, [q, open]);
 
@@ -61,11 +70,11 @@ export function SearchBox() {
     router.push(`/search/top?q=${encodeURIComponent(text.trim())}`);
   };
 
-  const visit = (person: { id: string; username: string }) => {
-    remember({ targetId: person.id });
+  const visit = (hit: Hit) => {
+    if (hit.kind === "person") remember({ targetId: hit.id });
     close();
     setQ("");
-    router.push(`/${person.username}`);
+    router.push(hrefOf(hit));
   };
 
   const typing = q.trim().length > 0;
@@ -83,15 +92,15 @@ export function SearchBox() {
             </>
           ),
         },
-        ...people.map((p) => ({
-          key: p.id,
-          go: () => visit(p),
+        ...hits.map((hit) => ({
+          key: hit.id,
+          go: () => visit(hit),
           node: (
             <>
-              <Avatar user={p} size={36} />
+              <Thumb hit={hit} />
               <span className="min-w-0">
-                <span className="block truncate text-[15px] font-medium">{p.name}</span>
-                {p.detail && <span className="block truncate text-[13px] text-muted">{p.detail}</span>}
+                <span className="block truncate text-[15px] font-medium">{hit.name}</span>
+                {hit.detail && <span className="block truncate text-[13px] text-muted">{hit.detail}</span>}
               </span>
             </>
           ),
@@ -111,7 +120,7 @@ export function SearchBox() {
       ]
     : (recent ?? []).map((r) => ({
         key: r.id,
-        go: () => (r.user ? visit(r.user) : search(r.query ?? "")),
+        go: () => (r.user ? visit({ kind: "person", ...r.user }) : search(r.query ?? "")),
         node: (
           <>
             {r.user ? (
@@ -154,7 +163,7 @@ export function SearchBox() {
             onChange={(e) => {
               setQ(e.target.value);
               setActive(-1);
-              if (!e.target.value.trim()) setPeople([]);
+              if (!e.target.value.trim()) setHits([]);
             }}
             onKeyDown={(e) => {
               if (e.key === "ArrowDown") {
