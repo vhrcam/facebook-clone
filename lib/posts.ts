@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import type { Row } from "@libsql/client";
 import { topComments, type Comment } from "./comments";
 import { batch, placeholders, run } from "./db";
+import { liveByPosts, type LiveInfo } from "./livevideo";
 import { mediaUrl } from "./media";
 import { postReactions } from "./reactions";
 import { getUsers, type UserCard } from "./users";
@@ -27,6 +28,7 @@ export type PostBody = {
   page: PostPage | null;
   place: PostPage | null;
   lifeEvent: LifeEvent | null;
+  live: LiveInfo | null;
   kind: string;
   text: string | null;
   background: string | null;
@@ -88,7 +90,7 @@ export async function hydrate(rows: Row[], viewerId: string): Promise<Post[]> {
   const oph = placeholders(outer.length);
   const groupIds = [...new Set(all.map((r) => r.group_id as string | null).filter((id): id is string => !!id))];
   const pageIds = [...new Set(all.flatMap((r) => [r.page_id as string | null, r.place_id as string | null]).filter((id): id is string => !!id))];
-  const [media, tags, reactions, comments, shares, saved, top, groupRows, pageRows] = await Promise.all([
+  const [media, tags, reactions, comments, shares, saved, top, groupRows, pageRows, lives] = await Promise.all([
     run(
       `select pm.post_id, m.id, m.width, m.height, m.duration, m.poster_id from post_media pm join media m on m.id = pm.media_id
        where pm.post_id in (${ph}) order by pm.post_id, pm.position`,
@@ -109,6 +111,7 @@ export async function hydrate(rows: Row[], viewerId: string): Promise<Post[]> {
         )
       : null,
     pageIds.length ? run(`select id, slug, name, avatar_id from pages where id in (${placeholders(pageIds.length)})`, pageIds) : null,
+    liveByPosts(all.filter((r) => r.kind === "live").map((r) => r.id as string)),
   ]);
   const pagesBy = new Map(
     (pageRows?.rows ?? []).map((g) => [g.id as string, { id: g.id as string, slug: g.slug as string, name: g.name as string, avatar: mediaUrl(g.avatar_id as string | null) }]),
@@ -144,6 +147,7 @@ export async function hydrate(rows: Row[], viewerId: string): Promise<Post[]> {
     page: r.page_id ? (pagesBy.get(r.page_id as string) ?? null) : null,
     place: r.place_id ? (pagesBy.get(r.place_id as string) ?? null) : null,
     lifeEvent: parseLifeEvent(r.life_event),
+    live: lives.get(r.id as string) ?? null,
     kind: r.kind as string,
     text: (r.text as string | null) || null,
     background: (r.background as string | null) || null,
