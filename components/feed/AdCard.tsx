@@ -7,6 +7,7 @@ import { InfoIcon, ProfileIcon } from "@/components/messenger/icons";
 import { useDismiss } from "@/components/shell/useDismiss";
 import type { Ad } from "@/lib/ads";
 import { hideAd, hideAdvertiser, reportAd } from "./actions";
+import { AdExperience } from "./AdExperience";
 import { Dialog } from "./Dialog";
 import { CommentIcon, HideIcon, LikeIcon, ShareIcon } from "./icons";
 import { compact, PostText } from "./PostCard";
@@ -116,7 +117,9 @@ type Gone = "ad" | "advertiser" | "reported";
 
 export function AdCard({ ad }: { ad: Ad }) {
   const [gone, setGone] = useState<Gone | null>(null);
-  const [dialog, setDialog] = useState<"why" | "report" | null>(null);
+  const [dialog, setDialog] = useState<"why" | "report" | "cta" | null>(null);
+  const [submitted, setSubmitted] = useState(ad.submitted);
+  const cta = () => setDialog("cta");
   const stat = "flex h-9 items-center gap-1.5 px-2 text-[15px] text-muted";
   const hide = (how: "ad" | "advertiser", on: boolean) => {
     setGone(on ? how : null);
@@ -174,16 +177,16 @@ export function AdCard({ ad }: { ad: Ad }) {
       </header>
       <PostText text={ad.text} className="px-4 pb-3" />
       {ad.image && (
-        <div className="relative aspect-[1.91/1] w-full bg-wash">
+        <button type="button" tabIndex={-1} aria-hidden="true" onClick={cta} className="relative block aspect-[1.91/1] w-full bg-wash">
           <Image src={ad.image} alt="" fill sizes="680px" className="object-cover" />
-        </div>
+        </button>
       )}
       <div className="flex items-center gap-3 bg-wash px-4 py-3">
-        <div className="min-w-0 flex-1">
+        <button type="button" tabIndex={-1} onClick={cta} className="min-w-0 flex-1 text-left">
           <div className="truncate text-[13px] text-muted uppercase">{ad.domain}</div>
           <div className="truncate text-[17px] leading-6 font-semibold">{ad.headline}</div>
-        </div>
-        <button type="button" className="h-9 shrink-0 rounded-md bg-btn px-3 text-[15px] font-semibold hover:bg-press">
+        </button>
+        <button type="button" onClick={cta} className="h-9 shrink-0 rounded-md bg-btn px-3 text-[15px] font-semibold hover:bg-press">
           {ad.cta}
         </button>
       </div>
@@ -207,6 +210,7 @@ export function AdCard({ ad }: { ad: Ad }) {
         </span>
       </div>
       {dialog === "why" && <WhyDialog ad={ad} onHideAll={() => hide("advertiser", true)} onClose={() => setDialog(null)} />}
+      {dialog === "cta" && <AdExperience ad={ad} submitted={submitted} onSubmitted={setSubmitted} onClose={() => setDialog(null)} />}
       {dialog === "report" && <ReportDialog what="ad" who={ad.advertiser} reasons={AD_REASONS} onSubmit={report} onClose={() => setDialog(null)} />}
     </article>
   );
