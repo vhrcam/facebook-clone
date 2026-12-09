@@ -6,6 +6,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { Avatar } from "@/components/Avatar";
 import { GroupThumb } from "@/components/groups/GroupsNav";
 import { GroupsIcon } from "@/components/groups/icons";
+import { LivePlayer } from "@/components/livevideo/LivePlayer";
 import { NameLink } from "@/components/NameLink";
 import { PageAvatar } from "@/components/pages/PageAvatar";
 import { AudienceFriendsIcon, CloseIcon, GlobeIcon, LockIcon } from "@/components/icons";
@@ -177,7 +178,8 @@ export function Headline({ post }: { post: PostBody }) {
       )}
       {kind === "avatar" && ` updated ${his(author.gender)} profile picture.`}
       {kind === "cover" && ` updated ${his(author.gender)} cover photo.`}
-      {kind !== "avatar" && kind !== "cover" && doing && (
+      {kind === "live" && post.live && (post.live.status === "live" ? " is live now." : " was live.")}
+      {kind !== "avatar" && kind !== "cover" && kind !== "live" && doing && (
         <>
           {" is "}
           {feeling && `${feelingEmoji(feeling)} feeling ${feeling}`}
@@ -256,11 +258,12 @@ function Content({ post, plain }: { post: PostBody; plain?: boolean }) {
   const bg = !post.photos.length ? backgroundOf(post.background) : null;
   const big = !plain && !post.photos.length && !bg && !post.lifeEvent && !!post.text && post.text.length <= 85 && post.text.split("\n").length <= 3;
   if (post.kind === "avatar" && post.photos[0]) return <ProfilePicture post={post} />;
+  const player = post.live && (post.live.status === "live" || !post.live.replay);
   return (
     <>
-      {post.text && !bg && <PostText text={post.text} big={big} className={`px-4 ${post.photos.length || post.lifeEvent ? "pb-3" : "pb-4"}`} />}
+      {post.text && !bg && <PostText text={post.text} big={big && !post.live} className={`px-4 ${post.photos.length || post.lifeEvent || post.live ? "pb-3" : "pb-4"}`} />}
       {post.text && bg && <BackgroundText text={post.text} background={bg} />}
-      {post.photos.length > 0 && <PhotoGrid photos={post.photos} link />}
+      {player ? <LivePlayer live={post.live!} /> : post.photos.length > 0 && <PhotoGrid photos={post.photos} link />}
       {post.lifeEvent && (
         <div className={post.photos.length ? "pt-4" : ""}>
           <LifeEventCard event={post.lifeEvent} />
@@ -278,7 +281,7 @@ function SharedCard({ post }: { post: PostBody }) {
         <ProfilePicture post={post} />
       ) : (
         <>
-          {post.photos.length > 0 && <PhotoGrid photos={post.photos} link />}
+          {post.live && (post.live.status === "live" || !post.live.replay) ? <LivePlayer live={post.live} /> : post.photos.length > 0 && <PhotoGrid photos={post.photos} link />}
           {post.text && bg && <BackgroundText text={post.text} background={bg} />}
         </>
       )}
