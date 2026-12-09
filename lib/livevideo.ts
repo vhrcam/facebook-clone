@@ -2,7 +2,9 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import type { Row } from "@libsql/client";
 import { batch, placeholders, run } from "./db";
+import { friendIds } from "./friends";
 import { isOnline, publish } from "./live";
+import { notify } from "./notifications";
 import { canSee, createPost, postAudience, type Audience } from "./posts";
 import { CARD_COLUMNS, toCard, type UserCard } from "./users";
 
@@ -60,6 +62,7 @@ export async function goLive(userId: string, text: string, audience: Audience) {
   const postId = await createPost({ authorId: userId, kind: "live", text: text.trim().slice(0, 5000) || null, audience });
   const liveId = randomUUID();
   await run("insert into live_videos (id, user_id, post_id, status, started_at) values (?, ?, ?, 'live', ?)", [liveId, userId, postId, Date.now()]);
+  if (audience !== "only_me") for (const id of await friendIds(userId)) await notify({ userId: id, actorId: userId, type: "live", postId });
   return { liveId, postId };
 }
 
