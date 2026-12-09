@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { Avatar } from "@/components/Avatar";
 import { FeelingColor, LifeUpdateColor, LiveVideoColor, PhotoColor, TagPeopleColor } from "@/components/icons";
@@ -8,9 +9,18 @@ import type { UserCard } from "@/lib/users";
 import { CreatePost, type PostAs, type PostPlace, type Start } from "./CreatePost";
 import { useMe } from "./me";
 
-function Labeled({ icon, label, onClick }: { icon: ReactNode; label: string; onClick?: () => void }) {
+const labeled = "flex h-10 flex-1 items-center justify-center gap-2 rounded-lg text-[15px] font-semibold text-muted hover:bg-hover";
+
+function Labeled({ icon, label, onClick, href }: { icon: ReactNode; label: string; onClick?: () => void; href?: string }) {
+  if (href)
+    return (
+      <Link href={href} className={labeled}>
+        {icon}
+        {label}
+      </Link>
+    );
   return (
-    <button type="button" onClick={onClick} className="flex h-10 flex-1 items-center justify-center gap-2 rounded-lg text-[15px] font-semibold text-muted hover:bg-hover">
+    <button type="button" onClick={onClick} className={labeled}>
       {icon}
       {label}
     </button>
@@ -52,9 +62,9 @@ export function ComposerCard({
         </button>
         {!profile && !target && !group && !page && (
           <>
-            <button type="button" title="Live video" className={icon}>
+            <Link href="/live/producer" title="Live video" className={icon}>
               <LiveVideoColor width={24} height={24} />
-            </button>
+            </Link>
             <button type="button" title="Photo/video" onClick={() => setOpen("photo")} className={icon}>
               <PhotoColor width={24} height={24} />
             </button>
@@ -79,7 +89,7 @@ export function ComposerCard({
             </>
           ) : (
             <>
-              <Labeled icon={<LiveVideoColor width={24} height={24} />} label="Live video" />
+              <Labeled icon={<LiveVideoColor width={24} height={24} />} label="Live video" href="/live/producer" />
               <Labeled icon={<PhotoColor width={24} height={24} />} label="Photo/video" onClick={() => setOpen("photo")} />
               <Labeled icon={<LifeUpdateColor width={24} height={24} />} label="Life update" onClick={() => setOpen("life")} />
             </>
