@@ -6,7 +6,8 @@ import { mediaUrl } from "./media";
 import { CARD_COLUMNS, getUsers, toCard, type UserCard } from "./users";
 
 export type PersonResult = { user: UserCard; rel: Relationship; mutual: number; city: string | null; work: string | null };
-export type Recent = { id: string; query: string | null; user: UserCard | null };
+export type Recent = { id: string; query: string | null; hit: Hit | null };
+export type SearchEntry = { query?: string; targetId?: string; pageId?: string; groupId?: string };
 export type Hit =
   | { kind: "person"; id: string; name: string; username: string; avatar: string | null; detail?: string }
   | { kind: "page"; id: string; slug: string; name: string; avatar: string | null; detail?: string }
@@ -89,31 +90,48 @@ export async function searchPeople(viewerId: string, q: string, limit = 20): Pro
   );
 }
 
-export async function recordSearch(userId: string, entry: { query?: string; targetId?: string }) {
-  const query = entry.targetId ? null : entry.query?.trim().slice(0, 100) || null;
-  if (!query && !entry.targetId) return;
-  await run("delete from recent_searches where user_id = ? and coalesce(target_id, '') = ? and coalesce(lower(query), '') = ?", [
-    userId,
-    entry.targetId ?? "",
-    query?.toLowerCase() ?? "",
-  ]);
-  await run("insert into recent_searches (id, user_id, query, target_id, searched_at) values (?, ?, ?, ?, ?)", [
+export async function recordSearch(userId: string, entry: SearchEntry) {
+  const target = entry.targetId ?? null;
+  const page = entry.pageId ?? null;
+  const group = entry.groupId ?? null;
+  const query = target || page || group ? null : entry.query?.trim().slice(0, 100) || null;
+  if (!query && !target && !page && !group) return;
+  await run(
+    `delete from recent_searches where user_id = ? and coalesce(target_id, '') = ? and coalesce(page_id, '') = ?
+       and coalesce(group_id, '') = ? and coalesce(lower(query), '') = ?`,
+    [userId, target ?? "", page ?? "", group ?? "", query?.toLowerCase() ?? ""],
+  );
+  await run("insert into recent_searches (id, user_id, query, target_id, page_id, group_id, searched_at) values (?, ?, ?, ?, ?, ?, ?)", [
     randomUUID(),
     userId,
     query,
-    entry.targetId ?? null,
+    target,
+    page,
+    group,
     Date.now(),
   ]);
 }
 
 export async function recentSearches(userId: string, limit = 8): Promise<Recent[]> {
-  const { rows } = await run("select id, query, target_id from recent_searches where user_id = ? order by searched_at desc limit ?", [userId, limit]);
+  const { rows } = await run(
+    `select r.id, r.query, r.target_id, pg.id as page_id, pg.slug as page_slug, pg.name as page_name, pg.avatar_id as page_avatar,
+       g.id as group_id, g.slug as group_slug, g.name as group_name, g.cover_id as group_cover
+     from recent_searches r left join pages pg on pg.id = r.page_id left join groups g on g.id = r.group_id
+     where r.user_id = ? order by r.searched_at desc limit ?`,
+    [userId, limit],
+  );
   const users = await getUsers(rows.map((r) => r.target_id as string).filter(Boolean));
-  return rows.map((r) => ({
-    id: r.id as string,
-    query: (r.query as string | null) ?? null,
-    user: r.target_id ? (users.get(r.target_id as string) ?? null) : null,
-  }));
+  return rows.map((r) => {
+    const user = r.target_id ? users.get(r.target_id as string) : undefined;
+    const hit: Hit | null = user
+      ? { kind: "person", ...user }
+      : r.page_id
+        ? { kind: "page", id: r.page_id as string, slug: r.page_slug as string, name: r.page_name as string, avatar: mediaUrl(r.page_avatar as string | null) }
+        : r.group_id
+          ? { kind: "group", id: r.group_id as string, slug: r.group_slug as string, name: r.group_name as string, cover: mediaUrl(r.group_cover as string | null) }
+          : null;
+    return { id: r.id as string, query: (r.query as string | null) ?? null, hit };
+  });
 }
 
 export async function removeRecent(userId: string, id: string) {

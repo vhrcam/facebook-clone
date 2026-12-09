@@ -71,7 +71,7 @@ export function SearchBox() {
   };
 
   const visit = (hit: Hit) => {
-    if (hit.kind === "person") remember({ targetId: hit.id });
+    remember(hit.kind === "person" ? { targetId: hit.id } : hit.kind === "page" ? { pageId: hit.id } : { groupId: hit.id });
     close();
     setQ("");
     router.push(hrefOf(hit));
@@ -120,17 +120,17 @@ export function SearchBox() {
       ]
     : (recent ?? []).map((r) => ({
         key: r.id,
-        go: () => (r.user ? visit({ kind: "person", ...r.user }) : search(r.query ?? "")),
+        go: () => (r.hit ? visit(r.hit) : search(r.query ?? "")),
         node: (
           <>
-            {r.user ? (
-              <Avatar user={r.user} size={36} />
+            {r.hit ? (
+              <Thumb hit={r.hit} />
             ) : (
               <span className="grid h-9 w-9 place-items-center rounded-full bg-btn text-muted">
                 <ClockIcon width={18} height={18} />
               </span>
             )}
-            <span className="flex-1 truncate text-[15px] font-medium">{r.user?.name ?? r.query}</span>
+            <span className="flex-1 truncate text-[15px] font-medium">{r.hit?.name ?? r.query}</span>
             <button
               aria-label="Remove"
               onClick={(e) => {

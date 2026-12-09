@@ -1,7 +1,7 @@
 "use server";
 
 import { memberCount, privacyName } from "@/components/groups/format";
-import { recentSearches, recordSearch, removeRecent, searchPeople, suggestGroups, suggestPages, type Hit } from "@/lib/search";
+import { recentSearches, recordSearch, removeRecent, searchPeople, suggestGroups, suggestPages, type Hit, type SearchEntry } from "@/lib/search";
 import { currentUser } from "@/lib/session";
 
 export async function typeahead(q: string): Promise<Hit[]> {
@@ -45,7 +45,7 @@ export async function getRecent() {
   return recentSearches(user.id);
 }
 
-export async function remember(entry: { query?: string; targetId?: string }) {
+export async function remember(entry: SearchEntry) {
   const user = await currentUser();
   await recordSearch(user.id, entry);
 }
