@@ -259,7 +259,7 @@ function ShopDialog({ ad, shop, onClose }: { ad: Ad; shop: AdShop; onClose: () =
         <div className="flex shrink-0 items-center gap-2 border-b border-line px-4 py-2">
           <AdLogo ad={ad} size={28} />
           <span className="min-w-0 flex-1 truncate text-[15px] font-semibold">Shop</span>
-          <button type="button" onClick={() => setView({ at: "cart" })} aria-label={`Cart, ${count} items`} className={`${secondary} relative flex items-center gap-1.5`}>
+          <button type="button" onClick={() => setView({ at: "cart" })} aria-label={`Cart, ${count} ${count === 1 ? "item" : "items"}`} className={`${secondary} relative flex items-center gap-1.5`}>
             <CartIcon />
             Cart
             {count > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-red px-1 text-[12px] text-white">{count}</span>}
