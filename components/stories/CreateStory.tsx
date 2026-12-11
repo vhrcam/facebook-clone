@@ -114,7 +114,7 @@ export function CreateStory({ me, actions }: { me: Me; actions: ReactNode }) {
   );
 
   return (
-    <StoryFrame panel={panel} actions={actions}>
+    <StoryFrame panel={panel} actions={actions} stack={!!mode}>
       <input
         ref={picker}
         type="file"
@@ -142,7 +142,7 @@ export function CreateStory({ me, actions }: { me: Me; actions: ReactNode }) {
           </button>
         </div>
       ) : (
-        <div className="flex h-full items-center justify-center p-8 pt-16">
+        <div className="flex h-full items-center justify-center p-4 md:p-8 md:pt-16">
           <div className="flex h-full max-h-[780px] w-full max-w-[900px] flex-col rounded-lg bg-card p-4 shadow-card">
             <div className="mb-3 text-[15px] font-semibold">Preview</div>
             <div className="flex min-h-0 flex-1 items-center justify-center rounded-lg bg-[#18191a] p-4">
