@@ -36,7 +36,7 @@ function Comments({ reel, onClose }: { reel: Post; onClose: () => void }) {
       .then(setData, () => setData({ comments: [], more: false }));
   }, [reel.id]);
   return (
-    <aside aria-label="Comments" className="flex h-full w-[380px] shrink-0 flex-col bg-card">
+    <aside aria-label="Comments" className="flex h-full w-[380px] shrink-0 flex-col bg-card max-md:fixed max-md:inset-0 max-md:z-40 max-md:w-full">
       <div className="flex h-14 shrink-0 items-center justify-between border-b border-line px-4">
         <span className="text-[17px] font-semibold">Comments</span>
         <button type="button" aria-label="Close comments" onClick={onClose} className="grid h-9 w-9 place-items-center rounded-full bg-btn text-icon hover:bg-press">
@@ -66,6 +66,7 @@ export function ReelsViewer({ reels, startId, actions }: { reels: Post[]; startI
   const [talk, setTalk] = useState(false);
   const video = useRef<HTMLVideoElement>(null);
   const wheel = useRef(0);
+  const touch = useRef<number | null>(null);
   const reel = useLivePost(reels[index] ?? reels[0]);
   const clip = reel?.photos.find((p) => p.video);
   const go = (step: number) => {
@@ -120,6 +121,14 @@ export function ReelsViewer({ reels, startId, actions }: { reels: Post[]; startI
           wheel.current = Date.now();
           go(e.deltaY > 0 ? 1 : -1);
         }}
+        onTouchStart={(e) => (touch.current = e.touches[0].clientY)}
+        onTouchEnd={(e) => {
+          const start = touch.current;
+          touch.current = null;
+          if (start === null) return;
+          const dy = e.changedTouches[0].clientY - start;
+          if (Math.abs(dy) > 60) go(dy < 0 ? 1 : -1);
+        }}
       >
         <div className="absolute top-2 left-4 z-30 flex items-center gap-2">
           <Link href="/" aria-label="Close" className="grid h-10 w-10 place-items-center rounded-full bg-white/20 text-white hover:bg-white/30">
@@ -130,8 +139,8 @@ export function ReelsViewer({ reels, startId, actions }: { reels: Post[]; startI
           </Link>
         </div>
         {!talk && <div className="absolute top-2 right-4 z-30">{actions}</div>}
-        <div className="flex h-[calc(100vh-32px)] items-end gap-4">
-          <div className="relative h-full overflow-hidden rounded-xl bg-neutral-900" style={{ aspectRatio: "9 / 16" }}>
+        <div className="relative flex h-[calc(100dvh-64px)] w-full items-end gap-4 px-2 max-md:mt-14 md:h-[calc(100vh-32px)] md:w-auto md:px-0">
+          <div className="relative h-full overflow-hidden rounded-xl bg-neutral-900 max-md:w-full md:aspect-[9/16]">
             <video
               key={reel.id}
               ref={video}
@@ -155,7 +164,7 @@ export function ReelsViewer({ reels, startId, actions }: { reels: Post[]; startI
                 {muted ? <SoundOffIcon width={20} height={20} /> : <SoundOnIcon width={20} height={20} />}
               </button>
             </div>
-            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent px-4 pt-16 pb-4 text-white">
+            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent px-4 pt-16 pb-4 text-white max-md:pr-20">
               <Link href={`/${reel.author.username}`} className="flex items-center gap-2">
                 <Avatar user={reel.author} size={32} />
                 <span className="text-[15px] font-semibold hover:underline">{reel.author.name}</span>
@@ -167,7 +176,7 @@ export function ReelsViewer({ reels, startId, actions }: { reels: Post[]; startI
               <div className="h-full bg-white" style={{ width: `${progress * 100}%` }} />
             </div>
           </div>
-          <div className="flex flex-col items-center gap-4 pb-2 text-[13px] font-semibold text-white">
+          <div className="flex flex-col items-center gap-4 pb-2 text-[13px] font-semibold text-white max-md:absolute max-md:right-4 max-md:bottom-6 max-md:z-10">
             <div className="flex flex-col items-center gap-1">
               <ReactionButton mine={mine} onReact={react} className={round} label={mine ? reactionOf(mine).label : "Like"} pickerClass="right-0">
                 {mine === "like" ? (
@@ -194,7 +203,7 @@ export function ReelsViewer({ reels, startId, actions }: { reels: Post[]; startI
             </div>
           </div>
         </div>
-        <div className="absolute top-1/2 right-6 flex -translate-y-1/2 flex-col gap-3">
+        <div className="absolute top-1/2 right-6 hidden -translate-y-1/2 flex-col gap-3 md:flex">
           <button type="button" aria-label="Previous reel" disabled={index === 0} onClick={() => go(-1)} className={`${round} disabled:opacity-30`}>
             <ChevronDown className="rotate-180" />
           </button>
