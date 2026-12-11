@@ -1,8 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Avatar } from "@/components/Avatar";
-import { CaretDown, CheckInColor, CloseIcon, DotsIcon, FeelingColor, LifeUpdateColor, PhotoColor, TagPeopleColor } from "@/components/icons";
+import { CaretDown, CheckInColor, CloseIcon, DotsIcon, FeelingColor, LifeUpdateColor, LiveVideoColor, PhotoColor, TagPeopleColor } from "@/components/icons";
 import { PageAvatar } from "@/components/pages/PageAvatar";
 import type { Audience, Post, PostGroup, PostPage } from "@/lib/posts";
 import type { UserCard } from "@/lib/users";
@@ -22,7 +23,7 @@ import { announcePost, patchPost } from "./store";
 export type Start = "text" | "photo" | "feeling" | "tags" | "audience" | "place" | "life";
 export type PostPlace = Pick<PostGroup, "id" | "name" | "privacy">;
 export type PostAs = Pick<PostPage, "id" | "name" | "avatar">;
-type View = "main" | "audience" | "feeling" | "tags" | "place" | "life";
+type View = "main" | "audience" | "feeling" | "tags" | "place" | "life" | "more";
 
 const today = () => {
   const d = new Date();
@@ -352,6 +353,53 @@ export function CreatePost({
       </Dialog>
     );
 
+  if (view === "more") {
+    const item = "flex w-full items-center gap-3 rounded-lg p-2 text-left text-[15px] font-semibold hover:bg-hover";
+    return (
+      <Dialog title="Add to your post" onClose={onClose} full onBack={() => setView("main")}>
+        <div className="grid grid-cols-1 gap-1 p-2 sm:grid-cols-2">
+          <button
+            type="button"
+            onClick={() => {
+              setPhotoBox(true);
+              setView("main");
+            }}
+            className={item}
+          >
+            <PhotoColor width={24} height={24} />
+            Photo/video
+          </button>
+          {!page && (
+            <button type="button" onClick={() => setView("tags")} className={item}>
+              <TagPeopleColor width={24} height={24} />
+              Tag people
+            </button>
+          )}
+          <button type="button" onClick={() => setView("feeling")} className={item}>
+            <FeelingColor width={24} height={24} />
+            Feeling/activity
+          </button>
+          <button type="button" onClick={() => setView("place")} className={item}>
+            <CheckInColor width={24} height={24} />
+            Check in
+          </button>
+          {!page && !place && (
+            <button type="button" onClick={() => setView("life")} className={item}>
+              <LifeUpdateColor width={24} height={24} />
+              Life update
+            </button>
+          )}
+          {!post && !page && !place && !target && (
+            <Link href="/live/producer" onClick={onClose} className={item}>
+              <LiveVideoColor width={24} height={24} />
+              Live video
+            </Link>
+          )}
+        </div>
+      </Dialog>
+    );
+  }
+
   if (view === "life")
     return (
       <Dialog title="Life update" onClose={onClose} full onBack={() => setView("main")}>
@@ -622,7 +670,7 @@ export function CreatePost({
               <LifeUpdateColor width={24} height={24} />
             </button>
           )}
-          <button type="button" title="More" className={`${tool} text-icon`}>
+          <button type="button" title="More" onClick={() => setView("more")} className={`${tool} text-icon`}>
             <DotsIcon />
           </button>
         </div>
