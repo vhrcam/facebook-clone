@@ -105,7 +105,7 @@ export async function listNotifications(userId: string, opts: { unread?: boolean
      left join groups g on g.id = n.group_id
      left join events e on e.id = n.event_id
      left join pages pg on pg.id = n.page_id
-     where n.user_id = ? ${opts.unread ? "and n.read_at is null" : ""}
+     where n.user_id = ? and n.removed_at is null ${opts.unread ? "and n.read_at is null" : ""}
      order by n.created_at desc limit ?`,
     [userId, opts.limit ?? 30],
   );
@@ -175,6 +175,10 @@ export async function markUnread(userId: string, id: string) {
   await run("update notifications set read_at = null where id = ? and user_id = ?", [id, userId]);
 }
 
+const DAILY = "('birthday', 'memory')";
+
 export async function removeNotification(userId: string, id: string) {
-  await run("delete from notifications where id = ? and user_id = ?", [id, userId]);
+  const now = Date.now();
+  await run(`update notifications set removed_at = ?, seen_at = coalesce(seen_at, ?), read_at = coalesce(read_at, ?) where id = ? and user_id = ? and type in ${DAILY}`, [now, now, now, id, userId]);
+  await run(`delete from notifications where id = ? and user_id = ? and type not in ${DAILY}`, [id, userId]);
 }
