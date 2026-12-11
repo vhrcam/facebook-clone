@@ -82,7 +82,7 @@ export function CommentBox({
   const area = useRef<HTMLTextAreaElement>(null);
   const file = useRef<HTMLInputElement>(null);
   const ready = (!!text.trim() || !!photo) && !busy;
-  const open = focused || !!text || !!photo || emoji || gifs;
+  const open = focused || !!text || !!photo || emoji || gifs || stickers;
 
   const submit = async (sticker?: string, gif?: Gif) => {
     if (!sticker && !gif && !ready) return;
@@ -154,10 +154,18 @@ export function CommentBox({
               <button type="button" className={`${tool} ${open ? "" : "@max-[420px]:hidden"}`} title="Comment with an avatar sticker">
                 <AvatarStickerIcon width={16} height={16} />
               </button>
-              <button type="button" className={tool} title="Insert an emoji" onMouseDown={(e) => e.preventDefault()} onClick={() => setEmoji(!emoji)}>
+              <button
+                type="button"
+                className={tool}
+                title="Insert an emoji"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  setEmoji(!emoji);
+                }}
+              >
                 <SmileIcon width={16} height={16} />
               </button>
-              <button type="button" className={tool} title="Attach a photo" onClick={() => file.current?.click()}>
+              <button type="button" className={tool} title="Attach a photo" onMouseDown={(e) => e.preventDefault()} onClick={() => file.current?.click()}>
                 <CameraOutline width={16} height={16} />
               </button>
               <button
@@ -165,6 +173,7 @@ export function CommentBox({
                 className={`${tool} ${open ? "" : "@max-[420px]:hidden"}`}
                 title="Comment with a GIF"
                 aria-expanded={gifs}
+                onMouseDown={(e) => e.preventDefault()}
                 onClick={() => {
                   setEmoji(false);
                   setStickers(false);
@@ -178,6 +187,7 @@ export function CommentBox({
                 className={`${tool} ${open ? "" : "@max-[420px]:hidden"}`}
                 title="Comment with a sticker"
                 aria-expanded={stickers}
+                onMouseDown={(e) => e.preventDefault()}
                 onClick={() => {
                   setEmoji(false);
                   setGifs(false);
