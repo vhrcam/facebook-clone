@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { NotificationSections } from "@/components/shell/NotificationList";
+import { ensureMemoryNotifications } from "@/lib/memories";
 import { ensureBirthdayNotifications, listNotifications, markSeen } from "@/lib/notifications";
 import { currentUser } from "@/lib/session";
 
@@ -10,7 +11,7 @@ export const metadata: Metadata = { title: "Notifications" };
 async function All() {
   await connection();
   const user = await currentUser();
-  await ensureBirthdayNotifications(user.id);
+  await Promise.all([ensureBirthdayNotifications(user.id), ensureMemoryNotifications(user.id)]);
   const list = await listNotifications(user.id, { limit: 100 });
   await markSeen(user.id);
   return <NotificationSections list={list} />;

@@ -283,6 +283,7 @@ const COLUMNS: [table: string, column: string, definition: string][] = [
   ["recent_searches", "page_id", "text references pages(id) on delete cascade"],
   ["recent_searches", "group_id", "text references groups(id) on delete cascade"],
   ["ads", "experience", "text"],
+  ["users", "memory_notifications", "integer not null default 1"],
 ];
 
 const LATE_INDEXES = [`create index if not exists posts_group on posts (group_id, created_at)`, `create index if not exists posts_page on posts (page_id, created_at)`];

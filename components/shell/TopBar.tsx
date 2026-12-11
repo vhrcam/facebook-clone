@@ -6,6 +6,7 @@ import { MessengerButton } from "@/components/messenger/MessengerButton";
 import { BRAND } from "@/lib/brand";
 import { requestCount } from "@/lib/friends";
 import { unreadCount } from "@/lib/messages";
+import { ensureMemoryNotifications } from "@/lib/memories";
 import { ensureBirthdayNotifications, unseenCount } from "@/lib/notifications";
 import { currentUser } from "@/lib/session";
 import { AccountMenu } from "./AccountMenu";
@@ -32,7 +33,7 @@ async function Search() {
 
 async function Actions() {
   const user = await currentUser();
-  await ensureBirthdayNotifications(user.id);
+  await Promise.all([ensureBirthdayNotifications(user.id), ensureMemoryNotifications(user.id)]);
   const unseen = await unseenCount(user.id);
   return (
     <div className="flex items-center gap-2">
@@ -66,7 +67,7 @@ const smallRound = "relative grid h-9 w-9 place-items-center rounded-full bg-btn
 
 async function PhoneBar() {
   const user = await currentUser();
-  await ensureBirthdayNotifications(user.id);
+  await Promise.all([ensureBirthdayNotifications(user.id), ensureMemoryNotifications(user.id)]);
   const [requests, unseen, unread] = await Promise.all([requestCount(user.id), unseenCount(user.id), unreadCount(user.id)]);
   return (
     <>

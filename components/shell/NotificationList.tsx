@@ -32,6 +32,7 @@ function message(n: Notification) {
     case "timeline_post": return " posted on your profile.";
     case "share": return " shared your post.";
     case "birthday": return "";
+    case "memory": return "";
     case "relationship_request": return " added you to their relationship status.";
     case "relationship_accept": return " confirmed your relationship.";
     case "live": return `${n.liveNow ? " is live now" : " was live"}${quote(n.postText)}`;
@@ -64,6 +65,7 @@ const them = (gender: string) => (gender === "male" ? "him" : gender === "female
 
 function href(n: Notification) {
   if (n.type === "birthday") return "/events/birthdays";
+  if (n.type === "memory") return "/memories";
   if (n.group && n.type === "group_request") return `/groups/${n.group.slug}/requests`;
   if (n.group && (n.type === "group_invite" || n.type === "group_approved")) return `/groups/${n.group.slug}`;
   if (n.event) return `/events/${n.event.id}`;
@@ -82,6 +84,15 @@ function TypeBadge({ n }: { n: Notification }) {
       <span className={`${wrap} bg-[#f3425f]`}>
         <svg viewBox="0 0 20 20" width="15" height="15" fill="#fff" aria-hidden>
           <path d="M7 2.5c1.1 0 2.2.7 3 1.7.8-1 1.9-1.7 3-1.7a2.5 2.5 0 0 1 2.2 3.7H17a1.5 1.5 0 0 1 1.5 1.5v1.6H11V6h-2v3.3H1.5V7.7A1.5 1.5 0 0 1 3 6.2h1.8A2.5 2.5 0 0 1 7 2.5zM2.5 10.8H9V17H4a1.5 1.5 0 0 1-1.5-1.5zm8.5 0h6.5v4.7A1.5 1.5 0 0 1 16 17h-5z" />
+        </svg>
+      </span>
+    );
+  }
+  if (n.type === "memory") {
+    return (
+      <span className={`${wrap} bg-blue`}>
+        <svg viewBox="0 0 20 20" width="16" height="16" fill="#fff" aria-hidden>
+          <path d="M10 2a8 8 0 1 1 0 16 8 8 0 0 1 0-16zm0 3.25a.9.9 0 0 0-.9.9V10c0 .3.15.58.4.75l2.9 1.95a.9.9 0 1 0 1-1.5L10.9 9.52V6.15a.9.9 0 0 0-.9-.9z" />
         </svg>
       </span>
     );
@@ -198,6 +209,8 @@ export function NotificationRow({ n, onOpen }: { n: Notification; onOpen?: () =>
             <>
               Today is <b className={`font-semibold ${read ? "" : "text-text"}`}>{n.actor.name}</b>&apos;s birthday. Help {them(n.actor.gender)} celebrate!
             </>
+          ) : n.type === "memory" ? (
+            <>You have memories to look back on today.</>
           ) : (
             <>
               <b className={`font-semibold ${read ? "" : "text-text"}`}>{n.actor.name}</b>

@@ -1,11 +1,12 @@
 "use server";
 
+import { ensureMemoryNotifications } from "@/lib/memories";
 import { ensureBirthdayNotifications, listNotifications, markAllRead, markRead, markSeen, markUnread, removeNotification, unseenCount } from "@/lib/notifications";
 import { currentUser } from "@/lib/session";
 
 export async function loadNotifications(unread = false) {
   const user = await currentUser();
-  await ensureBirthdayNotifications(user.id);
+  await Promise.all([ensureBirthdayNotifications(user.id), ensureMemoryNotifications(user.id)]);
   const list = await listNotifications(user.id, { unread });
   await markSeen(user.id);
   return list;

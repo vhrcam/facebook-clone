@@ -25,7 +25,8 @@ export type NotificationType =
   | "event_going"
   | "page_follow"
   | "page_invite"
-  | "live";
+  | "live"
+  | "memory";
 
 type Target = {
   userId: string;
@@ -156,7 +157,7 @@ export async function markAllRead(userId: string) {
   ]);
 }
 
-const START_OF_TODAY = "strftime('%s', 'now', 'localtime', 'start of day', 'utc') * 1000";
+export const START_OF_TODAY = "strftime('%s', 'now', 'localtime', 'start of day', 'utc') * 1000";
 
 export async function ensureBirthdayNotifications(userId: string) {
   await run(
