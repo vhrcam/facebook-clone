@@ -59,11 +59,11 @@ function Item({
   const title = post.text || post.shared?.text || `${owner}'s post`;
   const button = "h-9 rounded-md bg-btn px-3 text-[15px] font-semibold hover:bg-press";
   return (
-    <div className="flex gap-4 rounded-lg bg-card p-4 shadow-card">
-      <Link href={postHref(post)} scroll={false} className="relative h-[144px] w-[144px] shrink-0 overflow-hidden rounded-lg bg-wash">
+    <div className="grid grid-cols-[88px_minmax(0,1fr)] gap-x-3 rounded-lg bg-card p-4 shadow-card sm:flex sm:gap-4">
+      <Link href={postHref(post)} scroll={false} className="relative row-span-3 h-[88px] w-[88px] shrink-0 overflow-hidden rounded-lg bg-wash sm:h-[144px] sm:w-[144px]">
         <Thumb post={post} />
       </Link>
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="contents sm:flex sm:min-w-0 sm:flex-1 sm:flex-col">
         <Link href={postHref(post)} scroll={false} className="line-clamp-2 text-[17px] leading-[22px] font-semibold break-words hover:underline">
           {title}
         </Link>
@@ -77,7 +77,7 @@ function Item({
             </Link>
           </span>
         </div>
-        <div className="mt-auto flex items-center gap-2 pt-3">
+        <div className="col-span-2 mt-auto flex items-center gap-2 pt-3">
           <button type="button" onClick={() => setPicking(true)} className={button}>
             Add to collection
           </button>
