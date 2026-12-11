@@ -24,7 +24,7 @@ function Thumb({ story }: { story: Story }) {
 
 function Lightbox({ stories, index, onMove, onClose }: { stories: Story[]; index: number; onMove: (i: number) => void; onClose: () => void }) {
   const story = stories[index];
-  const arrow = "grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[#e4e6eb] text-[#050505] hover:bg-[#d8dadf] disabled:invisible";
+  const arrow = "hidden h-12 w-12 shrink-0 place-items-center rounded-full bg-[#e4e6eb] text-[#050505] hover:bg-[#d8dadf] disabled:invisible md:grid";
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -44,8 +44,10 @@ function Lightbox({ stories, index, onMove, onClose }: { stories: Story[]; index
       <button type="button" aria-label="Previous card" disabled={index === 0} onClick={() => onMove(index - 1)} className={arrow}>
         <ChevronLeft />
       </button>
-      <div className="relative aspect-[9/16] h-[min(calc(100vh-120px),900px)] overflow-hidden rounded-xl bg-[#242526]">
+      <div className="relative h-[calc(100dvh-136px)] w-full overflow-hidden rounded-xl bg-[#242526] md:aspect-[9/16] md:h-[min(calc(100vh-120px),900px)] md:w-auto">
         <StoryContent story={story} />
+        <button type="button" aria-label="Previous card" onClick={() => index > 0 && onMove(index - 1)} className="absolute inset-y-0 left-0 w-1/3 md:hidden" />
+        <button type="button" aria-label="Next card" onClick={() => index < stories.length - 1 && onMove(index + 1)} className="absolute inset-y-0 right-0 w-2/3 md:hidden" />
         <div className="absolute inset-x-0 top-0 bg-gradient-to-b from-black/50 to-transparent px-4 pt-4 pb-10 text-[15px] font-semibold text-white" suppressHydrationWarning>
           {day(story.createdAt)}
         </div>
@@ -76,6 +78,7 @@ export function StoryArchive({ stories, actions }: { stories: Story[]; actions: 
   return (
     <StoryFrame panel={panel} actions={actions}>
       <div className="thin-scrollbar h-full overflow-y-auto px-6 pt-16 pb-8">
+        <div className="-mx-4 mb-4 md:hidden">{panel}</div>
         {stories.length ? (
           <div className="mx-auto grid max-w-[960px] grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-3">
             {stories.map((s, i) => (
