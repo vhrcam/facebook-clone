@@ -78,11 +78,18 @@ export function CommentBox({
   const [emoji, setEmoji] = useState(false);
   const [stickers, setStickers] = useState(false);
   const [gifs, setGifs] = useState(false);
+  const [below, setBelow] = useState(false);
   const [busy, setBusy] = useState(false);
   const area = useRef<HTMLTextAreaElement>(null);
+  const bar = useRef<HTMLDivElement>(null);
   const file = useRef<HTMLInputElement>(null);
   const ready = (!!text.trim() || !!photo) && !busy;
   const open = focused || !!text || !!photo || emoji || gifs || stickers;
+  const place = () => {
+    const top = bar.current?.getBoundingClientRect().top ?? 0;
+    const header = document.querySelector("header")?.getBoundingClientRect().bottom ?? 0;
+    setBelow(top - header < 440);
+  };
 
   const submit = async (sticker?: string, gif?: Gif) => {
     if (!sticker && !gif && !ready) return;
@@ -149,7 +156,7 @@ export function CommentBox({
             className="block max-h-40 min-w-0 flex-1 resize-none bg-transparent px-3 py-2 text-[15px] leading-5 outline-none placeholder:text-muted"
             style={{ width: open ? "100%" : undefined }}
           />
-          <div className={`relative flex items-center ${open ? "justify-between px-1.5 pb-1" : "pr-1.5"}`}>
+          <div ref={bar} className={`relative flex items-center ${open ? "justify-between px-1.5 pb-1" : "pr-1.5"}`}>
             <div className="flex items-center">
               <button type="button" className={`${tool} ${open ? "" : "@max-[420px]:hidden"}`} title="Comment with an avatar sticker">
                 <AvatarStickerIcon width={16} height={16} />
@@ -160,6 +167,7 @@ export function CommentBox({
                 title="Insert an emoji"
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => {
+                  place();
                   setEmoji(!emoji);
                 }}
               >
@@ -175,6 +183,7 @@ export function CommentBox({
                 aria-expanded={gifs}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => {
+                  place();
                   setEmoji(false);
                   setStickers(false);
                   setGifs(!gifs);
@@ -189,6 +198,7 @@ export function CommentBox({
                 aria-expanded={stickers}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => {
+                  place();
                   setEmoji(false);
                   setGifs(false);
                   setStickers(!stickers);
@@ -196,10 +206,10 @@ export function CommentBox({
               >
                 <StickerIcon width={16} height={16} />
               </button>
-              {emoji && <EmojiPicker onPick={insert} className="bottom-full left-0 mb-1" />}
+              {emoji && <EmojiPicker onPick={insert} className={below ? "top-full left-0 mt-1" : "bottom-full left-0 mb-1"} />}
               {stickers && (
                 <StickerPicker
-                  className="right-0 bottom-full mb-1"
+                  className={below ? "top-full right-0 mt-1" : "right-0 bottom-full mb-1"}
                   onPick={(id) => {
                     setStickers(false);
                     submit(id);
@@ -208,7 +218,7 @@ export function CommentBox({
               )}
               {gifs && (
                 <GifPicker
-                  className="right-0 bottom-full mb-1"
+                  className={below ? "top-full right-0 mt-1" : "right-0 bottom-full mb-1"}
                   onPick={(gif) => {
                     setGifs(false);
                     submit(undefined, gif);
