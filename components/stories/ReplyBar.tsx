@@ -93,7 +93,7 @@ export function ReplyBar({ storyId, name, onHold }: { storyId: string; name: str
             e.preventDefault();
             send();
           }}
-          className={`flex h-11 items-center rounded-full border border-white/50 focus-within:border-white ${open ? "w-[min(100%,420px)]" : "w-[180px]"}`}
+          className={`flex h-11 items-center rounded-full border border-white/50 focus-within:border-white ${open ? "w-[min(100%,420px)]" : "min-w-0 flex-1 sm:w-[180px] sm:flex-none"}`}
         >
           <input
             ref={input}
@@ -119,14 +119,14 @@ export function ReplyBar({ storyId, name, onHold }: { storyId: string; name: str
           )}
         </form>
         {!open &&
-          REACTIONS.map((r) => (
+          REACTIONS.map((r, i) => (
             <button
               key={r.type}
               type="button"
               aria-label={r.label}
               title={r.label}
               onClick={() => react(r.type)}
-              className="shrink-0 rounded-full transition-transform hover:scale-125"
+              className={`shrink-0 rounded-full transition-transform hover:scale-125 ${i > 1 ? "hidden sm:block" : ""}`}
             >
               <Image src={reactionIcon(r.type)} alt="" width={40} height={40} draggable={false} />
             </button>

@@ -225,7 +225,7 @@ export function StoryViewer({ me, initial, userId, storyId, actions }: { me: Me;
     </div>
   );
 
-  const arrow = "grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[#e4e6eb] text-[#050505] hover:bg-[#d8dadf]";
+  const arrow = "hidden h-12 w-12 shrink-0 place-items-center rounded-full bg-[#e4e6eb] text-[#050505] hover:bg-[#d8dadf] md:grid";
   const tool = "grid h-8 w-8 place-items-center rounded-full text-white hover:bg-white/20";
   const menuItem = "block w-full rounded-md px-2 py-2 text-left text-[15px] font-semibold hover:bg-hover";
   const pick = (d: "delete" | "mute" | "report") => () => {
@@ -236,12 +236,14 @@ export function StoryViewer({ me, initial, userId, storyId, actions }: { me: Me;
   return (
     <StoryFrame panel={panel} actions={actions} dark>
       {author && story && pos ? (
-        <div className="flex h-full items-center justify-center gap-6 px-4 pt-14 pb-[76px]">
+        <div className="flex h-full items-center justify-center gap-6 px-2 pt-14 pb-[76px] md:px-4">
           <button type="button" aria-label="Previous card" onClick={() => move(-1)} className={`${arrow} ${pos.a === 0 && pos.s === 0 ? "invisible" : ""}`}>
             <ChevronLeft />
           </button>
-          <div className="relative aspect-[9/16] h-[min(calc(100vh-150px),900px)] overflow-hidden rounded-xl bg-[#242526]">
+          <div className="relative h-full w-full overflow-hidden rounded-xl bg-[#242526] md:aspect-[9/16] md:h-[min(calc(100vh-150px),900px)] md:w-auto">
             <StoryContent story={story} />
+            <button type="button" aria-label="Previous card" onClick={() => move(-1)} className="absolute inset-y-0 left-0 w-1/3 md:hidden" />
+            <button type="button" aria-label="Next card" onClick={() => move(1)} className="absolute inset-y-0 right-0 w-2/3 md:hidden" />
             <div className="absolute inset-x-0 top-0 bg-gradient-to-b from-black/50 to-transparent px-3 pt-3 pb-12">
               <div className="flex gap-1">
                 {author.stories.map((s, i) => (
