@@ -40,3 +40,12 @@ export async function ensureMemoryNotifications(userId: string) {
     [userId],
   );
 }
+
+export async function memoryNotificationsOn(userId: string) {
+  const { rows } = await run("select memory_notifications from users where id = ?", [userId]);
+  return Number(rows[0]?.memory_notifications ?? 1) === 1;
+}
+
+export async function setMemoryNotifications(userId: string, on: boolean) {
+  await run("update users set memory_notifications = ? where id = ?", [on ? 1 : 0, userId]);
+}
